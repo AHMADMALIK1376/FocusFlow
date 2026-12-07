@@ -17,8 +17,8 @@
 // (4) each tower memoized so only the previously/now-hovered pair re-render.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useAccountYears } from '../features/account/useAccountYears';
-import { ChevronDown, TriangleAlert, Check, X, Clock, Minus, Box, BarChart3, LayoutGrid } from "lucide-react";
-import { subjectAttendanceAPI } from "../services/api";
+import { ChevronDown, TriangleAlert, Check, X, Clock, Minus, Box, BarChart3, LayoutGrid, FileText } from "lucide-react";
+import { subjectAttendanceAPI, calendarOverrideAPI, examAPI } from "../services/api";
 import { PageShell, Panel } from "../components/dashboard/DashKit";
 import { PanelLoading } from "../components/common/LoadingSpinner";
 import PageMascot from "../components/common/PageMascot";
@@ -215,12 +215,12 @@ function faceFill(rgb, k) {
   return `rgb(${rgb.map((c) => Math.round(c * k)).join(",")})`;
 }
 
-// Read --brand off the document so the chart follows the palette picker.
-function useBrandRgb() {
-  const [rgb, setRgb] = useState([45, 71, 89]);
+// Read a colour token off the document so the chart follows the palette picker.
+function useTokenRgb(name, fallback) {
+  const [rgb, setRgb] = useState(fallback);
   useEffect(() => {
     const read = () => {
-      const raw = getComputedStyle(document.documentElement).getPropertyValue("--brand").trim();
+      const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
       const parts = raw.split(/\s+/).map(Number);
       if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) setRgb(parts);
     };
@@ -228,8 +228,37 @@ function useBrandRgb() {
     const obs = new MutationObserver(read);
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-scheme", "class", "style"] });
     return () => obs.disconnect();
-  }, []);
+  }, [name]);
   return rgb;
+}
+const useBrandRgb = () => useTokenRgb("--brand", [45, 71, 89]);
+// Days off are tinted with the third colour of the palette, so a holiday never reads as
+// the plain empty tile of a day that simply had nothing on it.
+const useSageRgb = () => useTokenRgb("--sage", [184, 220, 196]);
+
+// What a day off is called on the chart. Papers are drawn as their own thing because a
+// paper day is not an empty day: the student was in, sitting an exam.
+export const DAY_OFF_LABEL = { holiday: "Holiday", exam_period: "Papers", no_class: "No classes" };
+
+// Fold the marked ranges (holidays, paper periods) and that term's exams into one lookup:
+// date -> { kind, label, papers: [title] }. A date covered by more than one range takes the
+// paper period, matching the server's own rule (utils/reminders.js overrideFor).
+export function daysOff(overrides = [], exams = []) {
+  const rank = { exam_period: 2, no_class: 1, holiday: 1 };
+  const out = {};
+  for (const o of overrides) {
+    if (!o || !o.startDate || !o.endDate) continue;
+    for (const d = new Date(`${o.startDate}T00:00:00Z`); d <= new Date(`${o.endDate}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)) {
+      const key = d.toISOString().slice(0, 10);
+      const better = !out[key] || (rank[o.kind] || 0) > (rank[out[key].kind] || 0);
+      if (better) out[key] = { kind: o.kind, label: o.label || DAY_OFF_LABEL[o.kind] || "Day off", papers: out[key] ? out[key].papers : [] };
+    }
+  }
+  for (const e of exams) {
+    const day = out[e && e.date];
+    if (day && day.kind === "exam_period") day.papers.push(e.title || e.subjectName || "Paper");
+  }
+  return out;
 }
 
 // Streaks are counted over days that actually had classes — weekends and
@@ -281,7 +310,7 @@ function Stat({ label, value, unit, sub, align = "left", sage = false }) {
 // [byDate, year, brand] change (not per hover), so between hover-triggered
 // re-renders they're the same values — React.memo can then bail out for every
 // tower except the previously-hovered and newly-hovered pair.
-const Tower = React.memo(function Tower({ dataKey, pointsTop, pointsRight, pointsLeft, fillTop, fillRight, fillLeft, isHovered }) {
+const Tower = React.memo(function Tower({ dataKey, pointsTop, pointsRight, pointsLeft, fillTop, fillRight, fillLeft, isHovered, dashed }) {
   return (
     <g
       data-key={dataKey}
@@ -293,6 +322,18 @@ const Tower = React.memo(function Tower({ dataKey, pointsTop, pointsRight, point
       <polygon points={pointsRight} fill={fillRight} stroke={fillRight} strokeWidth={EDGE_WIDTH} strokeLinejoin="round" />
       <polygon points={pointsLeft} fill={fillLeft} stroke={fillLeft} strokeWidth={EDGE_WIDTH} strokeLinejoin="round" />
       <polygon points={pointsTop} fill={fillTop} stroke={fillTop} strokeWidth={EDGE_WIDTH} strokeLinejoin="round" />
+      {/* A marked day off — a holiday, or a day in a paper period — is outlined rather
+          than recoloured, so it stays legible in every palette and camera angle. */}
+      {dashed && (
+        <polygon
+          points={pointsTop}
+          fill="none"
+          stroke="rgb(var(--ink) / 0.45)"
+          strokeWidth={1.1}
+          strokeDasharray="3 2.5"
+          strokeLinejoin="round"
+        />
+      )}
     </g>
   );
 });
@@ -376,7 +417,7 @@ export function SubjectBreakdown({ byDate, year }) {
         <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-brand" /> attended</span>
         <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-brand ring-2 ring-warn" /> late</span>
         <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full border-2 border-dashed border-focus-ink" /> missed</span>
-        <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full border-2 border-dotted border-ink/30" /> excused</span>
+        <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full border-2 border-dotted border-ink/30" /> excused or not held</span>
         <span>· one bead per class in {year}, oldest first</span>
       </p>
       {rows.length === 0 ? (
@@ -442,12 +483,14 @@ export function SubjectBreakdown({ byDate, year }) {
 
 export default function AttendanceSkylinePage() {
   const [byDate, setByDate] = useState({});
+  const [offDays, setOffDays] = useState({});
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [yearOpen, setYearOpen] = useState(false);
   const [hover, setHover] = useState(null);
   const [loading, setLoading] = useState(true);
   const yearRef = useRef(null);
   const brand = useBrandRgb();
+  const sage = useSageRgb();
 
   useEffect(() => {
     function onClickOutside(e) {
@@ -469,6 +512,12 @@ export default function AttendanceSkylinePage() {
         setLoading(false);
       })
       .catch(() => { if (alive) { setByDate({}); setLoading(false); } });
+
+    // Holidays and paper periods, and the papers themselves. Best effort: the skyline is
+    // about attendance, so if either call fails it simply draws without the days off.
+    Promise.all([calendarOverrideAPI.getAll(), examAPI.getAll()])
+      .then(([overrides, exams]) => { if (alive) setOffDays(daysOff(overrides || [], exams || [])); })
+      .catch(() => { if (alive) setOffDays({}); });
     return () => { alive = false; };
   }, []);
 
@@ -531,6 +580,7 @@ export default function AttendanceSkylinePage() {
             hasClass: Boolean(rec),
             isFuture,
             level: levelForCount(attended),
+            dayOff: isFuture ? null : offDays[toLocalKey(date)] || null,
           });
         }
       }
@@ -545,7 +595,7 @@ export default function AttendanceSkylinePage() {
       totalWeeks: weeks,
       maxTowerH,
     };
-  }, [byDate, year]);
+  }, [byDate, year, offDays]);
 
   // Geometry pass: reruns on every frame of a camera move. Each <Tower> is memoized on its
   // point strings, so only towers whose geometry actually changed repaint.
@@ -569,7 +619,11 @@ export default function AttendanceSkylinePage() {
       const liftFace = ([x, y]) => [x, y - h];
       const t0 = liftFace(p0), t1 = liftFace(p1), t2 = liftFace(p2), t3 = liftFace(p3);
 
-      const rgb = cell.hasClass ? levelRgb(brand, cell.level) : EMPTY_RGB;
+      // A marked day off is never the plain empty tile: a holiday with nothing on it is
+      // tinted, and a paper day the student sat keeps its attended height. Both carry a
+      // dashed outline, so "deliberately off" never reads as "nothing happened".
+      const off = cell.dayOff;
+      const rgb = cell.hasClass ? levelRgb(brand, cell.level) : off ? sage : EMPTY_RGB;
       const key = `${cell.w}-${cell.d}`;
 
       return {
@@ -580,15 +634,20 @@ export default function AttendanceSkylinePage() {
         anchorY: Math.min(t0[1], t1[1], t2[1], t3[1]),
         label: formatDate(cell.date),
         classes: cell.classes,
-        sub: cell.hasClass
-          ? `${cell.attended} class${cell.attended === 1 ? "" : "es"} attended${cell.absent ? ` · ${cell.absent} missed` : ""}`
-          : cell.isFuture ? "Upcoming" : "No classes scheduled",
+        dayOff: off,
+        papers: off && off.papers.length ? off.papers : null,
+        sub: off
+          ? off.label
+          : cell.hasClass
+            ? `${cell.attended} class${cell.attended === 1 ? "" : "es"} attended${cell.absent ? ` · ${cell.absent} missed` : ""}`
+            : cell.isFuture ? "Upcoming" : "No classes scheduled",
         pointsTop: pts([t0, t1, t2, t3]),
         pointsRight: pts([p1, p2, t2, t1]),
         pointsLeft: pts([p2, p3, t3, t2]),
         fillTop: faceFill(rgb, FACE_TOP),
         fillRight: faceFill(rgb, FACE_RIGHT),
         fillLeft: faceFill(rgb, FACE_LEFT),
+        dashed: Boolean(off),
       };
     });
 
@@ -603,7 +662,7 @@ export default function AttendanceSkylinePage() {
       height: canvasH,
       axes: ax,
     };
-  }, [raw, brand, view, totalWeeks, maxTowerH, WEEK.x, WEEK.y, DAY.x, DAY.y, HS]);
+  }, [raw, brand, sage, view, totalWeeks, maxTowerH, WEEK.x, WEEK.y, DAY.x, DAY.y, HS]);
 
   const at = (p) => [originX + p[0], originY + p[1]]; // layout coordinates -> canvas
 
@@ -649,6 +708,7 @@ export default function AttendanceSkylinePage() {
       label: cell.label,
       sub: cell.sub,
       classes: cell.classes,
+      papers: cell.papers,
     });
   }
 
@@ -795,6 +855,7 @@ export default function AttendanceSkylinePage() {
                 fillTop={cell.fillTop}
                 fillRight={cell.fillRight}
                 fillLeft={cell.fillLeft}
+                dashed={cell.dashed}
                 isHovered={hover ? hover.key === cell.key : false}
               />
             ))}
@@ -854,6 +915,13 @@ export default function AttendanceSkylinePage() {
           {statCurrent}
         </div>
 
+        {Object.keys(offDays).length > 0 && (
+          <p className="text-[11px] text-muted mt-3 flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-[3px] border border-dashed border-ink/45 shrink-0" aria-hidden="true" />
+            Dashed days are marked off — a holiday or a paper day. Point at one to see which.
+          </p>
+        )}
+
         {loading && <PanelLoading message="Loading attendance…" />}
         {!loading && stats.classDayCount === 0 && (
           <p className="text-sm text-muted text-center py-4">
@@ -873,6 +941,16 @@ export default function AttendanceSkylinePage() {
         >
           <p className="text-xs font-bold">{hover.label}</p>
           <p className="text-[11px] text-ink/70">{hover.sub}</p>
+          {hover.papers && hover.papers.length > 0 && (
+            <ul className="mt-1.5 space-y-1 border-t border-ink/10 pt-1.5" aria-label="Papers that day">
+              {hover.papers.map((title, i) => (
+                <li key={i} className="flex items-center gap-2 text-[11px]">
+                  <FileText size={12} className="text-ink/60" aria-hidden="true" />
+                  <span className="font-semibold text-ink truncate max-w-[9rem] sm:max-w-none">{title}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           {hover.classes && hover.classes.length > 0 && (
             <ul className="mt-1.5 space-y-1 border-t border-ink/10 pt-1.5" aria-label="Classes that day">
               {hover.classes.map((c, i) => {

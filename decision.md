@@ -6,6 +6,16 @@ Update this file with every change.
 
 ---
 
+## 2026-12-08 — The skyline shows the days off, and which paper was sat
+
+- **What was wrong:** a holiday looked exactly like a day that simply had no classes (an empty tile), and a paper day looked like an ordinary class day. The student could not tell, looking at his own year, which days were papers.
+- **Marked days are outlined, not recoloured.** A dashed outline on the top face says "this day was deliberately off", and it survives every palette and all three camera angles. A holiday with nothing on it is also tinted with `--sage`, read off the document the same way the brand colour already was (`useTokenRgb`), so it is visible rather than empty. **Rejected:** a new hard-coded colour, which would have broken the rule that colours come from tokens, and a colour-only distinction, which disappears on a dark or unusual palette.
+- **A paper day keeps its attended height.** The student was in and sat an exam; flattening it would lose that. The hover names the period ("Midterms") and lists the papers sat that day, which is what was asked for.
+- **The papers come from the Exams page**, matched by date to the marked range — no new storage. A day inside a paper period with no paper simply has an empty list, which is the honest answer.
+- **Best effort:** if either the overrides or the exams call fails, the chart draws without the marks rather than not at all. The page is about attendance first.
+
+---
+
 ## 2026-12-08 — "The class didn't happen": a third answer to the attendance question
 
 - **The problem (owner):** the class is on the timetable, he turns up, and the teacher cannot take it. The email offers only Attended and Missed. "Missed" is a lie that costs him attendance percentage for a class that never ran, and ignoring the email reads as a gap. The teacher later takes a makeup class, which is its own record on its own day.
