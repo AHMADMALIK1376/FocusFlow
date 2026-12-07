@@ -66,7 +66,7 @@ All data is saved per account in a PostgreSQL database, so it's the same on your
 
 | Feature | What it does |
 |---|---|
-| **Attendance** | Mark each class Present, Absent, Late or Excused, and see the attendance % for every subject. |
+| **Attendance** | Mark each class Present, Absent, Late or Excused, and see the attendance % for every subject. Mark **days with no classes** — a holiday, a paper period, a day the university called off — and the attendance questions stop for those days. |
 | **Grades / GPA / CGPA** | Add quiz, assignment, midterm, final and project marks with weights. You get a weighted percentage, letter grade and grade points per subject, then a CGPA weighted by credit hours (default 4.0 scale). |
 | **Deep Work / Focus mode** | A focus timer that saves every session and keeps a history. |
 | **Study-hours log** (`/time`) | Time your study sessions by label and see where your hours go in a chart. |
@@ -90,7 +90,7 @@ All data is saved per account in a PostgreSQL database, so it's the same on your
 ### Works across the app
 
 - **Screenshot scanner.** Take a screenshot of your university portal's timetable, date sheet, marks or assignments list. FocusFlow reads it in the browser with OCR, shows every row on an editable review screen, and then saves only what's new or changed. [More below](#how-the-scanner-works).
-- **Reminders** by phone pop-up (web push), email, and optionally WhatsApp: classes, exams, deadlines, routine items, a morning digest, plus follow-up questions like *"Did you attend?"*, *"Did you submit?"* and *"How did the quiz go?"*. You can answer straight from the notification or email. [More below](#how-reminders-work).
+- **Reminders** by phone pop-up (web push), email, and optionally WhatsApp: classes, exams, deadlines, routine items, a morning digest, plus follow-up questions like *"Did you attend?"*, *"Did you submit?"* and *"How did the quiz go?"*. In the evening before a class day it can also ask *"Anything different about tomorrow?"*, so a holiday or a week of papers can be marked before it starts. You can answer straight from the notification or email. [More below](#how-reminders-work).
 - **Sign in** with email and password (with email verification and password reset codes) or with **Google**.
 - **Onboarding** for new accounts.
 - **26 languages** to choose from in Settings, with full translations for English, Spanish, French, German, Portuguese, Arabic, Chinese, Hindi and Urdu. The others fall back to English. Right-to-left layout works for Arabic, Urdu, Persian and Hebrew.
@@ -408,6 +408,7 @@ All routes are under `/api`. Every route except the auth routes and health check
 | Auth | `/api/auth` | `POST /register`, `/verify-email`, `/resend-verification`, `/login`, `/logout`, `/forgot-password`, `/verify-reset-code`, `/reset-password`, `/google`; `GET /me` |
 | Subjects | `/api/subjects` | `GET /`, `POST /`, `GET /:id`, `PUT /:id`, `DELETE /:id` |
 | Attendance | `/api/subject-attendance` | `GET /all`, `GET /overview`, `GET`/`POST /subjects/:subjectId`, `DELETE /records/:recordId` |
+| Days with no classes | `/api/calendar-overrides` | `GET /`, `POST /`, `DELETE /:id` |
 | Grades | `/api/grades` | `GET /`, `POST /`, `GET /gpa`, `PUT /:id`, `DELETE /:id` |
 | Exams & deadlines | `/api/exams` | `GET /`, `POST /`, `PUT /:id`, `PUT /:id/toggle`, `DELETE /:id` |
 | Assignments | `/api/assignments` | `GET /`, `POST /`, `PUT /:id`, `PUT /:id/move`, `DELETE /:id` |
@@ -431,7 +432,7 @@ The schema lives in [`backend/config/postgres-init.sql`](backend/config/postgres
 - **Subjects:** `SUBJECTS`, `SUBJECT_SCHEDULE` (class times), `SUBJECT_ATTENDANCE`
 - **Academic work:** `GRADES`, `EXAMS_DEADLINES`, `ASSIGNMENTS`, `NOTES`, `FLASHCARD_DECKS`, `FLASHCARDS`
 - **Personal planning:** `GOALS`, `GOAL_MILESTONES`, `HABITS`, `HABIT_LOG`, `DAILY_ROUTINE`, `FOCUS_SESSIONS`, `STUDY_HOURS`, `BUDGET_ENTRIES`, `BUDGET_SETTINGS`
-- **Reminders:** `NOTIFICATION_SETTINGS`, `PUSH_SUBSCRIPTIONS`, `NOTIFICATION_LOG`
+- **Reminders:** `NOTIFICATION_SETTINGS`, `PUSH_SUBSCRIPTIONS`, `NOTIFICATION_LOG`, `CALENDAR_OVERRIDES` (holidays and paper periods)
 
 Every user-owned table links to `USERS` with `ON DELETE CASCADE`, so deleting an account removes all of its data.
 

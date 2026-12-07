@@ -6,6 +6,31 @@ Update this file with every change.
 
 ---
 
+## 2026-12-08 — Days with no classes: papers, holidays, and the evening question
+
+Full reasoning in `docs/superpowers/specs/2026-12-08-calendar-overrides.md`. Reported by the owner during his own midterms: classes are cancelled for the paper weeks, but FocusFlow kept asking "Did you attend Compiler Construction?" after every timetabled slot, so unanswered days read as missed classes for classes that never happened. Same on Iqbal Day, and on days called off for rain.
+
+- **One idea, not three.** Papers, public holidays, rain days and university breaks are the same fact: a range of dates on which the timetable does not apply. So there is one `CALENDAR_OVERRIDES` row — `kind` (`holiday`, `exam_period`, `no_class`), a date range, a name — and everything else either creates one or reacts to one. **Rejected:** a separate holidays table and exam-periods table, which would duplicate every rule.
+- **What reminders do** (`utils/reminders.js`, `overrideFor` + `computeDue`): `holiday`/`no_class` silences class reminders and attendance prompts, and the morning email says what the day is instead of listing classes. `exam_period` silences the per-class question too, but each of that day's exams gets **"Did you sit [paper]?"**. With no override on a date, behaviour is exactly what it was before, which a test pins down.
+- **The paper question writes a normal attendance record** for the exam's subject, reusing the existing answer token, the answer pages and the report email. **Rejected:** a separate paper-attendance table, which would need its own summary, percentage and place in the skyline. An exam with no subject gets no question, because attendance is per subject everywhere in the app.
+- **The evening question** ("Anything different about tomorrow?", `checkin_enabled` / `checkin_time`, default 21:00) is asked only when the answer can change something: tomorrow has classes on the timetable and is not already marked. A free day, a weekend, or a week already marked as papers is a quiet evening. **Rejected:** asking every night whatever the day — a message that is usually pointless gets ignored, and then the one that matters is ignored too.
+- **21:00, not midnight.** The owner asked for about 12 a.m. An answer at midnight is too late to be useful for the 07:00 morning email, and he is likely asleep. The time is his to change in Settings > Reminders. Past midnight the question stops being asked at all, so a late catch-up can never ask about the wrong day.
+- **The answer opens a page, it does not parse a reply.** The owner's first sketch was replying to the email with the dates. Free text is unbounded (typos, date formats, "till Friday") and the app has no AI and stays rule-based. The answer pages already work without a login and already carry the student's theme, so the question reuses them: one tap for "Normal classes", or a range plus a name for a holiday or papers. **Rejected:** reply parsing.
+- **In the app:** a "Days with no classes" card on the Attendance page adds, lists and removes the same ranges.
+- **Still to come:** the skyline drawing paper and holiday days differently with a hover saying which paper (#20), and auto-filling official Pakistan holidays from Google's public feed (#21) — which can never know about papers or rain days, so it is a convenience on top of marking them by hand, never a replacement.
+- **Needs the migration:** `node backend/scripts/migrate-calendar-overrides.js` (adds `CALENDAR_OVERRIDES` and two `NOTIFICATION_SETTINGS` columns). Without it, reminders carry on exactly as before (the scheduler treats "no such table" as "no overrides"), but the new card and saving reminder settings will not work.
+
+---
+
+## 2026-12-08 — Exam date sheets scanned as garbage
+
+- **What went wrong (owner's screenshots):** uploading a midterm date sheet on the Exams page gave "Couldn't find any exams", and the debug panel showed scrambled text. Pasting the same table by hand worked, so the parser was fine and only the reading was broken.
+- **Cause:** `ScanImportModal.js` turned on reading-by-word-position for the timetable scanner alone (`const table = kind === subjectsScan`). Every other scanner, the date sheet included, read the image as one block of text, and a block reader mixes the columns of a bordered table.
+- **Fix:** the exams scanner reads by position too; `tableLayout.js` learned the date sheet's headers (Date, Time, Location, Seat, Invigilator). A header word it does not recognise now takes the column of the header word beside it, so "Course **Title**" no longer drags the "Course **Code**" column's left edge across it — the bug that first appeared when the date-sheet headers were added.
+- **Checked with** a test built from the owner's own date sheet (its real course codes and column positions), plus the whole suite.
+
+---
+
 ## 2026-11-08 — Android app: Version 1 screen flow (a plan, no code changed)
 
 - **What:** `docs/mobile/FocusFlow Screen Flow V1.pdf` plans the Android app: 56 frames with IDs, 332 connections, a build order and a card for each screen. The same plan is in the Claude design system, whose README makes Claude Design read it before every screen, design one at a time and report progress.
