@@ -433,6 +433,22 @@ CREATE TABLE IF NOT EXISTS NOTIFICATION_LOG (
   PRIMARY KEY (user_id, notif_key)
 );
 
+-- A user-marked (or auto-imported) date range that changes how reminders behave that day:
+-- a holiday/no-class day silences class & attendance prompts; an exam_period silences the
+-- regular "did you attend [class]?" prompt and asks about that day's paper(s) instead.
+CREATE TABLE IF NOT EXISTS CALENDAR_OVERRIDES (
+  override_id VARCHAR(50) PRIMARY KEY,
+  user_id     VARCHAR(50) NOT NULL REFERENCES USERS(user_id) ON DELETE CASCADE,
+  start_date  DATE NOT NULL,
+  end_date    DATE NOT NULL,
+  kind        VARCHAR(20) NOT NULL, -- 'holiday' | 'exam_period' | 'no_class'
+  label       VARCHAR(200),
+  source      VARCHAR(20) DEFAULT 'manual', -- 'manual' | 'auto_google_pk'
+  created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT calendar_overrides_range_chk CHECK (end_date >= start_date)
+);
+CREATE INDEX IF NOT EXISTS idx_calendar_overrides_user_dates ON CALENDAR_OVERRIDES(user_id, start_date, end_date);
+
 -- Reminder follow-ups (submit / quiz marks / attendance delay) + per-subject overrides
 ALTER TABLE NOTIFICATION_SETTINGS ADD COLUMN IF NOT EXISTS attendance_delay_min INTEGER DEFAULT 0;
 ALTER TABLE NOTIFICATION_SETTINGS ADD COLUMN IF NOT EXISTS submit_prompts      SMALLINT DEFAULT 1;

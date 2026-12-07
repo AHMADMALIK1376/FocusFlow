@@ -27,6 +27,7 @@ const notifyRoutes = require('./routes/notifyRoutes');
 const preferencesRoutes = require('./routes/preferencesRoutes');
 const cronRoutes = require('./routes/cronRoutes');
 const lmsRoutes = require('./routes/lmsRoutes');
+const calendarOverrideRoutes = require('./routes/calendarOverrideRoutes');
 const { startLmsSync } = require('./services/lmsSync');
 const { requireCronSecret } = require('./middleware/cronSecret');
 
@@ -167,6 +168,7 @@ app.use('/api/notify', notifyRoutes);
 app.use('/api/preferences', preferencesRoutes);
 app.use('/api/cron', cronRoutes);
 app.use('/api/lms', lmsRoutes);
+app.use('/api/calendar-overrides', calendarOverrideRoutes);
 
 // ==============================================
 // HEALTH CHECK

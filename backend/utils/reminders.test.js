@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { localParts, toMinutes, fmt12, computeDue, attendanceReport, DEFAULT_SETTINGS, isDue, saidLead } = require('./reminders');
+const { localParts, toMinutes, fmt12, computeDue, attendanceReport, DEFAULT_SETTINGS, isDue, saidLead, overrideFor } = require('./reminders');
 
 // Tuesday 2026-10-06 in Pakistan (UTC+5).
 const at = (hhmm, date = '2026-10-06') => localParts(new Date(`${date}T${hhmm}:00+05:00`), 'Asia/Karachi');
@@ -298,4 +298,67 @@ test('quiz length and follow-up delay are respected; tests and exams too', () =>
   const s = { ...DEFAULT_SETTINGS, quizFollowupDelay: 5 };
   assert.deepEqual(computeDue({ now: at('10:35'), settings: s, exams }).filter((n) => n.kind === 'quiz').map((n) => n.data.examId).sort(), ['m', 'q', 't']);
   assert.equal(computeDue({ now: at('10:35'), settings: { ...s, quizFollowups: false }, exams }).filter((n) => n.kind === 'quiz').length, 0);
+});
+
+test('overrideFor finds the override covering a date, and exam_period outranks holiday on an overlapping day', () => {
+  const overrides = [
+    { startDate: '2026-10-01', endDate: '2026-10-05', kind: 'holiday', label: 'Eid' },
+    { startDate: '2026-10-06', endDate: '2026-10-10', kind: 'exam_period', label: 'Midterms' },
+  ];
+  assert.equal(overrideFor(overrides, '2026-10-03').label, 'Eid');
+  assert.equal(overrideFor(overrides, '2026-10-06').kind, 'exam_period');
+  assert.equal(overrideFor(overrides, '2026-10-11'), null);
+});
+
+test('a holiday override silences class reminders and attendance prompts, and shows in the digest', () => {
+  const overrides = [{ startDate: '2026-10-06', endDate: '2026-10-06', kind: 'holiday', label: 'Iqbal Day' }];
+  const list = due(at('07:00'), { overrides });
+  assert.ok(!list.some((n) => n.kind === 'class'));
+  assert.ok(!list.some((n) => n.kind === 'attendance'));
+  const digest = list.find((n) => n.kind === 'digest');
+  assert.ok(digest.body.startsWith('Iqbal Day.'));
+  assert.deepEqual(digest.view.override, { kind: 'holiday', label: 'Iqbal Day' });
+  assert.deepEqual(digest.view.classes, []);
+  // And at class-end time, still nothing — there were no real classes today.
+  assert.ok(!due(at('15:20'), { overrides }).some((n) => n.kind === 'attendance'));
+});
+
+test('a no_class override behaves like a holiday; an empty label falls back to a generic one', () => {
+  const overrides = [{ startDate: '2026-10-06', endDate: '2026-10-06', kind: 'no_class', label: '' }];
+  const digest = due(at('07:00'), { overrides }).find((n) => n.kind === 'digest');
+  assert.ok(digest.body.startsWith('No classes.'));
+});
+
+test('an exam_period override silences the regular class-attendance prompt and asks about the paper instead', () => {
+  const overrides = [{ startDate: '2026-10-06', endDate: '2026-10-12', kind: 'exam_period', label: 'Midterms' }];
+  const exams = [{
+    id: 'p1', title: 'Compiler Construction Paper', type: 'Exam', date: '2026-10-06', time: '14:00',
+    duration: 60, subjectId: 'S-CC', subjectName: 'Compiler Construction', location: 'LR26',
+  }];
+  // The regular "did you attend [class]?" never fires during the exam period, paper or not.
+  const noPaper = computeDue({ now: at('15:20'), settings: DEFAULT_SETTINGS, classes: CLASSES, overrides, exams: [] });
+  assert.ok(!noPaper.some((n) => n.kind === 'attendance'));
+  // A paper-attendance prompt fires `attendanceDelay` minutes after the exam ends (14:00+60=15:00),
+  // carries the subject (so it lands in the normal attendance records the same way) plus the exam.
+  const list = computeDue({ now: at('15:00'), settings: DEFAULT_SETTINGS, classes: CLASSES, overrides, exams });
+  const att = list.find((n) => n.kind === 'attendance');
+  assert.ok(att);
+  assert.equal(att.key, 'att:exam:p1:2026-10-06');
+  assert.equal(att.title, 'Did you sit Compiler Construction Paper?');
+  assert.deepEqual(att.data, { subjectId: 'S-CC', subjectName: 'Compiler Construction', date: '2026-10-06', examId: 'p1', examTitle: 'Compiler Construction Paper' });
+  // Already marked that subject today → no duplicate prompt.
+  assert.ok(!computeDue({
+    now: at('15:00'), settings: DEFAULT_SETTINGS, classes: CLASSES, overrides, exams, markedSubjectIds: new Set(['S-CC']),
+  }).some((n) => n.kind === 'attendance'));
+});
+
+test('an exam with no linked subject gets no paper-attendance prompt (nothing to attach it to)', () => {
+  const overrides = [{ startDate: '2026-10-06', endDate: '2026-10-06', kind: 'exam_period', label: 'Midterms' }];
+  const exams = [{ id: 'p2', title: 'General Studies Paper', type: 'Exam', date: '2026-10-06', time: '14:00', duration: 60, location: 'LR26' }];
+  const list = computeDue({ now: at('15:00'), settings: DEFAULT_SETTINGS, classes: CLASSES, overrides, exams });
+  assert.ok(!list.some((n) => n.kind === 'attendance'));
+});
+
+test('with no overrides, behavior is exactly the pre-override default', () => {
+  assert.deepEqual(due(at('15:20')).map((n) => n.kind).sort(), due(at('15:20'), { overrides: [] }).map((n) => n.kind).sort());
 });
