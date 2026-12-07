@@ -4,7 +4,14 @@ import { Button, Textarea, Field, Modal, SegmentedControl, Checkbox, Badge } fro
 import { ocrPage } from "./ocr";
 import { rebuildRows } from "./tableLayout";
 import { subjectsScan } from "./kinds/subjects";
+import { examsScan } from "./kinds/exams";
 import { reconcile } from "./reconcile";
+
+// Kinds whose source is a multi-column portal table: read it by word position
+// first (a row's wrapped cells stay whole, column text never bleeds into its
+// neighbour) and only fall back to one plain OCR block when that layout can't
+// be found. Every other kind's source reads fine as a single block already.
+const TABLE_KINDS = [subjectsScan, examsScan];
 
 // One scanner flow for every page (timetable, date sheet, marks, assignments).
 // A `kind` (see ./kinds) says how to read the text and how to save each row.
@@ -161,9 +168,9 @@ export default function ScanImportModal({ open, onClose, kind, ctx, onDone }) {
     if (!file) return setError("Choose or paste a screenshot first.");
     setBusy(true); setProgress(0);
     try {
-      // The timetable is a table: read it by position first (wrapped rows stay whole),
-      // and use the plain text when the layout can't be found or gives no courses.
-      const table = kind === subjectsScan;
+      // A portal table is read by position first (wrapped rows stay whole),
+      // and falls back to the plain text when the layout can't be found or gives no rows.
+      const table = TABLE_KINDS.includes(kind);
       const { text: plain, words, plainWords } = await ocrPage(file, setProgress, table);
       const rebuilt = table ? rebuildRows(words, plainWords) : null;
       toReview(rebuilt && kind.parse(rebuilt, ctx, opts).length ? rebuilt : plain);
