@@ -353,6 +353,29 @@ test('an exam_period override silences the regular class-attendance prompt and a
   }).some((n) => n.kind === 'attendance'));
 });
 
+test('a day inside the paper period with no paper is simply quiet', () => {
+  // The owner's own case: papers run 30 Nov to 8 Dec, so there are no classes on any day
+  // in between — including the days with no paper scheduled. Wednesday 2 December has
+  // Artificial Intelligence on the timetable (09:35–11:05) and no exam.
+  const overrides = [{ startDate: '2026-11-30', endDate: '2026-12-08', kind: 'exam_period', label: 'Midterms' }];
+  const onGapDay = (hhmm) => computeDue({ now: at(hhmm, '2026-12-02'), settings: DEFAULT_SETTINGS, classes: CLASSES, overrides, exams: [] });
+
+  assert.ok(!onGapDay('08:35').some((n) => n.kind === 'class'));      // no "class starts in an hour"
+  assert.ok(!onGapDay('11:05').some((n) => n.kind === 'attendance')); // no "did you attend?"
+  // The morning email says what the day is instead of listing a class that is not happening.
+  const digest = onGapDay('07:00').find((n) => n.kind === 'digest');
+  assert.ok(digest.body.startsWith('Midterms — no regular classes today.'));
+  assert.deepEqual(digest.view.classes, []);
+  // The whole range behaves the same way, first day and last day included.
+  for (const day of ['2026-11-30', '2026-12-05', '2026-12-08']) {
+    const list = computeDue({ now: at('11:05', day), settings: DEFAULT_SETTINGS, classes: CLASSES, overrides, exams: [] });
+    assert.ok(!list.some((n) => n.kind === 'attendance' || n.kind === 'class'), `${day} should be quiet`);
+  }
+  // The day after it ends, the timetable is back: Wednesday 9 December asks about AI again.
+  const after = computeDue({ now: at('11:05', '2026-12-09'), settings: DEFAULT_SETTINGS, classes: CLASSES, overrides, exams: [] });
+  assert.equal(after.filter((n) => n.kind === 'attendance').length, 1);
+});
+
 test('an exam with no linked subject gets no paper-attendance prompt (nothing to attach it to)', () => {
   const overrides = [{ startDate: '2026-10-06', endDate: '2026-10-06', kind: 'exam_period', label: 'Midterms' }];
   const exams = [{ id: 'p2', title: 'General Studies Paper', type: 'Exam', date: '2026-10-06', time: '14:00', duration: 60, location: 'LR26' }];
