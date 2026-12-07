@@ -391,6 +391,25 @@ test('the check-in time is configurable and the question stops being useful at m
   assert.equal(ask('00:10', '2026-10-07').length, 0);
 });
 
-test('with no overrides, behavior is exactly the pre-override default', () => {
-  assert.deepEqual(due(at('15:20')).map((n) => n.kind).sort(), due(at('15:20'), { overrides: [] }).map((n) => n.kind).sort());
+test('with no override covering today, behaviour is exactly the pre-override default', () => {
+  // Spelled out rather than compared against another call with the same defaults, which
+  // would pass even if overrides silenced everything.
+  assert.deepEqual(due(at('15:20')).map((n) => n.kind).sort(), ['attendance']);
+  // An override for other days must not touch today, in either direction.
+  const elsewhere = [
+    { startDate: '2026-10-01', endDate: '2026-10-05', kind: 'holiday', label: 'Last week' },
+    { startDate: '2026-10-07', endDate: '2026-10-20', kind: 'exam_period', label: 'Next week' },
+  ];
+  assert.deepEqual(due(at('15:20'), { overrides: elsewhere }).map((n) => n.kind).sort(), ['attendance']);
+  // 12:15 is an hour before Compiler Construction starts: its class reminder, the lab's
+  // attendance question and the quiz-marks question are all still live.
+  assert.deepEqual(due(at('12:15')).map((n) => n.kind).sort(), ['attendance', 'class', 'quiz']);
+  assert.deepEqual(due(at('12:15'), { overrides: elsewhere }).map((n) => n.kind).sort(), ['attendance', 'class', 'quiz']);
+});
+
+test('without the overrides table the check-in is not asked, since the answer would have nowhere to go', () => {
+  assert.ok(due(at('21:00')).some((n) => n.kind === 'checkin'));
+  assert.ok(!due(at('21:00'), { overridesReady: false }).some((n) => n.kind === 'checkin'));
+  // Everything else still behaves exactly as it did before any of this existed.
+  assert.deepEqual(due(at('15:20'), { overridesReady: false }).map((n) => n.kind).sort(), ['attendance']);
 });

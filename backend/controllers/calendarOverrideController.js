@@ -6,6 +6,8 @@ const { getConnection } = require('../config/database');
 const { generateId } = require('../utils/helpers');
 
 const KINDS = ['holiday', 'exam_period', 'no_class'];
+// Postgres: relation does not exist — the migration has not been run yet.
+const MISSING_TABLE = '42P01';
 
 function toOverride(r) {
   return {
@@ -31,11 +33,33 @@ async function insertOverride(connection, userId, { startDate, endDate, kind, la
   return id;
 }
 
+// A real calendar date written as YYYY-MM-DD, or null. The round trip rejects both a
+// wrong shape and a date that does not exist (2026-02-30). It matters that this is strict:
+// the dates reach Postgres as CAST(:d AS DATE), which also accepts 'infinity', 'today' and
+// other inputs of its own — and a row from -infinity to infinity would silence every
+// reminder, for ever, from one link.
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+function realDate(value) {
+  const s = String(value);
+  if (!ISO_DATE.test(s)) return null;
+  const d = new Date(`${s}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s ? null : d;
+}
+
+// Long enough for a whole academic year off, short enough that a mistake (or a stolen
+// answer link) cannot turn the reminders off permanently.
+const MAX_SPAN_DAYS = 366;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 // What is wrong with a proposed override, or null when it is fine.
 function overrideProblem({ startDate, endDate, kind }) {
   if (!startDate || !endDate) return 'startDate and endDate are required.';
   if (!KINDS.includes(kind)) return `kind must be one of: ${KINDS.join(', ')}.`;
-  if (String(endDate) < String(startDate)) return 'endDate cannot be before startDate.';
+  const from = realDate(startDate);
+  const to = realDate(endDate);
+  if (!from || !to) return 'Dates must be real calendar dates, written as YYYY-MM-DD.';
+  if (to < from) return 'endDate cannot be before startDate.';
+  if ((to - from) / DAY_MS > MAX_SPAN_DAYS) return `A range cannot be longer than ${MAX_SPAN_DAYS} days.`;
   return null;
 }
 
@@ -58,6 +82,9 @@ exports.list = async (req, res) => {
     );
     res.json(result.rows.map(toOverride));
   } catch (err) {
+    // The table arrives with scripts/migrate-calendar-overrides.js. Until it is run there
+    // is simply nothing marked, which is the truth, rather than a broken page.
+    if (err && err.code === MISSING_TABLE) return res.json([]);
     console.error('List calendar overrides error:', err);
     res.status(500).json({ error: 'Failed to load calendar overrides.' });
   } finally {
@@ -76,6 +103,9 @@ exports.create = async (req, res) => {
     const id = await insertOverride(connection, req.user.userId, { startDate, endDate, kind, label });
     res.status(201).json({ id, startDate, endDate, kind, label: label || '', source: 'manual' });
   } catch (err) {
+    if (err && err.code === MISSING_TABLE) {
+      return res.status(503).json({ error: 'Days off need a database update: run scripts/migrate-calendar-overrides.js.' });
+    }
     console.error('Create calendar override error:', err);
     res.status(500).json({ error: 'Failed to create calendar override.' });
   } finally {

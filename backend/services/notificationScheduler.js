@@ -128,6 +128,7 @@ async function loadUserData(connection, userId, now, settings = {}) {
   // Table may not exist yet on an older database that hasn't run the migration —
   // in that case there's simply nothing to override.
   let overrides = [];
+  let overridesReady = true;
   try {
     const ov = await connection.execute(
       `SELECT TO_CHAR(start_date,'YYYY-MM-DD') AS start_date, TO_CHAR(end_date,'YYYY-MM-DD') AS end_date, kind, label
@@ -138,6 +139,9 @@ async function loadUserData(connection, userId, now, settings = {}) {
     overrides = ov.rows.map((r) => ({ startDate: r.START_DATE, endDate: r.END_DATE, kind: r.KIND, label: r.LABEL }));
   } catch (err) {
     if (!err || err.code !== '42P01') throw err;
+    // No table yet: nothing can be marked, so reminders behave as they always did — and
+    // the evening check-in stays quiet, because there would be nowhere to put the answer.
+    overridesReady = false;
   }
 
   // For the morning email only: everything not submitted that is overdue or due later (today and tomorrow are listed already).
@@ -203,6 +207,7 @@ async function loadUserData(connection, userId, now, settings = {}) {
     fresh,
     markedSubjectIds: new Set(marked.rows.map((m) => m.SUBJECT_ID)),
     overrides,
+    overridesReady,
   };
 }
 

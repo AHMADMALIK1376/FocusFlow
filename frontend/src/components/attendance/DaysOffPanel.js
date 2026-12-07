@@ -8,7 +8,11 @@ import { Panel } from "../dashboard/DashKit";
 import { PanelLoading, useFirstLoad } from "../common/LoadingSpinner";
 import { calendarOverrideAPI } from "../../services/api";
 
-const TODAY = () => new Date().toISOString().slice(0, 10);
+// The student's own today, not UTC's: in Pakistan, toISOString() before 05:00 still
+// says yesterday, and the form would open on the wrong day.
+export const todayKey = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const TODAY = () => todayKey();
 
 export const KIND_LABELS = { holiday: "Holiday", exam_period: "Papers", no_class: "No classes" };
 const KIND_TONE = { holiday: "success", exam_period: "focus", no_class: "muted" };

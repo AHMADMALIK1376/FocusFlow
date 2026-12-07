@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
-import DaysOffPanel, { spanLabel } from "./DaysOffPanel";
+import DaysOffPanel, { spanLabel, todayKey } from "./DaysOffPanel";
 
 const mockApi = { getAll: jest.fn(), create: jest.fn(), remove: jest.fn() };
 jest.mock("../../services/api", () => ({
@@ -23,6 +23,14 @@ const openForm = async () => {
   fireEvent.click(screen.getByRole("button", { name: /add/i }));
 };
 const set = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+test("today is the student's own day, not UTC's", () => {
+  // 01:30 on the 9th in Pakistan is still 20:30 on the 8th in UTC: toISOString() would
+  // open the form on yesterday.
+  const earlyMorning = new Date(2026, 10, 9, 1, 30);
+  expect(todayKey(earlyMorning)).toBe("2026-11-09");
+  expect(todayKey(new Date(2026, 0, 5))).toBe("2026-01-05"); // months and days are padded
+});
 
 test("one day reads as a date, several as a span", () => {
   expect(spanLabel("2026-11-09", "2026-11-09")).toBe("9 Nov 2026");

@@ -144,6 +144,9 @@ function leadText(mins) {
  * @param {Set}    p.markedSubjectIds subjects that already have attendance for today
  * @param {Array}  p.overrides [{startDate, endDate, kind: 'holiday'|'exam_period'|'no_class', label}]
  *                 user-marked (or auto-imported) date ranges with no real classes.
+ * @param {boolean} p.overridesReady false when the CALENDAR_OVERRIDES table is not there
+ *                 yet (migration not run): the evening check-in is not asked, because the
+ *                 answer would have nowhere to go.
  * @returns {Array<{key, kind, title, body, url, data?}>}
  */
 // "Tue 6 Oct" from a YYYY-MM-DD date (no time zone maths: it is only a label).
@@ -153,7 +156,7 @@ function shortDate(iso) {
 }
 const MAX_PENDING = 8;
 
-function computeDue({ now, settings, classes = [], routines = [], exams = [], assignments = [], pending = [], fresh = [], markedSubjectIds = new Set(), overrides = [] }) {
+function computeDue({ now, settings, classes = [], routines = [], exams = [], assignments = [], pending = [], fresh = [], markedSubjectIds = new Set(), overrides = [], overridesReady = true }) {
   const s = { ...DEFAULT_SETTINGS, ...settings };
   const lead = Math.max(0, Number(s.leadMinutes) || 0);
   const out = [];
@@ -455,7 +458,7 @@ function computeDue({ now, settings, classes = [], routines = [], exams = [], as
   //    Asked only when the answer can change something — tomorrow has classes on the
   //    timetable and is not already marked — so a free day, a weekend or a week already
   //    marked as papers is a quiet evening. Answering writes a calendar override.
-  if (s.checkinEnabled && !overrideFor(overrides, now.tomorrow)) {
+  if (s.checkinEnabled && overridesReady && !overrideFor(overrides, now.tomorrow)) {
     const i = WEEKDAYS.indexOf(now.weekday);
     const tomorrowWeekday = i < 0 ? null : WEEKDAYS[(i + 1) % 7];
     const tomorrowsClasses = tomorrowWeekday ? classes.filter((c) => sameDay(c.day, tomorrowWeekday)) : [];

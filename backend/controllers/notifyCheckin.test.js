@@ -76,6 +76,23 @@ test('a bad kind, a backwards range or a stray answer saves nothing', async () =
   assert.equal(inserted(), undefined);
 });
 
+test('the no-login link cannot write a date Postgres would read as infinity', async () => {
+  // The link is the credential and lasts three days, so a forwarded or leaked email must
+  // not be able to switch every reminder off for ever.
+  for (const bad of ['infinity', '-infinity', 'today', 'epoch', '2026-02-30']) {
+    const res = await post(notify, { t: TOKENS.day, a: 'mark', kind: 'holiday', from: bad, to: '2026-11-09' });
+    assert.equal(res.statusCode, 400, `${bad} should be refused`);
+    assert.equal(inserted(), undefined, `${bad} must write nothing`);
+    reset();
+  }
+});
+
+test('the no-login link cannot mark a century off either', async () => {
+  const res = await post(notify, { t: TOKENS.day, a: 'mark', kind: 'holiday', from: '2026-01-01', to: '2126-01-01' });
+  assert.equal(res.statusCode, 400);
+  assert.equal(inserted(), undefined);
+});
+
 test('a very long name is cut to what the column holds', async () => {
   await post(notify, { t: TOKENS.day, a: 'mark', kind: 'holiday', from: '2026-11-09', to: '2026-11-09', label: 'x'.repeat(300) });
   assert.equal(inserted().params.label.length, 100);
