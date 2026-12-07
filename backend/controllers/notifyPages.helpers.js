@@ -49,6 +49,7 @@ const TOKENS = {
   quiz: sign({ p: 'quiz', u: 'u1', s: 'S1', e: 'E2', n: 'AI Quiz 1', ty: 'Quiz', d: '2026-10-06' }),
   quizNoSubject: sign({ p: 'quiz', u: 'u1', e: 'E2', n: 'AI Quiz 1', ty: 'Quiz', d: '2026-10-06' }),
   attNoUser: sign({ p: 'att', s: 'S1', n: 'Compiler', d: '2026-10-06' }),
+  day: sign({ p: 'day', u: 'u1', d: '2026-10-07' }),
 };
 
 function fakeRes() {

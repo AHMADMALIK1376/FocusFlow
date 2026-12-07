@@ -19,6 +19,26 @@ function toOverride(r) {
   };
 }
 
+// Write one override. Shared with the nightly check-in's answer page
+// (controllers/notifyController.js), which creates them without a login.
+async function insertOverride(connection, userId, { startDate, endDate, kind, label, source = 'manual' }) {
+  const id = generateId();
+  await connection.execute(
+    `INSERT INTO CALENDAR_OVERRIDES (override_id, user_id, start_date, end_date, kind, label, source)
+     VALUES (:id, :userId, CAST(:startDate AS DATE), CAST(:endDate AS DATE), :kind, :label, :source)`,
+    { id, userId, startDate, endDate, kind, label: label || null, source }
+  );
+  return id;
+}
+
+// What is wrong with a proposed override, or null when it is fine.
+function overrideProblem({ startDate, endDate, kind }) {
+  if (!startDate || !endDate) return 'startDate and endDate are required.';
+  if (!KINDS.includes(kind)) return `kind must be one of: ${KINDS.join(', ')}.`;
+  if (String(endDate) < String(startDate)) return 'endDate cannot be before startDate.';
+  return null;
+}
+
 // GET /api/calendar-overrides (optional ?from=&to= to only list ones overlapping a range)
 exports.list = async (req, res) => {
   let connection;
@@ -50,16 +70,10 @@ exports.create = async (req, res) => {
   let connection;
   try {
     const { startDate, endDate, kind, label } = req.body || {};
-    if (!startDate || !endDate) return res.status(400).json({ error: 'startDate and endDate are required.' });
-    if (!KINDS.includes(kind)) return res.status(400).json({ error: `kind must be one of: ${KINDS.join(', ')}.` });
-    if (String(endDate) < String(startDate)) return res.status(400).json({ error: 'endDate cannot be before startDate.' });
+    const problem = overrideProblem({ startDate, endDate, kind });
+    if (problem) return res.status(400).json({ error: problem });
     connection = await getConnection();
-    const id = generateId();
-    await connection.execute(
-      `INSERT INTO CALENDAR_OVERRIDES (override_id, user_id, start_date, end_date, kind, label, source)
-       VALUES (:id, :userId, CAST(:startDate AS DATE), CAST(:endDate AS DATE), :kind, :label, 'manual')`,
-      { id, userId: req.user.userId, startDate, endDate, kind, label: label || null }
-    );
+    const id = await insertOverride(connection, req.user.userId, { startDate, endDate, kind, label });
     res.status(201).json({ id, startDate, endDate, kind, label: label || '', source: 'manual' });
   } catch (err) {
     console.error('Create calendar override error:', err);
@@ -89,3 +103,5 @@ exports.remove = async (req, res) => {
 };
 
 exports.KINDS = KINDS;
+exports.insertOverride = insertOverride;
+exports.overrideProblem = overrideProblem;
