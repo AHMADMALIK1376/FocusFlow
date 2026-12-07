@@ -115,6 +115,21 @@ async function loadUserData(connection, userId, now, settings = {}) {
     `SELECT subject_id FROM SUBJECT_ATTENDANCE WHERE user_id = :userId AND class_date = CAST(:d AS DATE)`,
     { userId, d: now.date }
   );
+  // Calendar overrides (holiday / no_class / exam_period) covering today or tomorrow.
+  // Table may not exist yet on an older database that hasn't run the migration —
+  // in that case there's simply nothing to override.
+  let overrides = [];
+  try {
+    const ov = await connection.execute(
+      `SELECT TO_CHAR(start_date,'YYYY-MM-DD') AS start_date, TO_CHAR(end_date,'YYYY-MM-DD') AS end_date, kind, label
+       FROM CALENDAR_OVERRIDES
+       WHERE user_id = :userId AND start_date <= CAST(:d2 AS DATE) AND end_date >= CAST(:d1 AS DATE)`,
+      { userId, d1: now.date, d2: now.tomorrow }
+    );
+    overrides = ov.rows.map((r) => ({ startDate: r.START_DATE, endDate: r.END_DATE, kind: r.KIND, label: r.LABEL }));
+  } catch (err) {
+    if (!err || err.code !== '42P01') throw err;
+  }
 
   // For the morning email only: everything not submitted that is overdue or due later (today and tomorrow are listed already).
   let pending = [];
@@ -178,6 +193,7 @@ async function loadUserData(connection, userId, now, settings = {}) {
     pending,
     fresh,
     markedSubjectIds: new Set(marked.rows.map((m) => m.SUBJECT_ID)),
+    overrides,
   };
 }
 

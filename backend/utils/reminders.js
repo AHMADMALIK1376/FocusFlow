@@ -98,6 +98,19 @@ function saidLead(nowMinutes, startMinutes, before) {
   return late < CATCH_UP_MINUTES ? before : Math.max(0, startMinutes - nowMinutes);
 }
 
+// Which calendar override (if any) applies to a date. Overrides are a user's manually
+// marked (or auto-imported, see the Google-PK holiday import) date ranges — holidays,
+// no-class days, or exam/paper periods — that change how class/attendance reminders
+// behave that day. When more than one covers the same date (unusual, but a holiday
+// could in principle overlap a declared exam_period), exam_period wins, since it still
+// needs its own paper-specific prompt rather than going fully silent.
+const OVERRIDE_RANK = { exam_period: 2, no_class: 1, holiday: 1 };
+function overrideFor(overrides, date) {
+  const matches = (overrides || []).filter((o) => o.startDate <= date && date <= o.endDate);
+  if (!matches.length) return null;
+  return matches.sort((a, b) => (OVERRIDE_RANK[b.kind] || 0) - (OVERRIDE_RANK[a.kind] || 0))[0];
+}
+
 const typeIs = (t, list) => list.includes(String(t || '').toLowerCase());
 // A per-item override wins when it's set (0 is a valid override).
 const pick = (override, fallback) => (override === null || override === undefined || override === '' ? fallback : Number(override));
@@ -127,6 +140,8 @@ function leadText(mins) {
  * @param {Array}  p.pending    [{id, title, dueDate, subjectName}] not submitted and not due today/tomorrow (overdue, or later); only used by the morning email
  * @param {Array}  p.fresh      [{id, kind: 'assignment'|'quiz', title, date, time, subjectName}] just added from the LMS (one "new" email each)
  * @param {Set}    p.markedSubjectIds subjects that already have attendance for today
+ * @param {Array}  p.overrides [{startDate, endDate, kind: 'holiday'|'exam_period'|'no_class', label}]
+ *                 user-marked (or auto-imported) date ranges with no real classes.
  * @returns {Array<{key, kind, title, body, url, data?}>}
  */
 // "Tue 6 Oct" from a YYYY-MM-DD date (no time zone maths: it is only a label).
@@ -136,10 +151,20 @@ function shortDate(iso) {
 }
 const MAX_PENDING = 8;
 
-function computeDue({ now, settings, classes = [], routines = [], exams = [], assignments = [], pending = [], fresh = [], markedSubjectIds = new Set() }) {
+function computeDue({ now, settings, classes = [], routines = [], exams = [], assignments = [], pending = [], fresh = [], markedSubjectIds = new Set(), overrides = [] }) {
   const s = { ...DEFAULT_SETTINGS, ...settings };
   const lead = Math.max(0, Number(s.leadMinutes) || 0);
   const out = [];
+
+  // Today's override, if any. holiday/no_class: no real classes at all, so class and
+  // attendance prompts go fully quiet. exam_period: no *regular* classes either, but the
+  // student is still sitting papers, so attendance prompts switch to a paper-specific one.
+  const todaysOverride = overrideFor(overrides, now.date);
+  const noClassToday = Boolean(todaysOverride) && todaysOverride.kind !== 'exam_period';
+  const paperPeriodToday = Boolean(todaysOverride) && todaysOverride.kind === 'exam_period';
+  const overrideLabel = todaysOverride && todaysOverride.label
+    ? todaysOverride.label
+    : todaysOverride && todaysOverride.kind === 'holiday' ? 'Holiday' : todaysOverride && todaysOverride.kind === 'exam_period' ? 'Paper period' : 'No classes';
 
   const todaysClasses = classes
     .filter((c) => sameDay(c.day, now.weekday))
@@ -155,9 +180,13 @@ function computeDue({ now, settings, classes = [], routines = [], exams = [], as
   // 1) Morning digest — today's timetable at the time the user picked.
   if (s.digestEnabled && isDue(now.minutes, toMinutes(s.digestTime), LATE_QUESTION_MINUTES)) {
     const lines = [];
-    lines.push(todaysClasses.length ? `Classes today (${todaysClasses.length}):` : 'No classes today.');
-    for (const c of todaysClasses) {
-      lines.push(`• ${fmt12(c.start)}–${fmt12(c.end)}  ${c.name}${c.room ? ` (${c.room})` : ''}`);
+    if (todaysOverride) {
+      lines.push(`${overrideLabel}${paperPeriodToday ? ' — no regular classes today.' : '.'}`);
+    } else {
+      lines.push(todaysClasses.length ? `Classes today (${todaysClasses.length}):` : 'No classes today.');
+      for (const c of todaysClasses) {
+        lines.push(`• ${fmt12(c.start)}–${fmt12(c.end)}  ${c.name}${c.room ? ` (${c.room})` : ''}`);
+      }
     }
     if (s.deadlineReminders) {
       for (const e of examsToday) lines.push(`• ${e.type || 'Exam'} today${e.time ? ` at ${fmt12(e.time)}` : ''}: ${e.title}`);
@@ -196,8 +225,11 @@ function computeDue({ now, settings, classes = [], routines = [], exams = [], as
       url: '/dashboard',
       view: {
         headline: `Good morning — it's ${now.weekday}`,
-        sub: todaysClasses.length ? `${todaysClasses.length} class${todaysClasses.length === 1 ? '' : 'es'} on your timetable today.` : 'A free day on your timetable.',
-        classes: todaysClasses.map((c) => ({ start: fmt12(c.start), end: fmt12(c.end), name: c.name, room: c.room || '' })),
+        sub: todaysOverride
+          ? `${overrideLabel}${paperPeriodToday ? ' — no regular classes today.' : '.'}`
+          : todaysClasses.length ? `${todaysClasses.length} class${todaysClasses.length === 1 ? '' : 'es'} on your timetable today.` : 'A free day on your timetable.',
+        classes: todaysOverride ? [] : todaysClasses.map((c) => ({ start: fmt12(c.start), end: fmt12(c.end), name: c.name, room: c.room || '' })),
+        override: todaysOverride ? { kind: todaysOverride.kind, label: overrideLabel } : null,
         deadlines,
         pending: notSubmitted,
         morePending: Math.max(0, pending.length - notSubmitted.length),
@@ -206,8 +238,9 @@ function computeDue({ now, settings, classes = [], routines = [], exams = [], as
     });
   }
 
-  // 2) Class starting soon.
-  if (s.classReminders) {
+  // 2) Class starting soon. Silent on a holiday/no-class/exam-period day — there is no
+  //    class to start.
+  if (s.classReminders && !todaysOverride) {
     for (const c of todaysClasses) {
       const start = toMinutes(c.start);
       const before = Math.max(0, pick(c.remindBefore, lead));
@@ -231,25 +264,57 @@ function computeDue({ now, settings, classes = [], routines = [], exams = [], as
 
   // 3) Class ended — ask "did you attend?" (skip if already marked). The
   //    delay after the end comes from the subject, else from settings.
-  if (s.attendancePrompts) {
-    for (const c of todaysClasses) {
-      if (markedSubjectIds.has(c.subjectId)) continue;
-      const end = toMinutes(c.end);
-      const after = Math.max(0, pick(c.attendanceAfter, Number(s.attendanceDelay) || 0));
-      if (end != null && isDue(now.minutes, end + after, LATE_QUESTION_MINUTES)) {
-        out.push({
-          key: `att:${c.scheduleId}:${now.date}`,
-          kind: 'attendance',
-          title: `Did you attend ${c.name}?`,
-          body: `${fmt12(c.start)}–${fmt12(c.end)}${c.room ? ` · ${c.room}` : ''}. Tap Attended or Missed.`,
-          url: '/attendance',
-          data: { subjectId: c.subjectId, subjectName: c.name, date: now.date },
-          view: {
-            headline: `Did you attend ${c.name}?`,
-            sub: 'One tap and it goes straight into your attendance.',
-            facts: [fact('clock', 'Class', span(c.start, c.end)), fact('map-pin', 'Room', c.room)].filter(Boolean),
-          },
-        });
+  //    A holiday/no_class day stays fully quiet: there is nothing to have attended.
+  //    An exam_period day swaps the question: not "did you attend [routine class]?"
+  //    (there isn't one) but "did you sit [today's paper]?", once per exam today.
+  if (s.attendancePrompts && !noClassToday) {
+    if (paperPeriodToday) {
+      // Reuses the same `kind: 'attendance'` as a regular class prompt (same answer
+      // token shape, same SUBJECT_ATTENDANCE write, same per-subject dedupe) — only the
+      // wording and the source (today's paper, not the Routine) differ. An exam with no
+      // linked subject can't be tied to attendance, so it gets no prompt here.
+      const after = Math.max(0, Number(s.attendanceDelay) || 0);
+      for (const e of examsToday) {
+        if (!e.subjectId || markedSubjectIds.has(e.subjectId)) continue;
+        const start = toMinutes(e.time);
+        if (start == null) continue;
+        const end = start + (Number(e.duration) > 0 ? Number(e.duration) : DEFAULT_DURATION);
+        if (isDue(now.minutes, end + after, LATE_QUESTION_MINUTES)) {
+          out.push({
+            key: `att:exam:${e.id}:${now.date}`,
+            kind: 'attendance',
+            title: `Did you sit ${e.title}?`,
+            body: `${overrideLabel}. Tap Attended or Missed.`,
+            url: '/attendance',
+            data: { subjectId: e.subjectId, subjectName: e.subjectName || e.title, date: now.date, examId: e.id, examTitle: e.title },
+            view: {
+              headline: `Did you sit ${e.title}?`,
+              sub: `${overrideLabel} — one tap and it goes straight into your attendance.`,
+              facts: [fact('clock', 'Paper', fmt12(e.time)), fact('map-pin', 'Where', e.location)].filter(Boolean),
+            },
+          });
+        }
+      }
+    } else {
+      for (const c of todaysClasses) {
+        if (markedSubjectIds.has(c.subjectId)) continue;
+        const end = toMinutes(c.end);
+        const after = Math.max(0, pick(c.attendanceAfter, Number(s.attendanceDelay) || 0));
+        if (end != null && isDue(now.minutes, end + after, LATE_QUESTION_MINUTES)) {
+          out.push({
+            key: `att:${c.scheduleId}:${now.date}`,
+            kind: 'attendance',
+            title: `Did you attend ${c.name}?`,
+            body: `${fmt12(c.start)}–${fmt12(c.end)}${c.room ? ` · ${c.room}` : ''}. Tap Attended or Missed.`,
+            url: '/attendance',
+            data: { subjectId: c.subjectId, subjectName: c.name, date: now.date },
+            view: {
+              headline: `Did you attend ${c.name}?`,
+              sub: 'One tap and it goes straight into your attendance.',
+              facts: [fact('clock', 'Class', span(c.start, c.end)), fact('map-pin', 'Room', c.room)].filter(Boolean),
+            },
+          });
+        }
       }
     }
   }
@@ -441,6 +506,7 @@ module.exports = {
   localParts,
   toMinutes,
   fmt12,
+  overrideFor,
   computeDue,
   attendanceReport,
   attendanceView,
