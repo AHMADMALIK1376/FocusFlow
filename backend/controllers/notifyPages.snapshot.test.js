@@ -17,6 +17,7 @@ async function buildAll() {
   page('att', await get(notify, { t: TOKENS.att }));
   page('att-picked-present', await get(notify, { t: TOKENS.att, a: 'present' }));
   page('att-picked-absent', await get(notify, { t: TOKENS.att, a: 'absent' }));
+  page('att-picked-cancelled', await get(notify, { t: TOKENS.att, a: 'cancelled' }));
   page('att-bad-pick', await get(notify, { t: TOKENS.att, a: 'bogus' }));
   page('sub', await get(notify, { t: TOKENS.sub }));
   page('sub-picked-yes', await get(notify, { t: TOKENS.sub, a: 'yes' }));
@@ -27,6 +28,7 @@ async function buildAll() {
   page('expired-empty', await get(notify, {}));
   page('done-att-present', await post(notify, { t: TOKENS.att, a: 'present' }));
   page('done-att-absent', await post(notify, { t: TOKENS.att, a: 'absent' }));
+  page('done-att-cancelled', await post(notify, { t: TOKENS.att, a: 'cancelled' }));
   page('sorry-att-bad-answer', await post(notify, { t: TOKENS.att, a: 'maybe' }));
   page('done-sub-yes', await post(notify, { t: TOKENS.sub, a: 'yes' }));
   page('done-sub-no', await post(notify, { t: TOKENS.sub, a: 'no' }));

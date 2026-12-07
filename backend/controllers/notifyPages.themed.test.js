@@ -133,7 +133,9 @@ test('no database for the POST: the answer cannot be saved and says so, in the d
   const res = await post(notify, { t: TOKENS.att, a: 'present' });
   assert.equal(res.statusCode, 500);
   assert.ok(res.sent.includes('Could not save your answer'));
-  assert.equal(res.sent, want['sorry-att-bad-answer'].html.replace(/Choose Attended or Missed\./, 'Could not save your answer. Please try again.'));
+  // The same "Sorry" page as a rejected answer, with only the sentence swapped — so this
+  // does not have to be rewritten every time that sentence is reworded.
+  assert.equal(res.sent, want['sorry-att-bad-answer'].html.replace(/Choose Attended[^<]*/, 'Could not save your answer. Please try again.'));
 });
 
 test('a link with no user claim gets the default look and never touches the theme', async () => {

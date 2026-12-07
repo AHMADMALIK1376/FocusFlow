@@ -48,6 +48,7 @@ const KINDS = {
   quiz: { icon: 'award', eyebrow: 'Marks time', tone: 'sage' },
   routine: { icon: 'clock', eyebrow: 'Daily routine', tone: 'sage' },
   digest: { icon: 'sun', eyebrow: 'Your day', tone: 'sun' },
+  checkin: { icon: 'calendar-days', eyebrow: 'Tomorrow', tone: 'coral' },
   report: { icon: 'chart-column', eyebrow: 'Attendance report', tone: 'sage' },
   test: { icon: 'bell', eyebrow: 'Test reminder', tone: 'coral' },
   verify: { icon: 'shield-check', eyebrow: 'Verify your email', tone: 'coral' },

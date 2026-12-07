@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Check, X, Clock, UserCheck } from "lucide-react";
+import { Check, X, Clock, Minus, UserCheck } from "lucide-react";
 import { Button, Input, Badge, EmptyState, DeleteButton } from "../ui";
 import { Panel } from "../dashboard/DashKit";
 import { PanelLoading, useFirstLoad } from "../common/LoadingSpinner";
 import { subjectAttendanceAPI } from "../../services/api";
 
 const TODAY = new Date().toISOString().slice(0, 10);
-const STATUS_TONE = { Present: "success", Absent: "focus", Late: "warn", Excused: "muted" };
+// Cancelled: the class never happened. Like Excused it sits outside the percentage, so it
+// is shown in the quiet tone rather than the red one a miss gets.
+const STATUS_TONE = { Present: "success", Absent: "focus", Late: "warn", Excused: "muted", Cancelled: "muted" };
+const STATUS_LABEL = { Cancelled: "Not held" };
 
 export default function AttendancePanel({ subjectId }) {
   const [data, setData] = useState({ records: [], summary: { percentage: null, present: 0, absent: 0, late: 0, total: 0 } });
@@ -44,6 +47,7 @@ export default function AttendancePanel({ subjectId }) {
         <Button size="sm" variant="soft" onClick={() => mark("Present")} className="gap-1"><Check size={14} /> Present</Button>
         <Button size="sm" variant="soft" onClick={() => mark("Absent")} className="gap-1"><X size={14} /> Absent</Button>
         <Button size="sm" variant="soft" onClick={() => mark("Late")} className="gap-1"><Clock size={14} /> Late</Button>
+        <Button size="sm" variant="soft" onClick={() => mark("Cancelled")} className="gap-1" title="The class did not happen — not counted as a miss"><Minus size={14} /> Not held</Button>
       </div>
 
       {!firstLoad && s.total > 0 && (
@@ -62,7 +66,7 @@ export default function AttendancePanel({ subjectId }) {
         <ul className="divide-y divide-[rgb(var(--ink)/0.07)] max-h-56 overflow-y-auto pr-1">
           {data.records.slice(0, 8).map((r) => (
             <li key={r.id} className="flex items-center gap-3 py-2.5">
-              <Badge tone={STATUS_TONE[r.status] || "muted"}>{r.status}</Badge>
+              <Badge tone={STATUS_TONE[r.status] || "muted"}>{STATUS_LABEL[r.status] || r.status}</Badge>
               <span className="flex-1 text-sm text-ink">{r.date}</span>
               <DeleteButton onClick={() => onDelete(r.id)} title="Remove" />
             </li>

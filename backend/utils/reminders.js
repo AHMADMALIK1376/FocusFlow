@@ -16,6 +16,8 @@ const DEFAULT_SETTINGS = {
   submitLead: 180,         // ask "did you submit?" this many minutes before the deadline
   quizFollowups: true,
   quizFollowupDelay: 20,   // ask for quiz marks this many minutes after it ends
+  checkinEnabled: true,
+  checkinTime: '21:00',    // "is tomorrow a normal day?" — asked the evening before a day that has classes
   emailEnabled: true,
   whatsappEnabled: false,
   whatsappPhone: '',
@@ -142,6 +144,9 @@ function leadText(mins) {
  * @param {Set}    p.markedSubjectIds subjects that already have attendance for today
  * @param {Array}  p.overrides [{startDate, endDate, kind: 'holiday'|'exam_period'|'no_class', label}]
  *                 user-marked (or auto-imported) date ranges with no real classes.
+ * @param {boolean} p.overridesReady false when the CALENDAR_OVERRIDES table is not there
+ *                 yet (migration not run): the evening check-in is not asked, because the
+ *                 answer would have nowhere to go.
  * @returns {Array<{key, kind, title, body, url, data?}>}
  */
 // "Tue 6 Oct" from a YYYY-MM-DD date (no time zone maths: it is only a label).
@@ -151,7 +156,7 @@ function shortDate(iso) {
 }
 const MAX_PENDING = 8;
 
-function computeDue({ now, settings, classes = [], routines = [], exams = [], assignments = [], pending = [], fresh = [], markedSubjectIds = new Set(), overrides = [] }) {
+function computeDue({ now, settings, classes = [], routines = [], exams = [], assignments = [], pending = [], fresh = [], markedSubjectIds = new Set(), overrides = [], overridesReady = true }) {
   const s = { ...DEFAULT_SETTINGS, ...settings };
   const lead = Math.max(0, Number(s.leadMinutes) || 0);
   const out = [];
@@ -443,6 +448,36 @@ function computeDue({ now, settings, classes = [], routines = [], exams = [], as
           facts: [
             fact('book-open', 'Subject', f.subjectName),
             fact(quiz ? 'calendar-clock' : 'alarm-clock', quiz ? 'When' : 'Due', when),
+          ].filter(Boolean),
+        },
+      });
+    }
+  }
+
+  // 9) Tonight, before a day that has classes: is tomorrow actually a normal day?
+  //    Asked only when the answer can change something — tomorrow has classes on the
+  //    timetable and is not already marked — so a free day, a weekend or a week already
+  //    marked as papers is a quiet evening. Answering writes a calendar override.
+  if (s.checkinEnabled && overridesReady && !overrideFor(overrides, now.tomorrow)) {
+    const i = WEEKDAYS.indexOf(now.weekday);
+    const tomorrowWeekday = i < 0 ? null : WEEKDAYS[(i + 1) % 7];
+    const tomorrowsClasses = tomorrowWeekday ? classes.filter((c) => sameDay(c.day, tomorrowWeekday)) : [];
+    if (tomorrowsClasses.length && isDue(now.minutes, toMinutes(s.checkinTime), LATE_QUESTION_MINUTES)) {
+      const count = tomorrowsClasses.length;
+      const howMany = `${count} class${count === 1 ? '' : 'es'}`;
+      out.push({
+        key: `checkin:${now.tomorrow}`,
+        kind: 'checkin',
+        title: 'Anything different about tomorrow?',
+        body: `${tomorrowWeekday} has ${howMany} on your timetable. If it is a holiday or a paper day, say so and FocusFlow will not ask you to mark attendance.`,
+        url: '/attendance',
+        data: { date: now.tomorrow },
+        view: {
+          headline: 'Anything different about tomorrow?',
+          sub: `${tomorrowWeekday} has ${howMany} on your timetable. Say so now and FocusFlow will not ask about classes that are not happening.`,
+          facts: [
+            fact('calendar-days', 'Tomorrow', shortDate(now.tomorrow)),
+            fact('graduation-cap', 'On the timetable', howMany),
           ].filter(Boolean),
         },
       });

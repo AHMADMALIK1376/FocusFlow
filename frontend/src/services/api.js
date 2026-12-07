@@ -336,6 +336,17 @@ export const subjectAttendanceAPI = {
 };
 
 // ==============================================
+// CALENDAR OVERRIDES (days with no classes)
+// ==============================================
+// Holidays, paper periods and one-off days off. While a day is covered by one,
+// reminders stop asking you to mark attendance for classes that are not happening.
+export const calendarOverrideAPI = {
+    getAll: async () => authFetch('/calendar-overrides'),
+    create: async (data) => authFetch('/calendar-overrides', { method: 'POST', body: JSON.stringify(data) }),
+    remove: async (id) => authFetch(`/calendar-overrides/${id}`, { method: 'DELETE' }),
+};
+
+// ==============================================
 // UNIVERSITY LMS (read-only sync)
 // ==============================================
 export const lmsAPI = {

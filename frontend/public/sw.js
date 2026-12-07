@@ -110,8 +110,10 @@ self.addEventListener('notificationclick', (event) => {
         .then(async (r) => {
           if (!r.ok) throw new Error(String(r.status));
           const res = await r.json().catch(() => ({}));
-          // Attendance answers get a report push from the server; confirm the rest here.
-          if (data.kind !== 'attendance' && res.heading) {
+          // The server confirms here only when it is not already sending a push of its own:
+          // an attended/missed answer is followed by the attendance report, so it sends no
+          // heading back, while "didn't happen" changes no percentage and sends one.
+          if (res.heading) {
             await self.registration.showNotification(res.heading, { body: res.detail || '', icon: '/logo192.png', badge: BADGE, vibrate: [80], tag: `${data.tag || 'answer'}:done` });
           }
         })

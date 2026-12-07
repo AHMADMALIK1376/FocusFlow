@@ -33,6 +33,8 @@ test("each status gets its own bead", () => {
   expect(beadKind("Late")).toBe("late");
   expect(beadKind("Absent")).toBe("missed");
   expect(beadKind("Excused")).toBe("excused");
+  // A class that never happened is its own thing, and never drawn as a miss.
+  expect(beadKind("Cancelled")).toBe("notHeld");
 });
 
 test("the list draws one labelled bead per class with a small tooltip, plus the numbers", async () => {
