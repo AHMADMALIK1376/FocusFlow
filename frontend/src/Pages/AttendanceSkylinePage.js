@@ -175,6 +175,7 @@ export function classStatus(status) {
     case "Late": return { text: "Attended (late)", Icon: Clock, tone: "text-success-ink" };
     case "Absent": return { text: "Missed", Icon: X, tone: "text-focus-ink" };
     case "Excused": return { text: "Excused", Icon: Minus, tone: "text-ink/60" };
+    case "Cancelled": return { text: "Not held", Icon: Minus, tone: "text-ink/60" };
     default: return { text: String(status || "Unknown"), Icon: Minus, tone: "text-ink/60" };
   }
 }
@@ -315,14 +316,16 @@ export function subjectBeads(byDate, year) {
 export const beadsFor = (map, subject) => map.get(`id:${subject.id}`) || map.get(`name:${subject.name}`) || [];
 
 // How a bead looks for each status: attended is a filled clay bead, late is filled with a warning
-// ring, missed is a hollow dashed ring, excused a hollow dotted ring.
+// ring, missed is a hollow dashed ring, excused and not-held a hollow dotted ring (neither
+// counts towards the percentage, so neither is drawn as a miss).
 export function beadKind(status) {
   if (status === "Present") return "attended";
   if (status === "Late") return "late";
   if (status === "Absent") return "missed";
+  if (status === "Cancelled") return "notHeld";
   return "excused";
 }
-const BEAD_TEXT = { attended: "Attended", late: "Attended (late)", missed: "Missed", excused: "Excused" };
+const BEAD_TEXT = { attended: "Attended", late: "Attended (late)", missed: "Missed", excused: "Excused", notHeld: "Not held" };
 
 function Bead({ kind, palette, label, onEnter, onLeave }) {
   const base = "w-3.5 h-3.5 rounded-full shrink-0 transition-transform hover:scale-125 focus:scale-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
@@ -335,7 +338,7 @@ function Bead({ kind, palette, label, onEnter, onLeave }) {
       onFocus={onEnter}
       onMouseLeave={onLeave}
       onBlur={onLeave}
-      className={`${base} ${kind === "late" ? "ring-2 ring-warn" : ""} ${kind === "missed" ? "border-2 border-dashed border-focus-ink bg-transparent" : ""} ${kind === "excused" ? "border-2 border-dotted border-ink/30 bg-transparent" : ""}`}
+      className={`${base} ${kind === "late" ? "ring-2 ring-warn" : ""} ${kind === "missed" ? "border-2 border-dashed border-focus-ink bg-transparent" : ""} ${kind === "excused" || kind === "notHeld" ? "border-2 border-dotted border-ink/30 bg-transparent" : ""}`}
       style={filled ? {
         background: palette.mid,
         boxShadow: `inset 0 2px 2px rgb(var(--surface) / 0.55), inset 0 -2px 2px rgb(var(--ink) / 0.12), 0 1px 2px rgb(var(--ink) / 0.18)`,

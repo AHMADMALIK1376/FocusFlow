@@ -18,6 +18,10 @@ const { insertOverride, overrideProblem } = require('./calendarOverrideControlle
 // Plain words for a calendar override with no name of its own.
 const KIND_NAMES = { holiday: 'Holiday', exam_period: 'Papers', no_class: 'No classes' };
 
+// The answers to "Did you attend?". Cancelled means the class never happened, so it is
+// counted as neither attended nor missed (controllers/subjectAttendanceController.js).
+const ATT_STATUS = { present: 'Present', absent: 'Absent', cancelled: 'Cancelled' };
+
 // Write the whole settings row. The two evening check-in columns only exist once
 // scripts/migrate-calendar-overrides.js has been run; on a database where it has not,
 // saving settings must still work, so the write is tried once more without them
@@ -462,7 +466,7 @@ exports.answerPage = async (req, res) => {
   const look = await lookOf(p.u);
 
   if (p.p === 'att') {
-    const choice = picked(req.query.a, ['present', 'absent']);
+    const choice = picked(req.query.a, ['present', 'absent', 'cancelled']);
     return res.send(page(`Attendance · ${p.n}`, `
       ${top(look, 'user-check', 'sage', 'Attendance check')}
       <h1>Did you attend ${escapeHtml(p.n)}?</h1>
@@ -470,7 +474,11 @@ exports.answerPage = async (req, res) => {
       <form method="post" action="answer" class="row">${hidden(t)}
         <button class="sage${pickCls(choice, 'present')}" name="a" value="present">${btnIcon(look, 'check', 'sage')}Attended</button>
         <button class="plain${pickCls(choice, 'absent')}" name="a" value="absent">${btnIcon(look, 'x', 'blush')}Missed</button>
-      </form>${confirmHint(choice)}`, look));
+      </form>${confirmHint(choice)}
+      <form method="post" action="answer" style="margin-top:18px">${hidden(t)}
+        <div class="row"><button class="sun${pickCls(choice, 'cancelled')}" name="a" value="cancelled">${btnIcon(look, 'circle-x', 'sun')}The class didn't happen</button></div>
+      </form>
+      <p class="hint">Use that if the class was called off or the teacher could not come. It is not counted as a miss.</p>`, look));
   }
   // "Anything different about tomorrow?" — one tap for a normal day, or a range and a
   // name for a holiday / paper period. The dates default to tomorrow, so marking one day
@@ -590,8 +598,8 @@ exports.answer = async (req, res) => {
 
     // ── Did you attend? ──
     if (p.p === 'att') {
-      if (!['present', 'absent'].includes(a)) return await fail(400, 'Choose Attended or Missed.');
-      const status = a === 'present' ? 'Present' : 'Absent';
+      const status = ATT_STATUS[a];
+      if (!status) return await fail(400, 'Choose Attended, Missed, or that the class did not happen.');
       const owned = await connection.execute(`SELECT subject_id FROM SUBJECTS WHERE subject_id = :s AND user_id = :u`, { s: p.s, u: p.u });
       if (!owned.rows.length) return await fail(404, 'That subject no longer exists.');
       await connection.execute(
@@ -600,6 +608,14 @@ exports.answer = async (req, res) => {
          ON CONFLICT (subject_id, class_date) DO UPDATE SET status = EXCLUDED.status`,
         { id: generateId(), u: p.u, s: p.s, d: p.d, status }
       );
+      // A class that never happened is in neither half of the percentage, so there is
+      // nothing new to report — and a report email here would be the third message about
+      // one class that did not even take place.
+      // done() answers a phone tap with a heading, which is the phone's cue to confirm it
+      // on screen itself (public/sw.js) — no report push is coming to do that job here.
+      if (status === 'Cancelled') {
+        return await done('Marked as not held', `${p.n} · ${niceDate(p.d)}. It does not count as a miss.`, ['circle-x', 'sun', 'Saved']);
+      }
       const { text: report, view } = await buildAttendanceReport(connection, p.u, { status, subjectName: p.n });
       // Send the report once per answer (tapping the same button twice won't spam).
       const claimed = await connection.execute(

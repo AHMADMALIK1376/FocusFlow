@@ -6,6 +6,18 @@ Update this file with every change.
 
 ---
 
+## 2026-12-08 — "The class didn't happen": a third answer to the attendance question
+
+- **The problem (owner):** the class is on the timetable, he turns up, and the teacher cannot take it. The email offers only Attended and Missed. "Missed" is a lie that costs him attendance percentage for a class that never ran, and ignoring the email reads as a gap. The teacher later takes a makeup class, which is its own record on its own day.
+- **A new `Cancelled` status**, counted in neither half of the percentage — the same arithmetic `Excused` already had, because `summarize()` divides by present + absent + late only. **Rejected:** reusing `Excused`. It describes the student being excused; this describes the class not happening, and the two need telling apart later, not least because a makeup class follows one and not the other.
+- **No migration needed.** `SUBJECT_ATTENDANCE.status` is a plain `VARCHAR(12)` with no constraint, so a new value costs nothing — this can be merged and deployed mid-midterms with no database step.
+- **A real button everywhere — email, phone, tablet.** It was first built to open the page instead, on the assumption that a pop-up only shows two buttons reliably; the owner corrected that from his own devices, so it is a third one-tap action like the other two. A platform that shows fewer simply drops it, and the notification still opens the page.
+- **No attendance report email after it.** A report would be a third message about a class that did not take place, and the percentage has not moved. That changed what the phone needed: `public/sw.js` used to skip its own confirmation for every attendance answer because the report push did that job, which would have left this answer saving in silence. The server now sends a heading back when no report is coming, and the phone confirms whenever it gets one.
+- **Rejected for now:** a reason box ("teacher could not come"). It needs a `remarks` column and so a migration, and the thing that was actually hurting him is the status. It is a small follow-up if he wants it.
+- Both answer-page and reminder-email fixtures were re-captured on purpose; the diff was checked to touch the attendance pages and the attendance email alone.
+
+---
+
 ## 2026-12-08 — Days with no classes: papers, holidays, and the evening question
 
 Full reasoning in `docs/superpowers/specs/2026-12-08-calendar-overrides.md`. Reported by the owner during his own midterms: classes are cancelled for the paper weeks, but FocusFlow kept asking "Did you attend Compiler Construction?" after every timetabled slot, so unanswered days read as missed classes for classes that never happened. Same on Iqbal Day, and on days called off for rain.
