@@ -106,7 +106,13 @@ test('code emails: each digit in its own tile, the code never in the subject', (
 
 test('questions get one button per answer, each opening the page with that answer picked', () => {
   const att = withAnswerLink(due('15:20').find((x) => x.kind === 'attendance'), 'user-1');
-  assert.deepEqual(att.actions.map((a) => [a.label, a.tone, new URL(a.url).searchParams.get('a')]), [['Attended', 'sage', 'present'], ['Missed', 'plain', 'absent']]);
+  // The third answer carries no ?a=: it opens the page, because a pop-up only shows two
+  // buttons reliably and Attended / Missed are the everyday ones.
+  assert.deepEqual(att.actions.map((a) => [a.label, a.tone, new URL(a.url).searchParams.get('a')]), [
+    ['Attended', 'sage', 'present'],
+    ['Missed', 'plain', 'absent'],
+    ["Class didn't happen", 'sun', null],
+  ]);
   assert.deepEqual(att.pushData.answer.buttons, [{ action: 'present', title: 'Attended' }, { action: 'absent', title: 'Missed' }]);
   const html = reminderEmail(att, APP).html;
   assert.match(html, />Attended</);

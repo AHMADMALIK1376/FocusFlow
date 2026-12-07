@@ -27,6 +27,7 @@ async function buildAll() {
   page('expired-empty', await get(notify, {}));
   page('done-att-present', await post(notify, { t: TOKENS.att, a: 'present' }));
   page('done-att-absent', await post(notify, { t: TOKENS.att, a: 'absent' }));
+  page('done-att-cancelled', await post(notify, { t: TOKENS.att, a: 'cancelled' }));
   page('sorry-att-bad-answer', await post(notify, { t: TOKENS.att, a: 'maybe' }));
   page('done-sub-yes', await post(notify, { t: TOKENS.sub, a: 'yes' }));
   page('done-sub-no', await post(notify, { t: TOKENS.sub, a: 'no' }));
