@@ -5,13 +5,21 @@
 // confidence (callers then use the plain line-by-line text).
 
 // Header words -> the column they name.
+// "course" is deliberately not aliased to "code" on its own: a date sheet's
+// "Course Title" header would also tag its leading "Course" word as the code
+// column and drag that column's span across the title column's too.
 const HEADER_COLUMN = [
   [/^section$/, "section"],
-  [/^(course|code|coursecode)$/, "code"],
+  [/^(code|coursecode)$/, "code"],
   [/^title$/, "title"],
   [/^(credit|credits|hr|hrs)$/, "credit"],
   [/^instructor$/, "instructor"],
   [/^schedule$/, "schedule"],
+  [/^date$/, "date"],
+  [/^time$/, "time"],
+  [/^(location|venue|room)$/, "location"],
+  [/^seat$/, "seat"],
+  [/^invigilator$/, "invigilator"],
 ];
 const SECTION_RE = /^\d{6,}$/;
 const CODE_RE = /^[A-Z]{2,5}-?\d{3,4}L?$/i;
@@ -80,8 +88,20 @@ function rebuildCells(rawWords) {
   if (!header) return null;
   // A header often wraps over two lines ("Course" / "Code", "Credit" / "Hr"), so the
   // columns named on the line just above or below belong to the header too.
-  const band = tagged.filter((w) => Math.abs(w.cy - header.cy) <= lineH * 1.6);
-  header = { ...header, line: band, cy: Math.max(...band.map((w) => w.cy)) };
+  let band = tagged.filter((w) => Math.abs(w.cy - header.cy) <= lineH * 1.6);
+  const bandCy = Math.max(...band.map((w) => w.cy));
+  // A header word is sometimes two words ("Course Code", "Course Title"): only
+  // the second names a column by itself, but values are left-aligned under the
+  // whole phrase. So an unrecognised word in the header band that sits right
+  // next to one that was recognised joins that column's span too — which word
+  // actually named the column doesn't matter for where the column starts.
+  const named = new Set(band);
+  const near = (b, w) => Math.abs(b.cy - w.cy) < lineH * 1.6 && b.x0 - w.x1 >= 0 && b.x0 - w.x1 < lineH * 2;
+  const extra = words.filter(
+    (w) => !named.has(w) && !columnOf(w.text) && Math.abs(w.cy - header.cy) <= lineH * 1.6 && band.some((b) => near(b, w))
+  ).map((w) => ({ ...w, col: band.find((b) => near(b, w)).col }));
+  band = [...band, ...extra];
+  header = { ...header, line: band, cy: bandCy };
 
   // 2. Column spans from the header words.
   const spans = {};
