@@ -448,6 +448,9 @@ CREATE TABLE IF NOT EXISTS CALENDAR_OVERRIDES (
   CONSTRAINT calendar_overrides_range_chk CHECK (end_date >= start_date)
 );
 CREATE INDEX IF NOT EXISTS idx_calendar_overrides_user_dates ON CALENDAR_OVERRIDES(user_id, start_date, end_date);
+-- The evening "is tomorrow a normal day?" question that creates those overrides.
+ALTER TABLE NOTIFICATION_SETTINGS ADD COLUMN IF NOT EXISTS checkin_enabled SMALLINT DEFAULT 1;
+ALTER TABLE NOTIFICATION_SETTINGS ADD COLUMN IF NOT EXISTS checkin_time    VARCHAR(5) DEFAULT '21:00';
 
 -- Reminder follow-ups (submit / quiz marks / attendance delay) + per-subject overrides
 ALTER TABLE NOTIFICATION_SETTINGS ADD COLUMN IF NOT EXISTS attendance_delay_min INTEGER DEFAULT 0;

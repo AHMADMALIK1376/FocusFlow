@@ -195,6 +195,7 @@ test('keys are unique per item per day so nothing is sent twice', () => {
   // …but there are exactly these distinct ones for Tuesday:
   assert.deepEqual([...unique].sort(), [
     'att:cc:2026-10-06', 'att:db:2026-10-06',
+    'checkin:2026-10-07', // asked on Tuesday evening, about Wednesday
     'class:cc:2026-10-06', 'class:db:2026-10-06',
     'digest:2026-10-06', 'exam:q1:2026-10-06', 'quiz:q1:2026-10-06', 'routine:gym:2026-10-06',
     'submit:a:a1:2026-10-06',
@@ -357,6 +358,37 @@ test('an exam with no linked subject gets no paper-attendance prompt (nothing to
   const exams = [{ id: 'p2', title: 'General Studies Paper', type: 'Exam', date: '2026-10-06', time: '14:00', duration: 60, location: 'LR26' }];
   const list = computeDue({ now: at('15:00'), settings: DEFAULT_SETTINGS, classes: CLASSES, overrides, exams });
   assert.ok(!list.some((n) => n.kind === 'attendance'));
+});
+
+test('the evening check-in asks the night before a class day, once, at the chosen time', () => {
+  // Tuesday evening; Wednesday has Artificial Intelligence on the timetable.
+  const list = due(at('21:00'));
+  const checkin = list.find((n) => n.kind === 'checkin');
+  assert.ok(checkin);
+  assert.equal(checkin.key, 'checkin:2026-10-07');
+  assert.equal(checkin.title, 'Anything different about tomorrow?');
+  assert.match(checkin.body, /Wednesday has 1 class on your timetable/);
+  assert.deepEqual(checkin.data, { date: '2026-10-07' });
+  // Not before its time.
+  assert.ok(!due(at('20:59')).some((n) => n.kind === 'checkin'));
+});
+
+test('the check-in stays quiet when tomorrow has no classes, is already marked, or it is switched off', () => {
+  // Friday evening: Saturday has nothing on this timetable, so there is nothing to ask about.
+  assert.ok(!due(at('21:00', '2026-10-09')).some((n) => n.kind === 'checkin'));
+  // Tomorrow is already marked as papers — asking again would be noise.
+  const overrides = [{ startDate: '2026-10-07', endDate: '2026-10-09', kind: 'exam_period', label: 'Midterms' }];
+  assert.ok(!due(at('21:00'), { overrides }).some((n) => n.kind === 'checkin'));
+  // Switched off in settings.
+  assert.ok(!computeDue({ now: at('21:00'), settings: { ...DEFAULT_SETTINGS, checkinEnabled: false }, classes: CLASSES }).some((n) => n.kind === 'checkin'));
+});
+
+test('the check-in time is configurable and the question stops being useful at midnight', () => {
+  const s = { ...DEFAULT_SETTINGS, checkinTime: '23:30' };
+  const ask = (hhmm, date) => computeDue({ now: at(hhmm, date), settings: s, classes: CLASSES }).filter((n) => n.kind === 'checkin');
+  assert.equal(ask('23:30')[0].key, 'checkin:2026-10-07');
+  // Past midnight the day has rolled over, so the late catch-up never asks about the wrong day.
+  assert.equal(ask('00:10', '2026-10-07').length, 0);
 });
 
 test('with no overrides, behavior is exactly the pre-override default', () => {
