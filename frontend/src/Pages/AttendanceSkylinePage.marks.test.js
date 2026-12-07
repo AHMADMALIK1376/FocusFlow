@@ -1,0 +1,51 @@
+import React from "react";
+import { render, screen, waitFor } from "@testing-library/react";
+import AttendanceSkylinePage from "./AttendanceSkylinePage";
+
+jest.mock("react-router-dom", () => ({ useNavigate: () => jest.fn() }), { virtual: true });
+jest.mock("../features/account/useAccountYears", () => ({ useAccountYears: () => [2026] }));
+jest.mock("../services/api", () => ({
+  authAPI: { getMe: jest.fn() },
+  subjectAttendanceAPI: { getAllForUser: jest.fn(), getOverview: jest.fn() },
+  calendarOverrideAPI: { getAll: jest.fn() },
+  examAPI: { getAll: jest.fn() },
+}));
+const { subjectAttendanceAPI, calendarOverrideAPI, examAPI } = require("../services/api");
+
+beforeEach(() => {
+  subjectAttendanceAPI.getOverview.mockResolvedValue({ subjects: [] });
+  subjectAttendanceAPI.getAllForUser.mockResolvedValue([
+    { date: "2026-12-01", present: 1, absent: 0, late: 0, excused: 0, total: 1, percentage: 100,
+      classes: [{ subjectId: "s1", name: "Compiler Construction", code: "CSC467", status: "Present" }] },
+  ]);
+  // Midterms 30 Nov - 8 Dec (9 days) and Iqbal Day (1 day) = 10 marked days.
+  calendarOverrideAPI.getAll.mockResolvedValue([
+    { id: "o1", kind: "exam_period", label: "Midterms", startDate: "2026-11-30", endDate: "2026-12-08" },
+    { id: "o2", kind: "holiday", label: "Iqbal Day", startDate: "2026-11-09", endDate: "2026-11-09" },
+  ]);
+  examAPI.getAll.mockResolvedValue([{ id: "e1", title: "Compiler Construction Paper", date: "2026-12-01" }]);
+  Element.prototype.getBoundingClientRect = function () { return { left: 10, top: 10, width: 600, height: 300, right: 610, bottom: 310 }; };
+});
+
+test("marked days are drawn with a dashed outline, and the chart says what that means", async () => {
+  const view = render(<AttendanceSkylinePage />);
+  expect(await screen.findByText(/Dashed days are marked off/)).toBeInTheDocument();
+  await waitFor(() => expect(view.container.querySelectorAll("polygon[stroke-dasharray]").length).toBe(10));
+});
+
+test("a year with nothing marked draws no dashed days and no note", async () => {
+  calendarOverrideAPI.getAll.mockResolvedValue([]);
+  examAPI.getAll.mockResolvedValue([]);
+  const view = render(<AttendanceSkylinePage />);
+  await waitFor(() => expect(view.container.querySelector("[data-key]")).not.toBeNull());
+  expect(view.container.querySelectorAll("polygon[stroke-dasharray]").length).toBe(0);
+  expect(screen.queryByText(/Dashed days are marked off/)).toBeNull();
+});
+
+test("the chart still draws when the days-off calls fail", async () => {
+  calendarOverrideAPI.getAll.mockRejectedValue(new Error("no table yet"));
+  examAPI.getAll.mockRejectedValue(new Error("nope"));
+  const view = render(<AttendanceSkylinePage />);
+  await waitFor(() => expect(view.container.querySelector("[data-key]")).not.toBeNull());
+  expect(view.container.querySelectorAll("polygon[stroke-dasharray]").length).toBe(0);
+});
