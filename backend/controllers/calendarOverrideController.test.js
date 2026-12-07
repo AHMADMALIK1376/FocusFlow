@@ -7,6 +7,7 @@ const path = require('node:path');
 let rows;
 let deleteAffected;
 let calls;
+let missingTable = false; // the migration has not been run on this database
 const dbPath = path.join(__dirname, '..', 'config', 'database.js');
 require.cache[dbPath] = {
   id: dbPath, filename: dbPath, loaded: true,
@@ -14,6 +15,11 @@ require.cache[dbPath] = {
     getConnection: async () => ({
       execute: async (sql, params) => {
         calls.push({ sql, params });
+        if (missingTable) {
+          const err = new Error('relation "calendar_overrides" does not exist');
+          err.code = '42P01';
+          throw err;
+        }
         if (/^\s*SELECT/i.test(sql)) return { rows: rows || [] };
         if (/^\s*DELETE/i.test(sql)) return { rowsAffected: deleteAffected };
         return { rows: [], rowsAffected: 1 };
@@ -37,6 +43,7 @@ async function run(fn, req) {
   await fn({ user: { userId: 'u1' }, params: {}, query: {}, ...req }, res);
   return res;
 }
+const makeOverride = (over) => run(controller.create, { body: { startDate: '2026-11-09', endDate: '2026-11-09', kind: 'holiday', ...over } });
 
 test('create requires startDate, endDate and a known kind', async () => {
   let res = await run(controller.create, { body: { endDate: '2026-11-10', kind: 'holiday' } });
@@ -78,6 +85,39 @@ test('list scopes to the user and maps rows to the API shape', async () => {
   const select = calls.find((c) => /SELECT/.test(c.sql));
   assert.equal(select.params.userId, 'u1');
   assert.equal(select.params.from, '2026-12-01');
+});
+
+test('only real calendar dates written as YYYY-MM-DD are accepted', async () => {
+  // Postgres would take every one of these as a date of its own, and a row from -infinity
+  // to infinity would silence every reminder for ever.
+  for (const bad of ['infinity', '-infinity', 'today', 'yesterday', 'epoch', 'now', '09/11/2026', '2026-11-9', '2026-13-01', '2026-02-30', '']) {
+    const res = await makeOverride({ startDate: bad });
+    assert.equal(res.statusCode, 400, `start ${JSON.stringify(bad)} should be refused`);
+    assert.equal(calls.some((c) => c.sql && /INSERT/.test(c.sql)), false, `start ${JSON.stringify(bad)} must write nothing`);
+    const res2 = await makeOverride({ endDate: bad });
+    assert.equal(res2.statusCode, 400, `end ${JSON.stringify(bad)} should be refused`);
+  }
+  // A leap day is a real date and goes through.
+  assert.equal((await makeOverride({ startDate: '2028-02-29', endDate: '2028-02-29' })).statusCode, 201);
+});
+
+test('a range cannot be stretched past a year, so one answer cannot mute reminders for ever', async () => {
+  assert.equal((await makeOverride({ startDate: '2026-01-01', endDate: '2026-12-31' })).statusCode, 201); // 364 days
+  const res = await makeOverride({ startDate: '2026-01-01', endDate: '2027-12-31' });
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.error, /longer than 366 days/);
+});
+
+test('before the migration: listing says nothing is marked, and adding says what to run', async () => {
+  missingTable = true;
+  const list = await run(controller.list, {});
+  assert.equal(list.statusCode, 200);
+  assert.deepEqual(list.body, []);
+
+  const create = await makeOverride({});
+  assert.equal(create.statusCode, 503);
+  assert.match(create.body.error, /migrate-calendar-overrides/);
+  missingTable = false;
 });
 
 test('remove deletes only the caller\'s own override, 404 when it is not theirs or does not exist', async () => {

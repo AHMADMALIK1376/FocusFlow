@@ -28,6 +28,8 @@ function rowToSettings(r) {
     submitLead: pick(r.SUBMIT_LEAD_MIN, DEFAULT_SETTINGS.submitLead),
     quizFollowups: flag(r.QUIZ_FOLLOWUPS, DEFAULT_SETTINGS.quizFollowups),
     quizFollowupDelay: pick(r.QUIZ_FOLLOWUP_MIN, DEFAULT_SETTINGS.quizFollowupDelay),
+    checkinEnabled: flag(r.CHECKIN_ENABLED, DEFAULT_SETTINGS.checkinEnabled),
+    checkinTime: pick(r.CHECKIN_TIME, DEFAULT_SETTINGS.checkinTime),
     emailEnabled: flag(r.EMAIL_ENABLED, DEFAULT_SETTINGS.emailEnabled),
     whatsappEnabled: flag(r.WHATSAPP_ENABLED, DEFAULT_SETTINGS.whatsappEnabled),
     whatsappPhone: pick(r.WHATSAPP_PHONE, ''),
@@ -45,11 +47,15 @@ async function loadSettings(connection, userId) {
 //   att  — "Did you attend?"   → Attended / Missed
 //   sub  — "Did you submit?"   → Submitted / Not yet
 //   quiz — "How did it go?"    → marks form (opens the answer page)
-// `tone` is the clay colour of the matching email button.
+//   day  — "Anything different about tomorrow?" → Normal classes, or the page for a holiday / paper range
+// `tone` is the clay colour of the matching email button. `extra` is an action that only
+// opens the page (no answer picked): for an answer that needs more than one tap, like the
+// dates and the name of a holiday.
 const ANSWERS = {
   attendance: { p: 'att', buttons: [{ action: 'present', title: 'Attended', tone: 'sage' }, { action: 'absent', title: 'Missed', tone: 'plain' }] },
   submit: { p: 'sub', buttons: [{ action: 'yes', title: 'Submitted', tone: 'sage' }, { action: 'no', title: 'Not yet', tone: 'sun' }] },
   quiz: { p: 'quiz', buttons: [], label: 'Enter my marks' },
+  checkin: { p: 'day', buttons: [{ action: 'normal', title: 'Normal classes', tone: 'sage' }], extra: { label: 'Holiday or papers', tone: 'sun' } },
 };
 
 function answerToken(kind, userId, data) {
@@ -58,6 +64,7 @@ function answerToken(kind, userId, data) {
     attendance: { s: d.subjectId, n: d.subjectName, d: d.date },
     submit: { src: d.source, id: d.itemId, n: d.title },
     quiz: { e: d.examId, n: d.title, ty: d.type, s: d.subjectId, d: d.date },
+    checkin: { d: d.date },
   }[kind];
   return jwt.sign({ p: ANSWERS[kind].p, u: userId, ...payload }, process.env.JWT_SECRET, { expiresIn: '3d' });
 }
@@ -74,6 +81,8 @@ function withAnswerLink(n, userId) {
   const actions = a.buttons.length
     ? a.buttons.map((b) => ({ label: b.title, url: link(b.action), tone: b.tone }))
     : [{ label: a.label, url: link(), tone: 'coral' }];
+  // Only in the email / WhatsApp, never as a phone button: it opens the page to ask for more.
+  if (a.extra) actions.push({ label: a.extra.label, url: link(), tone: a.extra.tone });
   return {
     ...n,
     actions,
@@ -119,6 +128,7 @@ async function loadUserData(connection, userId, now, settings = {}) {
   // Table may not exist yet on an older database that hasn't run the migration —
   // in that case there's simply nothing to override.
   let overrides = [];
+  let overridesReady = true;
   try {
     const ov = await connection.execute(
       `SELECT TO_CHAR(start_date,'YYYY-MM-DD') AS start_date, TO_CHAR(end_date,'YYYY-MM-DD') AS end_date, kind, label
@@ -129,6 +139,9 @@ async function loadUserData(connection, userId, now, settings = {}) {
     overrides = ov.rows.map((r) => ({ startDate: r.START_DATE, endDate: r.END_DATE, kind: r.KIND, label: r.LABEL }));
   } catch (err) {
     if (!err || err.code !== '42P01') throw err;
+    // No table yet: nothing can be marked, so reminders behave as they always did — and
+    // the evening check-in stays quiet, because there would be nowhere to put the answer.
+    overridesReady = false;
   }
 
   // For the morning email only: everything not submitted that is overdue or due later (today and tomorrow are listed already).
@@ -194,6 +207,7 @@ async function loadUserData(connection, userId, now, settings = {}) {
     fresh,
     markedSubjectIds: new Set(marked.rows.map((m) => m.SUBJECT_ID)),
     overrides,
+    overridesReady,
   };
 }
 

@@ -22,6 +22,7 @@ import { subjectAttendanceAPI } from "../services/api";
 import { PageShell, Panel } from "../components/dashboard/DashKit";
 import { PanelLoading } from "../components/common/LoadingSpinner";
 import PageMascot from "../components/common/PageMascot";
+import DaysOffPanel from "../components/attendance/DaysOffPanel";
 import { subjectPalette } from "../components/subjects/subjectPalette";
 
 const DAYS = 7;
@@ -859,6 +860,8 @@ export default function AttendanceSkylinePage() {
       </Panel>
 
       <SubjectBreakdown byDate={byDate} year={year} />
+
+      <DaysOffPanel />
 
       {hover && (
         <div

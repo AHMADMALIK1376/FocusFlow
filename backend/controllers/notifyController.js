@@ -13,6 +13,46 @@ const { hexToRgb } = require('../services/theme/color');
 exports.logo = (req, res) => res.sendFile(LOGO_ATTACHMENT.path, { maxAge: '7d' });
 const { loadSettings, withAnswerLink } = require('../services/notificationScheduler');
 const { summarize } = require('./subjectAttendanceController');
+const { insertOverride, overrideProblem } = require('./calendarOverrideController');
+
+// Plain words for a calendar override with no name of its own.
+const KIND_NAMES = { holiday: 'Holiday', exam_period: 'Papers', no_class: 'No classes' };
+
+// Write the whole settings row. The two evening check-in columns only exist once
+// scripts/migrate-calendar-overrides.js has been run; on a database where it has not,
+// saving settings must still work, so the write is tried once more without them
+// (42703 is Postgres for "no such column"). Unused binds are ignored by the DB shim.
+const SETTINGS_COLUMNS = `user_id, timezone, digest_enabled, digest_time, class_reminders, deadline_reminders,
+   routine_reminders, attendance_prompts, lead_minutes, email_enabled, whatsapp_enabled, whatsapp_phone, whatsapp_apikey,
+   attendance_delay_min, submit_prompts, submit_lead_min, quiz_followups, quiz_followup_min`;
+const SETTINGS_VALUES = `:userId, :timezone, :digestEnabled, :digestTime, :classReminders, :deadlineReminders,
+   :routineReminders, :attendancePrompts, :leadMinutes, :emailEnabled, :whatsappEnabled, :whatsappPhone, :whatsappApikey,
+   :attendanceDelay, :submitPrompts, :submitLead, :quizFollowups, :quizFollowupDelay`;
+const SETTINGS_UPDATES = `timezone = EXCLUDED.timezone, digest_enabled = EXCLUDED.digest_enabled, digest_time = EXCLUDED.digest_time,
+   class_reminders = EXCLUDED.class_reminders, deadline_reminders = EXCLUDED.deadline_reminders,
+   routine_reminders = EXCLUDED.routine_reminders, attendance_prompts = EXCLUDED.attendance_prompts,
+   lead_minutes = EXCLUDED.lead_minutes, email_enabled = EXCLUDED.email_enabled,
+   whatsapp_enabled = EXCLUDED.whatsapp_enabled, whatsapp_phone = EXCLUDED.whatsapp_phone,
+   whatsapp_apikey = EXCLUDED.whatsapp_apikey, attendance_delay_min = EXCLUDED.attendance_delay_min,
+   submit_prompts = EXCLUDED.submit_prompts, submit_lead_min = EXCLUDED.submit_lead_min,
+   quiz_followups = EXCLUDED.quiz_followups, quiz_followup_min = EXCLUDED.quiz_followup_min`;
+
+async function saveSettingsRow(connection, binds, withCheckin = true) {
+  const sql =
+    `INSERT INTO NOTIFICATION_SETTINGS (${SETTINGS_COLUMNS}${withCheckin ? ', checkin_enabled, checkin_time' : ''}, updated_at)
+     VALUES (${SETTINGS_VALUES}${withCheckin ? ', :checkinEnabled, :checkinTime' : ''}, NOW())
+     ON CONFLICT (user_id) DO UPDATE SET ${SETTINGS_UPDATES}${withCheckin ? ',\n   checkin_enabled = EXCLUDED.checkin_enabled, checkin_time = EXCLUDED.checkin_time' : ''}, updated_at = NOW()`;
+  try {
+    await connection.execute(sql, binds);
+  } catch (err) {
+    if (withCheckin && err && err.code === '42703') {
+      console.warn('Reminder settings saved without the evening check-in: run scripts/migrate-calendar-overrides.js');
+      return saveSettingsRow(connection, binds, false);
+    }
+    throw err;
+  }
+  return true;
+}
 
 const flag = (v) => (v ? 1 : 0);
 
@@ -55,6 +95,7 @@ exports.updateSettings = async (req, res) => {
   try {
     const b = req.body || {};
     if (b.digestTime != null && toMinutes(b.digestTime) == null) return res.status(400).json({ error: 'Digest time must be HH:MM.' });
+    if (b.checkinTime != null && toMinutes(b.checkinTime) == null) return res.status(400).json({ error: 'Evening check-in time must be HH:MM.' });
     for (const [k, [min, max, label]] of Object.entries(MINUTE_FIELDS)) {
       if (b[k] == null) continue;
       const v = Number(b[k]);
@@ -74,22 +115,8 @@ exports.updateSettings = async (req, res) => {
     }
     const mins = (k) => Math.round(Number(next[k]) || 0);
 
-    await connection.execute(
-      `INSERT INTO NOTIFICATION_SETTINGS (user_id, timezone, digest_enabled, digest_time, class_reminders, deadline_reminders,
-         routine_reminders, attendance_prompts, lead_minutes, email_enabled, whatsapp_enabled, whatsapp_phone, whatsapp_apikey,
-         attendance_delay_min, submit_prompts, submit_lead_min, quiz_followups, quiz_followup_min, updated_at)
-       VALUES (:userId, :timezone, :digestEnabled, :digestTime, :classReminders, :deadlineReminders,
-         :routineReminders, :attendancePrompts, :leadMinutes, :emailEnabled, :whatsappEnabled, :whatsappPhone, :whatsappApikey,
-         :attendanceDelay, :submitPrompts, :submitLead, :quizFollowups, :quizFollowupDelay, NOW())
-       ON CONFLICT (user_id) DO UPDATE SET
-         timezone = EXCLUDED.timezone, digest_enabled = EXCLUDED.digest_enabled, digest_time = EXCLUDED.digest_time,
-         class_reminders = EXCLUDED.class_reminders, deadline_reminders = EXCLUDED.deadline_reminders,
-         routine_reminders = EXCLUDED.routine_reminders, attendance_prompts = EXCLUDED.attendance_prompts,
-         lead_minutes = EXCLUDED.lead_minutes, email_enabled = EXCLUDED.email_enabled,
-         whatsapp_enabled = EXCLUDED.whatsapp_enabled, whatsapp_phone = EXCLUDED.whatsapp_phone,
-         whatsapp_apikey = EXCLUDED.whatsapp_apikey, attendance_delay_min = EXCLUDED.attendance_delay_min,
-         submit_prompts = EXCLUDED.submit_prompts, submit_lead_min = EXCLUDED.submit_lead_min,
-         quiz_followups = EXCLUDED.quiz_followups, quiz_followup_min = EXCLUDED.quiz_followup_min, updated_at = NOW()`,
+    await saveSettingsRow(
+      connection,
       {
         userId: req.user.userId,
         timezone: next.timezone || DEFAULT_SETTINGS.timezone,
@@ -109,6 +136,8 @@ exports.updateSettings = async (req, res) => {
         submitLead: mins('submitLead'),
         quizFollowups: flag(next.quizFollowups),
         quizFollowupDelay: mins('quizFollowupDelay'),
+        checkinEnabled: flag(next.checkinEnabled),
+        checkinTime: next.checkinTime || DEFAULT_SETTINGS.checkinTime,
       }
     );
     res.json({ success: true });
@@ -277,7 +306,7 @@ exports.sendTest = async (req, res) => {
 function readToken(t) {
   try {
     const p = jwt.verify(String(t || ''), process.env.JWT_SECRET);
-    return p && ['att', 'sub', 'quiz'].includes(p.p) ? p : null;
+    return p && ['att', 'sub', 'quiz', 'day'].includes(p.p) ? p : null;
   } catch {
     return null;
   }
@@ -443,6 +472,34 @@ exports.answerPage = async (req, res) => {
         <button class="plain${pickCls(choice, 'absent')}" name="a" value="absent">${btnIcon(look, 'x', 'blush')}Missed</button>
       </form>${confirmHint(choice)}`, look));
   }
+  // "Anything different about tomorrow?" — one tap for a normal day, or a range and a
+  // name for a holiday / paper period. The dates default to tomorrow, so marking one day
+  // off is just a name and a tap.
+  if (p.p === 'day') {
+    const choice = picked(req.query.a, ['normal']);
+    return res.send(page(`Tomorrow · ${niceDate(p.d)}`, `
+      ${top(look, 'calendar-days', 'coral', 'Tomorrow')}
+      <h1>Anything different about ${escapeHtml(niceDate(p.d))}?</h1>
+      <p>If classes are off, FocusFlow will not ask you to mark attendance for them.</p>
+      <form method="post" action="answer" class="row">${hidden(t)}
+        <button class="sage${pickCls(choice, 'normal')}" name="a" value="normal">${btnIcon(look, 'check', 'sage')}Normal classes</button>
+      </form>
+      <form method="post" action="answer" style="margin-top:22px">${hidden(t)}
+        <label for="kind">Or mark these days off</label>
+        <select id="kind" name="kind">
+          <option value="holiday">Holiday</option>
+          <option value="exam_period">Papers / exams</option>
+          <option value="no_class">No classes</option>
+        </select>
+        <div class="grid">
+          <div><label for="from">From</label><input id="from" name="from" type="date" value="${escapeHtml(p.d)}" required></div>
+          <div><label for="to">To</label><input id="to" name="to" type="date" value="${escapeHtml(p.d)}" required></div>
+        </div>
+        <label for="label">Name (optional)</label>
+        <input id="label" name="label" type="text" maxlength="100" placeholder="Iqbal Day, Midterms…">
+        <div class="row"><button class="coral" name="a" value="mark">${btnIcon(look, 'calendar-days', 'white')}Mark these days</button></div>
+      </form>`, look));
+  }
   if (p.p === 'sub') {
     const choice = picked(req.query.a, ['yes', 'no']);
     return res.send(page(`Submitted? · ${p.n}`, `
@@ -573,6 +630,22 @@ exports.answer = async (req, res) => {
       const r = await connection.execute(sql, { id: p.id, u: p.u });
       if (!r.rows.length) return await fail(404, 'That item no longer exists.');
       return await done('Marked submitted', `${p.n} is marked done. One less thing on your plate!`, ['circle-check', 'sage', 'Saved']);
+    }
+
+    // ── Anything different about tomorrow? ──
+    if (p.p === 'day') {
+      if (a === 'normal') return await done('Nothing changed', `${niceDate(p.d)} stays a normal class day.`, ['circle-check', 'sage', 'Thanks']);
+      if (a !== 'mark') return await fail(400, 'Choose "Normal classes" or mark the days off.');
+      const from = String(b.from || p.d);
+      const to = String(b.to || from);
+      const problem = overrideProblem({ startDate: from, endDate: to, kind: b.kind });
+      if (problem) return await fail(400, problem);
+      const label = String(b.label || '').trim().slice(0, 100);
+      await insertOverride(connection, p.u, { startDate: from, endDate: to, kind: b.kind, label });
+      const named = label || KIND_NAMES[b.kind];
+      const span = from === to ? niceDate(from) : `${niceDate(from)} to ${niceDate(to)}`;
+      if (wantsJson) return res.json({ success: true, startDate: from, endDate: to, kind: b.kind, label });
+      return await done('Marked', `${span} — ${named}. FocusFlow will not ask you to mark attendance for those days.`, ['calendar-days', 'sage', 'Saved']);
     }
 
     // ── Quiz / test / exam marks ──
