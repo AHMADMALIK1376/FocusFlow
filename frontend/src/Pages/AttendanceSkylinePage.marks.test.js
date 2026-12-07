@@ -15,15 +15,18 @@ const { subjectAttendanceAPI, calendarOverrideAPI, examAPI } = require("../servi
 beforeEach(() => {
   subjectAttendanceAPI.getOverview.mockResolvedValue({ subjects: [] });
   subjectAttendanceAPI.getAllForUser.mockResolvedValue([
-    { date: "2026-12-01", present: 1, absent: 0, late: 0, excused: 0, total: 1, percentage: 100,
+    { date: "2026-02-03", present: 1, absent: 0, late: 0, excused: 0, total: 1, percentage: 100,
       classes: [{ subjectId: "s1", name: "Compiler Construction", code: "CSC467", status: "Present" }] },
   ]);
-  // Midterms 30 Nov - 8 Dec (9 days) and Iqbal Day (1 day) = 10 marked days.
+  // Early February on purpose. The chart draws nothing for a day still in the future, so a
+  // range near today would be counted differently depending on the clock and the timezone
+  // of the machine running this — green here and red on a UTC runner a few hours behind.
+  // A 9-day paper period plus a 1-day holiday = 10 marked days, whenever this is run.
   calendarOverrideAPI.getAll.mockResolvedValue([
-    { id: "o1", kind: "exam_period", label: "Midterms", startDate: "2026-11-30", endDate: "2026-12-08" },
-    { id: "o2", kind: "holiday", label: "Iqbal Day", startDate: "2026-11-09", endDate: "2026-11-09" },
+    { id: "o1", kind: "exam_period", label: "Midterms", startDate: "2026-02-02", endDate: "2026-02-10" },
+    { id: "o2", kind: "holiday", label: "Iqbal Day", startDate: "2026-01-19", endDate: "2026-01-19" },
   ]);
-  examAPI.getAll.mockResolvedValue([{ id: "e1", title: "Compiler Construction Paper", date: "2026-12-01" }]);
+  examAPI.getAll.mockResolvedValue([{ id: "e1", title: "Compiler Construction Paper", date: "2026-02-03" }]);
   Element.prototype.getBoundingClientRect = function () { return { left: 10, top: 10, width: 600, height: 300, right: 610, bottom: 310 }; };
 });
 
