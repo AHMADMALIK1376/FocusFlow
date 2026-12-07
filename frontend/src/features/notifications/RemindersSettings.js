@@ -112,6 +112,7 @@ export default function RemindersSettings() {
       attendanceDelay: Number(s.attendanceDelay),
       submitPrompts: s.submitPrompts, submitLead: Number(s.submitLead),
       quizFollowups: s.quizFollowups, quizFollowupDelay: Number(s.quizFollowupDelay),
+      checkinEnabled: s.checkinEnabled, checkinTime: s.checkinTime,
       emailEnabled: s.emailEnabled,
       whatsappEnabled: s.whatsappEnabled, whatsappPhone: s.whatsappPhone, whatsappApikey: s.whatsappApikey,
     });
@@ -225,6 +226,14 @@ export default function RemindersSettings() {
         </Row>
         <Row title="Ask for marks after a quiz / test / exam" hint="Your marks go straight into Grades." checked={s.quizFollowups} onChange={(v) => set("quizFollowups", v)}>
           <TimeSelect label="When to ask for marks" value={s.quizFollowupDelay} onChange={(v) => set("quizFollowupDelay", v)} options={AFTER_QUIZ} disabled={!s.quizFollowups} fmt={(m) => `${m} min after`} />
+        </Row>
+        <Row
+          title="“Anything different about tomorrow?” in the evening"
+          hint="Only before a day that has classes and is not already marked. Say it is a holiday or papers and the attendance questions stop for those days."
+          checked={s.checkinEnabled}
+          onChange={(v) => set("checkinEnabled", v)}
+        >
+          <Input type="time" aria-label="Evening check-in time" value={s.checkinTime} onChange={(e) => set("checkinTime", e.target.value)} disabled={!s.checkinEnabled} className="!py-2 !px-2 text-sm !w-[7.5rem]" />
         </Row>
         <p className="text-xs text-muted">Times use your timezone: {timezone}.</p>
       </div>
