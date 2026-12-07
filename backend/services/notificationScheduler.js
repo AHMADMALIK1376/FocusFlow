@@ -52,12 +52,13 @@ async function loadSettings(connection, userId) {
 // opens the page (no answer picked): for an answer that needs more than one tap, like the
 // dates and the name of a holiday.
 const ANSWERS = {
-  // The third answer opens the page instead of being a phone button: a pop-up only shows
-  // two reliably, and Attended / Missed are the everyday ones.
   attendance: {
     p: 'att',
-    buttons: [{ action: 'present', title: 'Attended', tone: 'sage' }, { action: 'absent', title: 'Missed', tone: 'plain' }],
-    extra: { label: "Class didn't happen", tone: 'sun' },
+    buttons: [
+      { action: 'present', title: 'Attended', tone: 'sage' },
+      { action: 'absent', title: 'Missed', tone: 'plain' },
+      { action: 'cancelled', title: "Didn't happen", tone: 'sun' },
+    ],
   },
   submit: { p: 'sub', buttons: [{ action: 'yes', title: 'Submitted', tone: 'sage' }, { action: 'no', title: 'Not yet', tone: 'sun' }] },
   quiz: { p: 'quiz', buttons: [], label: 'Enter my marks' },

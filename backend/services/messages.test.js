@@ -106,14 +106,17 @@ test('code emails: each digit in its own tile, the code never in the subject', (
 
 test('questions get one button per answer, each opening the page with that answer picked', () => {
   const att = withAnswerLink(due('15:20').find((x) => x.kind === 'attendance'), 'user-1');
-  // The third answer carries no ?a=: it opens the page, because a pop-up only shows two
-  // buttons reliably and Attended / Missed are the everyday ones.
+  // All three answers are one tap, in the email and on the phone alike.
   assert.deepEqual(att.actions.map((a) => [a.label, a.tone, new URL(a.url).searchParams.get('a')]), [
     ['Attended', 'sage', 'present'],
     ['Missed', 'plain', 'absent'],
-    ["Class didn't happen", 'sun', null],
+    ["Didn't happen", 'sun', 'cancelled'],
   ]);
-  assert.deepEqual(att.pushData.answer.buttons, [{ action: 'present', title: 'Attended' }, { action: 'absent', title: 'Missed' }]);
+  assert.deepEqual(att.pushData.answer.buttons, [
+    { action: 'present', title: 'Attended' },
+    { action: 'absent', title: 'Missed' },
+    { action: 'cancelled', title: "Didn't happen" },
+  ]);
   const html = reminderEmail(att, APP).html;
   assert.match(html, />Attended</);
   assert.match(html, /Open FocusFlow →/);

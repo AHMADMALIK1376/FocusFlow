@@ -65,14 +65,32 @@ test('Attended and Missed are untouched', async () => {
   assert.equal(saved(), undefined);
 });
 
-test('the JSON answer (the phone) reports the status back', async () => {
-  const res = await (async () => {
-    const r = { statusCode: 200, body: null, sent: null };
-    r.status = (c) => { r.statusCode = c; return r; };
-    r.json = (b) => { r.body = b; return r; };
-    r.send = (b) => { r.sent = b; return r; };
-    await notify.answer({ body: { t: TOKENS.att, a: 'cancelled' }, is: () => true }, r);
-    return r;
-  })();
-  assert.deepEqual(res.body, { success: true, status: 'Cancelled' });
+// Answering from the phone's own button: the service worker (public/sw.js) shows a
+// confirmation itself when, and only when, the reply carries a heading — because an
+// attended/missed answer is followed by the attendance report push, and this one is not.
+const fromPhone = async (a) => {
+  const r = { statusCode: 200, body: null, sent: null };
+  r.status = (c) => { r.statusCode = c; return r; };
+  r.json = (b) => { r.body = b; return r; };
+  r.send = (b) => { r.sent = b; return r; };
+  await notify.answer({ body: { t: TOKENS.att, a }, is: () => true }, r);
+  return r;
+};
+
+test('a phone tap on "didn\'t happen" comes back with something to show, since no report follows', async () => {
+  const res = await fromPhone('cancelled');
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.success, true);
+  assert.equal(res.body.heading, 'Marked as not held');
+  assert.match(res.body.detail, /does not count as a miss/i);
+});
+
+test('a phone tap on attended or missed sends no heading, because the report push confirms it', async () => {
+  for (const a of ['present', 'absent']) {
+    reset();
+    const res = await fromPhone(a);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.success, true);
+    assert.equal(res.body.heading, undefined, `${a} must leave the confirming to the report push`);
+  }
 });

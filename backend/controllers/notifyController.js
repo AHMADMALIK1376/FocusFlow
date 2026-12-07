@@ -466,7 +466,7 @@ exports.answerPage = async (req, res) => {
   const look = await lookOf(p.u);
 
   if (p.p === 'att') {
-    const choice = picked(req.query.a, ['present', 'absent']);
+    const choice = picked(req.query.a, ['present', 'absent', 'cancelled']);
     return res.send(page(`Attendance · ${p.n}`, `
       ${top(look, 'user-check', 'sage', 'Attendance check')}
       <h1>Did you attend ${escapeHtml(p.n)}?</h1>
@@ -476,7 +476,7 @@ exports.answerPage = async (req, res) => {
         <button class="plain${pickCls(choice, 'absent')}" name="a" value="absent">${btnIcon(look, 'x', 'blush')}Missed</button>
       </form>${confirmHint(choice)}
       <form method="post" action="answer" style="margin-top:18px">${hidden(t)}
-        <div class="row"><button class="sun" name="a" value="cancelled">${btnIcon(look, 'circle-x', 'sun')}The class didn't happen</button></div>
+        <div class="row"><button class="sun${pickCls(choice, 'cancelled')}" name="a" value="cancelled">${btnIcon(look, 'circle-x', 'sun')}The class didn't happen</button></div>
       </form>
       <p class="hint">Use that if the class was called off or the teacher could not come. It is not counted as a miss.</p>`, look));
   }
@@ -611,8 +611,9 @@ exports.answer = async (req, res) => {
       // A class that never happened is in neither half of the percentage, so there is
       // nothing new to report — and a report email here would be the third message about
       // one class that did not even take place.
+      // done() answers a phone tap with a heading, which is the phone's cue to confirm it
+      // on screen itself (public/sw.js) — no report push is coming to do that job here.
       if (status === 'Cancelled') {
-        if (wantsJson) return res.json({ success: true, status });
         return await done('Marked as not held', `${p.n} · ${niceDate(p.d)}. It does not count as a miss.`, ['circle-x', 'sun', 'Saved']);
       }
       const { text: report, view } = await buildAttendanceReport(connection, p.u, { status, subjectName: p.n });
