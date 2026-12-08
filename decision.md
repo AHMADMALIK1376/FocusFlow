@@ -6,6 +6,17 @@ Update this file with every change.
 
 ---
 
+## 2026-12-08 — Swapped days: a Saturday that runs Monday's classes
+
+- **How the owner's university actually works:** a holiday kills a weekday, and the classes are not cancelled — they are moved onto a weekend day at the same times. Monday's timetable runs on the Saturday, Tuesday's on the Sunday, and the following weekend takes Wednesday's and Thursday's. FocusFlow knew none of it: it stayed silent on the Saturday (nothing on the timetable) and asked about classes on the Monday that never happened.
+- **A fourth override kind, `substitute_day`, with a `follows_weekday` column.** It is the opposite of the other three: classes *do* happen, taken from another weekday. `computeDue` picks the timetable by `classDay = substitution ? follows : today's weekday`, so class reminders, the attendance questions and the morning email all move with it, at the real times. **Rejected:** a separate table. Every one of these answers the same question — what is actually happening on this date — and a second store would need its own loading, its own precedence and its own place in the skyline.
+- **It outranks a range marked off earlier** (`OVERRIDE_RANK` 3). A university that calls a week off and then puts Monday's classes on the Saturday is the normal case, and the single deliberate date should win over the broad one.
+- **One date per entry.** A weekend is two entries, because the Saturday follows Monday and the Sunday follows Tuesday; a range naming one weekday would be wrong whichever it named, so it is refused with a message that says why.
+- **A substitution with no weekday stored changes nothing** rather than guessing a day.
+- **The notification key stays the real date** (`att:db:2026-10-10`), so a substituted class can never collide with the weekday it came from.
+- **Still to come:** the per-class part — one teacher moving their own class off the official swapped day, and the clash check against whatever weekday that day is already running. That is the half the owner currently does in his head, and it needs the day-level swap underneath it first.
+- **Needs the migration again:** `node backend/scripts/migrate-calendar-overrides.js` adds `follows_weekday`. It is idempotent. Without it, holidays and paper periods carry on working — the scheduler and the list both ask again without the column (42703) — and only swapped days are unavailable.
+
 ## 2026-12-08 — The skyline shows the days off, and which paper was sat
 
 - **What was wrong:** a holiday looked exactly like a day that simply had no classes (an empty tile), and a paper day looked like an ordinary class day. The student could not tell, looking at his own year, which days were papers.

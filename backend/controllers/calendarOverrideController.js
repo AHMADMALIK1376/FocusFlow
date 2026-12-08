@@ -5,7 +5,11 @@
 const { getConnection } = require('../config/database');
 const { generateId } = require('../utils/helpers');
 
-const KINDS = ['holiday', 'exam_period', 'no_class'];
+// substitute_day is the opposite of the others: classes DO happen that date, taken from
+// another weekday. When a holiday kills a Monday, the university runs Monday's timetable
+// on the Saturday — so that Saturday "follows Monday".
+const KINDS = ['holiday', 'exam_period', 'no_class', 'substitute_day'];
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 // Postgres: relation does not exist — the migration has not been run yet.
 const MISSING_TABLE = '42P01';
 
@@ -16,6 +20,7 @@ function toOverride(r) {
     endDate: r.END_DATE,
     kind: r.KIND,
     label: r.LABEL || '',
+    followsWeekday: r.FOLLOWS_WEEKDAY || null,
     source: r.SOURCE || 'manual',
     createdAt: r.CREATED_AT,
   };
@@ -23,12 +28,12 @@ function toOverride(r) {
 
 // Write one override. Shared with the nightly check-in's answer page
 // (controllers/notifyController.js), which creates them without a login.
-async function insertOverride(connection, userId, { startDate, endDate, kind, label, source = 'manual' }) {
+async function insertOverride(connection, userId, { startDate, endDate, kind, label, followsWeekday, source = 'manual' }) {
   const id = generateId();
   await connection.execute(
-    `INSERT INTO CALENDAR_OVERRIDES (override_id, user_id, start_date, end_date, kind, label, source)
-     VALUES (:id, :userId, CAST(:startDate AS DATE), CAST(:endDate AS DATE), :kind, :label, :source)`,
-    { id, userId, startDate, endDate, kind, label: label || null, source }
+    `INSERT INTO CALENDAR_OVERRIDES (override_id, user_id, start_date, end_date, kind, label, follows_weekday, source)
+     VALUES (:id, :userId, CAST(:startDate AS DATE), CAST(:endDate AS DATE), :kind, :label, :followsWeekday, :source)`,
+    { id, userId, startDate, endDate, kind, label: label || null, followsWeekday: followsWeekday || null, source }
   );
   return id;
 }
@@ -52,7 +57,7 @@ const MAX_SPAN_DAYS = 366;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // What is wrong with a proposed override, or null when it is fine.
-function overrideProblem({ startDate, endDate, kind }) {
+function overrideProblem({ startDate, endDate, kind, followsWeekday }) {
   if (!startDate || !endDate) return 'startDate and endDate are required.';
   if (!KINDS.includes(kind)) return `kind must be one of: ${KINDS.join(', ')}.`;
   const from = realDate(startDate);
@@ -60,6 +65,13 @@ function overrideProblem({ startDate, endDate, kind }) {
   if (!from || !to) return 'Dates must be real calendar dates, written as YYYY-MM-DD.';
   if (to < from) return 'endDate cannot be before startDate.';
   if ((to - from) / DAY_MS > MAX_SPAN_DAYS) return `A range cannot be longer than ${MAX_SPAN_DAYS} days.`;
+  if (kind === 'substitute_day') {
+    if (!WEEKDAYS.includes(followsWeekday)) return `followsWeekday must be one of: ${WEEKDAYS.join(', ')}.`;
+    // One date at a time. A weekend that takes Monday's classes on the Saturday and
+    // Tuesday's on the Sunday is two entries, and saying "Sat to Sun both follow Monday"
+    // is almost always a mistake rather than what the university actually did.
+    if (startDate !== endDate) return 'A substitute day covers a single date — add one for each day.';
+  }
   return null;
 }
 
@@ -73,13 +85,22 @@ exports.list = async (req, res) => {
     const binds = { userId: req.user.userId };
     if (from) { where.push('end_date >= CAST(:from AS DATE)'); binds.from = from; }
     if (to) { where.push('start_date <= CAST(:to AS DATE)'); binds.to = to; }
-    const result = await connection.execute(
+    // follows_weekday arrived after the table did, so a half-migrated database is asked
+    // again without it (42703 = no such column) rather than failing the whole list.
+    const run = (withFollows) => connection.execute(
       `SELECT override_id, TO_CHAR(start_date,'YYYY-MM-DD') AS start_date,
-              TO_CHAR(end_date,'YYYY-MM-DD') AS end_date, kind, label, source, created_at
+              TO_CHAR(end_date,'YYYY-MM-DD') AS end_date, kind, label${withFollows ? ', follows_weekday' : ''}, source, created_at
        FROM CALENDAR_OVERRIDES WHERE ${where.join(' AND ')}
        ORDER BY start_date DESC`,
       binds
     );
+    let result;
+    try {
+      result = await run(true);
+    } catch (err) {
+      if (!err || err.code !== '42703') throw err;
+      result = await run(false);
+    }
     res.json(result.rows.map(toOverride));
   } catch (err) {
     // The table arrives with scripts/migrate-calendar-overrides.js. Until it is run there
@@ -96,12 +117,12 @@ exports.list = async (req, res) => {
 exports.create = async (req, res) => {
   let connection;
   try {
-    const { startDate, endDate, kind, label } = req.body || {};
-    const problem = overrideProblem({ startDate, endDate, kind });
+    const { startDate, endDate, kind, label, followsWeekday } = req.body || {};
+    const problem = overrideProblem({ startDate, endDate, kind, followsWeekday });
     if (problem) return res.status(400).json({ error: problem });
     connection = await getConnection();
-    const id = await insertOverride(connection, req.user.userId, { startDate, endDate, kind, label });
-    res.status(201).json({ id, startDate, endDate, kind, label: label || '', source: 'manual' });
+    const id = await insertOverride(connection, req.user.userId, { startDate, endDate, kind, label, followsWeekday });
+    res.status(201).json({ id, startDate, endDate, kind, label: label || '', followsWeekday: followsWeekday || null, source: 'manual' });
   } catch (err) {
     if (err && err.code === MISSING_TABLE) {
       return res.status(503).json({ error: 'Days off need a database update: run scripts/migrate-calendar-overrides.js.' });
@@ -133,5 +154,6 @@ exports.remove = async (req, res) => {
 };
 
 exports.KINDS = KINDS;
+exports.WEEKDAYS = WEEKDAYS;
 exports.insertOverride = insertOverride;
 exports.overrideProblem = overrideProblem;

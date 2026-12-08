@@ -136,14 +136,24 @@ async function loadUserData(connection, userId, now, settings = {}) {
   // in that case there's simply nothing to override.
   let overrides = [];
   let overridesReady = true;
+  // follows_weekday came later than the table itself, so a database that ran the first
+  // migration but not the second still answers the query without it (42703 = no such
+  // column). Holidays and paper periods keep working; only substitute days are unknown.
+  const overridesQuery = (withFollows) => connection.execute(
+    `SELECT TO_CHAR(start_date,'YYYY-MM-DD') AS start_date, TO_CHAR(end_date,'YYYY-MM-DD') AS end_date, kind, label${withFollows ? ', follows_weekday' : ''}
+     FROM CALENDAR_OVERRIDES
+     WHERE user_id = :userId AND start_date <= CAST(:d2 AS DATE) AND end_date >= CAST(:d1 AS DATE)`,
+    { userId, d1: now.date, d2: now.tomorrow }
+  );
   try {
-    const ov = await connection.execute(
-      `SELECT TO_CHAR(start_date,'YYYY-MM-DD') AS start_date, TO_CHAR(end_date,'YYYY-MM-DD') AS end_date, kind, label
-       FROM CALENDAR_OVERRIDES
-       WHERE user_id = :userId AND start_date <= CAST(:d2 AS DATE) AND end_date >= CAST(:d1 AS DATE)`,
-      { userId, d1: now.date, d2: now.tomorrow }
-    );
-    overrides = ov.rows.map((r) => ({ startDate: r.START_DATE, endDate: r.END_DATE, kind: r.KIND, label: r.LABEL }));
+    let ov;
+    try {
+      ov = await overridesQuery(true);
+    } catch (err) {
+      if (!err || err.code !== '42703') throw err;
+      ov = await overridesQuery(false);
+    }
+    overrides = ov.rows.map((r) => ({ startDate: r.START_DATE, endDate: r.END_DATE, kind: r.KIND, label: r.LABEL, followsWeekday: r.FOLLOWS_WEEKDAY || null }));
   } catch (err) {
     if (!err || err.code !== '42P01') throw err;
     // No table yet: nothing can be marked, so reminders behave as they always did — and

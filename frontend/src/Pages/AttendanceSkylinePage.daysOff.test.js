@@ -57,3 +57,27 @@ test("rubbish in the list is skipped rather than throwing", () => {
   expect(daysOff(undefined, undefined)).toEqual({});
   expect(daysOff([IQBAL], [null, {}])["2026-11-09"].papers).toEqual([]);
 });
+
+// ── Swapped days: a weekend running a lost weekday's timetable ────────────────────
+const SWAP = { id: "o3", kind: "substitute_day", label: "Monday classes moved", followsWeekday: "Monday", startDate: "2026-10-10", endDate: "2026-10-10" };
+
+test("a swapped day carries the weekday whose classes it runs", () => {
+  const map = daysOff([SWAP], []);
+  expect(map["2026-10-10"].kind).toBe("substitute_day");
+  expect(map["2026-10-10"].followsWeekday).toBe("Monday");
+  expect(map["2026-10-11"]).toBeUndefined(); // one date only
+});
+
+test("a swapped day beats a range marked off over the same date", () => {
+  // The university called the week off, then put Monday's classes on the Saturday.
+  const map = daysOff([{ kind: "holiday", label: "Mid-term break", startDate: "2026-10-05", endDate: "2026-10-12" }, SWAP], []);
+  expect(map["2026-10-10"].kind).toBe("substitute_day");
+  expect(map["2026-10-10"].followsWeekday).toBe("Monday");
+  // The rest of the marked week is still a holiday.
+  expect(map["2026-10-09"].kind).toBe("holiday");
+});
+
+test("the other kinds carry no weekday", () => {
+  expect(daysOff([IQBAL], [])["2026-11-09"].followsWeekday).toBeNull();
+  expect(daysOff([MIDTERMS], [])["2026-12-01"].followsWeekday).toBeNull();
+});

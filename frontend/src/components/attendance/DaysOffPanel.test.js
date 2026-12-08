@@ -95,3 +95,47 @@ test("removing a marked range deletes it and reloads", async () => {
   fireEvent.click(screen.getByRole("button", { name: /remove/i }));
   await waitFor(() => expect(api.remove).toHaveBeenCalledWith("o1"));
 });
+
+test("a swapped day asks which weekday it runs, and sends one date", async () => {
+  render(<DaysOffPanel />);
+  await openForm();
+  // Picking it swaps the "To" date for a weekday picker: a swapped day is one date.
+  expect(screen.getByLabelText(/^to$/i)).toBeInTheDocument();
+  set(/what/i, "substitute_day");
+  expect(screen.queryByLabelText(/^to$/i)).toBeNull();
+  expect(screen.getByLabelText(/date/i)).toBeInTheDocument();
+
+  set(/date/i, "2026-10-10");
+  set(/runs which day/i, "Tuesday");
+  set(/name/i, "Monday classes moved");
+  fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
+
+  await waitFor(() => expect(api.create).toHaveBeenCalledWith({
+    kind: "substitute_day",
+    startDate: "2026-10-10",
+    endDate: "2026-10-10",      // the one date, never a range
+    label: "Monday classes moved",
+    followsWeekday: "Tuesday",
+  }));
+});
+
+test("the other kinds still send a range and no weekday", async () => {
+  render(<DaysOffPanel />);
+  await openForm();
+  set(/from/i, "2026-12-01");
+  set(/^to$/i, "2026-12-12");
+  fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
+  await waitFor(() => expect(api.create).toHaveBeenCalledWith({
+    kind: "holiday", startDate: "2026-12-01", endDate: "2026-12-12", label: "",
+  }));
+});
+
+test("a swapped day says what it runs in the list", async () => {
+  api.getAll.mockResolvedValue([
+    { id: "o1", kind: "substitute_day", label: "", followsWeekday: "Monday", startDate: "2026-10-10", endDate: "2026-10-10", source: "manual" },
+  ]);
+  render(<DaysOffPanel />);
+  expect(await screen.findByText(/runs Monday's classes/)).toBeInTheDocument();
+  // "Swapped day" is also the name of the option in the add form, so this counts badges.
+  expect(screen.getAllByText("Swapped day").length).toBeGreaterThan(0);
+});

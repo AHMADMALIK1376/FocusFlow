@@ -66,7 +66,7 @@ All data is saved per account in a PostgreSQL database, so it's the same on your
 
 | Feature | What it does |
 |---|---|
-| **Attendance** | Mark each class Present, Absent, Late or Excused, and see the attendance % for every subject. Mark **days with no classes** — a holiday, a paper period, a day the university called off — and the attendance questions stop for those days. |
+| **Attendance** | Mark each class Present, Absent, Late or Excused, and see the attendance % for every subject. Mark **days that are different** — a holiday, a paper period, a day the university called off, or a weekend running a lost weekday's timetable — and the questions follow what actually happened. |
 | **Grades / GPA / CGPA** | Add quiz, assignment, midterm, final and project marks with weights. You get a weighted percentage, letter grade and grade points per subject, then a CGPA weighted by credit hours (default 4.0 scale). |
 | **Deep Work / Focus mode** | A focus timer that saves every session and keeps a history. |
 | **Study-hours log** (`/time`) | Time your study sessions by label and see where your hours go in a chart. |

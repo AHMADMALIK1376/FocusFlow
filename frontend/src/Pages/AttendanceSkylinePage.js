@@ -238,20 +238,27 @@ const useSageRgb = () => useTokenRgb("--sage", [184, 220, 196]);
 
 // What a day off is called on the chart. Papers are drawn as their own thing because a
 // paper day is not an empty day: the student was in, sitting an exam.
-export const DAY_OFF_LABEL = { holiday: "Holiday", exam_period: "Papers", no_class: "No classes" };
+export const DAY_OFF_LABEL = { holiday: "Holiday", exam_period: "Papers", no_class: "No classes", substitute_day: "Swapped day" };
 
 // Fold the marked ranges (holidays, paper periods) and that term's exams into one lookup:
 // date -> { kind, label, papers: [title] }. A date covered by more than one range takes the
 // paper period, matching the server's own rule (utils/reminders.js overrideFor).
 export function daysOff(overrides = [], exams = []) {
-  const rank = { exam_period: 2, no_class: 1, holiday: 1 };
+  // Same order the server uses (utils/reminders.js OVERRIDE_RANK): a swapped day is a
+  // single deliberate date saying classes DO happen, so it is never buried by a range.
+  const rank = { substitute_day: 3, exam_period: 2, no_class: 1, holiday: 1 };
   const out = {};
   for (const o of overrides) {
     if (!o || !o.startDate || !o.endDate) continue;
     for (const d = new Date(`${o.startDate}T00:00:00Z`); d <= new Date(`${o.endDate}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)) {
       const key = d.toISOString().slice(0, 10);
       const better = !out[key] || (rank[o.kind] || 0) > (rank[out[key].kind] || 0);
-      if (better) out[key] = { kind: o.kind, label: o.label || DAY_OFF_LABEL[o.kind] || "Day off", papers: out[key] ? out[key].papers : [] };
+      if (better) out[key] = {
+        kind: o.kind,
+        label: o.label || DAY_OFF_LABEL[o.kind] || "Day off",
+        followsWeekday: o.followsWeekday || null,
+        papers: out[key] ? out[key].papers : [],
+      };
     }
   }
   for (const e of exams) {
@@ -623,7 +630,8 @@ export default function AttendanceSkylinePage() {
       // tinted, and a paper day the student sat keeps its attended height. Both carry a
       // dashed outline, so "deliberately off" never reads as "nothing happened".
       const off = cell.dayOff;
-      const rgb = cell.hasClass ? levelRgb(brand, cell.level) : off ? sage : EMPTY_RGB;
+      const swapped = Boolean(off && off.kind === "substitute_day");
+      const rgb = cell.hasClass ? levelRgb(brand, cell.level) : off && !swapped ? sage : EMPTY_RGB;
       const key = `${cell.w}-${cell.d}`;
 
       return {
@@ -637,7 +645,7 @@ export default function AttendanceSkylinePage() {
         dayOff: off,
         papers: off && off.papers.length ? off.papers : null,
         sub: off
-          ? off.label
+          ? off.followsWeekday ? `${off.label} · runs ${off.followsWeekday}'s classes` : off.label
           : cell.hasClass
             ? `${cell.attended} class${cell.attended === 1 ? "" : "es"} attended${cell.absent ? ` · ${cell.absent} missed` : ""}`
             : cell.isFuture ? "Upcoming" : "No classes scheduled",
