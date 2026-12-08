@@ -4,6 +4,7 @@
 // paper(s) instead (see utils/reminders.js computeDue + overrideFor).
 const { getConnection } = require('../config/database');
 const { generateId } = require('../utils/helpers');
+const { fetchHolidays } = require('../services/holidayFeed');
 
 // substitute_day is the opposite of the others: classes DO happen that date, taken from
 // another weekday. When a holiday kills a Monday, the university runs Monday's timetable
@@ -148,6 +149,61 @@ exports.remove = async (req, res) => {
   } catch (err) {
     console.error('Remove calendar override error:', err);
     res.status(500).json({ error: 'Failed to remove calendar override.' });
+  } finally {
+    if (connection) await connection.close();
+  }
+};
+
+// POST /api/calendar-overrides/import-holidays  { year }
+// Official public holidays from a free public feed. Only ever adds days that are not
+// already marked: anything the student put there by hand wins, and an imported day can be
+// deleted like any other. It cannot know about paper periods, a university's own breaks,
+// or a day called off for rain — those stay manual, which is the whole point of the
+// evening check-in.
+exports.importHolidays = async (req, res) => {
+  let connection;
+  try {
+    const year = Number(req.body && req.body.year) || new Date().getFullYear();
+    if (year < 2000 || year > 2100) return res.status(400).json({ error: 'year must be a real year.' });
+
+    let found;
+    try {
+      found = await fetchHolidays(year);
+    } catch (err) {
+      console.error('Holiday feed error:', err.message, err.tried || '');
+      return res.status(502).json({ error: 'Could not read the public holiday calendar right now. Try again later, or add the days by hand.' });
+    }
+
+    connection = await getConnection();
+    const existing = await connection.execute(
+      `SELECT TO_CHAR(start_date,'YYYY-MM-DD') AS start_date, TO_CHAR(end_date,'YYYY-MM-DD') AS end_date
+       FROM CALENDAR_OVERRIDES WHERE user_id = :userId`,
+      { userId: req.user.userId }
+    );
+    const taken = new Set();
+    for (const r of existing.rows) {
+      for (const d = new Date(`${r.START_DATE}T00:00:00Z`); d <= new Date(`${r.END_DATE}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)) {
+        taken.add(d.toISOString().slice(0, 10));
+      }
+    }
+
+    const added = [];
+    const skipped = [];
+    for (const h of found.holidays) {
+      if (taken.has(h.startDate) || taken.has(h.endDate)) { skipped.push(h.name); continue; }
+      await insertOverride(connection, req.user.userId, {
+        startDate: h.startDate, endDate: h.endDate, kind: 'holiday', label: h.name.slice(0, 200), source: 'auto_google_pk',
+      });
+      taken.add(h.startDate);
+      added.push({ name: h.name, startDate: h.startDate, endDate: h.endDate });
+    }
+    res.json({ year, added, skipped, source: found.url });
+  } catch (err) {
+    if (err && err.code === MISSING_TABLE) {
+      return res.status(503).json({ error: 'Days off need a database update: run scripts/migrate-calendar-overrides.js.' });
+    }
+    console.error('Import holidays error:', err);
+    res.status(500).json({ error: 'Failed to import the holidays.' });
   } finally {
     if (connection) await connection.close();
   }

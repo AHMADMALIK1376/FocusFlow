@@ -2,7 +2,7 @@
 // called off. While a day is covered by one of these, reminders stop asking you to mark
 // attendance for classes that are not happening (backend: utils/reminders.js overrideFor).
 import React, { useState, useEffect, useCallback } from "react";
-import { CalendarOff, Plus } from "lucide-react";
+import { CalendarOff, Plus, Download } from "lucide-react";
 import { Button, Input, Select, Badge, EmptyState, DeleteButton } from "../ui";
 import { Panel } from "../dashboard/DashKit";
 import { PanelLoading, useFirstLoad } from "../common/LoadingSpinner";
@@ -34,6 +34,8 @@ export default function DaysOffPanel() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [form, setForm] = useState({ kind: "holiday", startDate: TODAY(), endDate: TODAY(), label: "", followsWeekday: "Monday" });
+  const [importing, setImporting] = useState(false);
+  const [imported, setImported] = useState(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -82,17 +84,57 @@ export default function DaysOffPanel() {
     await refresh();
   }
 
+  // Official public holidays only. Paper periods, university breaks and days called off
+  // for rain are on no public calendar, so they stay marked by hand.
+  async function importHolidays() {
+    setError("");
+    setImported(null);
+    setImporting(true);
+    try {
+      const res = await calendarOverrideAPI.importHolidays(new Date().getFullYear());
+      setImported({ added: (res && res.added) || [], skipped: (res && res.skipped) || [] });
+      await refresh();
+    } catch (err) {
+      setError(err?.message || "Could not read the public holiday calendar.");
+    } finally {
+      setImporting(false);
+    }
+  }
+
   return (
     <Panel
       className="mt-5"
       title="Days that are different"
       subtitle="Holidays, paper days, and days running another day's timetable."
       right={
-        <Button size="sm" variant="soft" onClick={() => setOpen((o) => !o)} className="gap-1">
-          <Plus size={14} /> Add
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="soft" onClick={importHolidays} disabled={importing} className="gap-1" title="Add this year's official public holidays">
+            <Download size={14} /> {importing ? "Getting…" : "Public holidays"}
+          </Button>
+          <Button size="sm" variant="soft" onClick={() => setOpen((o) => !o)} className="gap-1">
+            <Plus size={14} /> Add
+          </Button>
+        </div>
       }
     >
+      {error && (
+        <p className="mb-4 rounded-xl border border-focus/30 bg-focus/10 px-3 py-2 text-xs text-ink" role="alert">{error}</p>
+      )}
+
+      {imported && (
+        <div className="mb-4 rounded-xl border border-[rgb(var(--ink)/0.12)] bg-[rgb(var(--sage)/0.18)] p-3" role="status">
+          <p className="text-xs font-bold text-ink">
+            {imported.added.length === 0
+              ? "Nothing new — every public holiday this year is already marked."
+              : `Added ${imported.added.length} public holiday${imported.added.length === 1 ? "" : "s"}.`}
+          </p>
+          {imported.skipped.length > 0 && (
+            <p className="mt-1 text-[11px] text-muted">Left alone, because you had already marked those days: {imported.skipped.join(", ")}.</p>
+          )}
+          <p className="mt-1 text-[11px] text-muted">Official holidays only — papers, university breaks and days called off at short notice still need adding by hand.</p>
+        </div>
+      )}
+
       {open && (
         <form onSubmit={save} className="mb-4 grid gap-3 sm:grid-cols-4 items-end">
           <label className="text-xs font-bold text-muted sm:col-span-1">
@@ -127,7 +169,6 @@ export default function DaysOffPanel() {
           <div className="sm:col-span-4 flex items-center gap-3">
             <Button type="submit" size="sm" disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
             <Button type="button" size="sm" variant="soft" onClick={() => { setOpen(false); setError(""); }}>Cancel</Button>
-            {error && <span className="text-xs text-focus">{error}</span>}
           </div>
         </form>
       )}

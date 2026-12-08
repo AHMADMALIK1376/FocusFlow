@@ -6,6 +6,17 @@ Update this file with every change.
 
 ---
 
+## 2026-12-08 — Official public holidays, imported from a free feed
+
+- **What the owner asked:** "can we connect FocusFlow calendar with the official Google Calendar of Pakistan, and it will get the holidays from there". Yes — Google publishes a public iCalendar feed per country: no sign-in, no API key, nothing paid, which the no-paid-services rule requires.
+- **A button, not a background job.** "Public holidays" on the days-off card imports this year's. **Rejected:** a nightly import that quietly writes rows into everyone's calendar. His university does hold classes on some public holidays, so days appearing unasked would silence real classes, and the student would have no idea why the reminders stopped.
+- **Anything already marked wins.** The import only adds dates not already covered by an override, and says which it left alone. An imported day can be deleted like any other. **Rejected:** overwriting, or merging — a day the student marked is better information than a national feed.
+- **Honest about the limit, in the UI itself.** The confirmation says papers, university breaks and days called off at short notice still need adding by hand. That is not a footnote: it is the reason the evening check-in exists, and a student who thinks the import covers everything would stop marking the days that matter most.
+- **Observances are filtered out.** Google's feed carries Mother's Day and the like alongside real days off; importing those would silence classes that are actually running.
+- **The feed URL could not be verified from here.** The workspace's network blocks calendar.google.com, so the code tries three known URL shapes in turn and takes the first that parses, `HOLIDAY_FEED_URL` in `.env` overrides the lot, and `scripts/check-holiday-feed.js` prints which one works and what it found — to be run from a machine with ordinary internet access. Guessing one URL and shipping it would have meant a button that silently never worked.
+- **The parsing is the tested part:** folded lines, escaped commas, the exclusive DTEND (a one-day holiday is written as ending the next day), a year filter, and rubbish in giving nothing out.
+- Found while testing: the card's error message only rendered inside the add form, so a failed import would have said nothing at all. It is now a banner for the whole card.
+
 ## 2026-12-08 — One teacher moving their own class, and the clash check
 
 The second half of the swapped-day problem. A weekend can be made to run Monday's timetable (that shipped), but then a single teacher says "not Saturday, Sunday" and changes the time too — and that Sunday is already running Tuesday's classes, so the two can land on top of each other. Checking that is what the owner does in his head today.
