@@ -2,12 +2,13 @@ import React from "react";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import DaysOffPanel, { spanLabel, todayKey } from "./DaysOffPanel";
 
-const mockApi = { getAll: jest.fn(), create: jest.fn(), remove: jest.fn() };
+const mockApi = { getAll: jest.fn(), create: jest.fn(), remove: jest.fn(), importHolidays: jest.fn() };
 jest.mock("../../services/api", () => ({
   calendarOverrideAPI: {
     getAll: (...a) => mockApi.getAll(...a),
     create: (...a) => mockApi.create(...a),
     remove: (...a) => mockApi.remove(...a),
+    importHolidays: (...a) => mockApi.importHolidays(...a),
   },
 }));
 const api = mockApi;
@@ -16,6 +17,7 @@ beforeEach(() => {
   api.getAll.mockReset().mockResolvedValue([]);
   api.create.mockReset().mockResolvedValue({ id: "o9" });
   api.remove.mockReset().mockResolvedValue({ success: true });
+  api.importHolidays.mockReset().mockResolvedValue({ added: [], skipped: [] });
 });
 
 const openForm = async () => {
@@ -138,4 +140,44 @@ test("a swapped day says what it runs in the list", async () => {
   expect(await screen.findByText(/runs Monday's classes/)).toBeInTheDocument();
   // "Swapped day" is also the name of the option in the add form, so this counts badges.
   expect(screen.getAllByText("Swapped day").length).toBeGreaterThan(0);
+});
+
+// ── Importing official public holidays ────────────────────────────────────────────
+test("the import adds this year's public holidays and says how many", async () => {
+  api.importHolidays.mockResolvedValue({
+    added: [{ name: "Iqbal Day", startDate: "2026-11-09", endDate: "2026-11-09" }],
+    skipped: [],
+  });
+  render(<DaysOffPanel />);
+  await screen.findByText("Nothing marked");
+  fireEvent.click(screen.getByRole("button", { name: /public holidays/i }));
+
+  await waitFor(() => expect(api.importHolidays).toHaveBeenCalledWith(new Date().getFullYear()));
+  expect(await screen.findByText("Added 1 public holiday.")).toBeInTheDocument();
+  expect(api.getAll).toHaveBeenCalledTimes(2); // the list reloaded
+});
+
+test("the import says what it left alone, and never overwrites your own days", async () => {
+  api.importHolidays.mockResolvedValue({ added: [], skipped: ["Iqbal Day", "Pakistan Day"] });
+  render(<DaysOffPanel />);
+  await screen.findByText("Nothing marked");
+  fireEvent.click(screen.getByRole("button", { name: /public holidays/i }));
+
+  expect(await screen.findByText(/every public holiday this year is already marked/i)).toBeInTheDocument();
+  expect(screen.getByText(/Iqbal Day, Pakistan Day/)).toBeInTheDocument();
+});
+
+test("the import is honest that papers and short-notice days are not in it", async () => {
+  render(<DaysOffPanel />);
+  await screen.findByText("Nothing marked");
+  fireEvent.click(screen.getByRole("button", { name: /public holidays/i }));
+  expect(await screen.findByText(/papers, university breaks and days called off at short notice still need adding by hand/i)).toBeInTheDocument();
+});
+
+test("a feed that cannot be read says so and changes nothing", async () => {
+  api.importHolidays.mockRejectedValue(new Error("Could not read the public holiday calendar right now."));
+  render(<DaysOffPanel />);
+  await screen.findByText("Nothing marked");
+  fireEvent.click(screen.getByRole("button", { name: /public holidays/i }));
+  expect(await screen.findByText("Could not read the public holiday calendar right now.")).toBeInTheDocument();
 });

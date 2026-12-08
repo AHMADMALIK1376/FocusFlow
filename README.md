@@ -314,6 +314,7 @@ The Google button uses the OAuth client ID set in `frontend/src/Pages/Authpage.j
 | `PGHOST` | Yes | Postgres host |
 | `PGUSER` | Yes | Postgres user |
 | `PGPASSWORD` | Yes | Postgres password |
+| `HOLIDAY_FEED_URL` | No | Public holiday iCalendar feed. Only set it if the built-in Pakistan feeds stop working — `node backend/scripts/check-holiday-feed.js` says which one does. |
 | `PGPORT` | No | Defaults to `5432` |
 | `PGDATABASE` | No | Defaults to `postgres` |
 | `EMAIL_USER` | Yes | Gmail address that sends emails |
@@ -408,7 +409,7 @@ All routes are under `/api`. Every route except the auth routes and health check
 | Auth | `/api/auth` | `POST /register`, `/verify-email`, `/resend-verification`, `/login`, `/logout`, `/forgot-password`, `/verify-reset-code`, `/reset-password`, `/google`; `GET /me` |
 | Subjects | `/api/subjects` | `GET /`, `POST /`, `GET /:id`, `PUT /:id`, `DELETE /:id` |
 | Attendance | `/api/subject-attendance` | `GET /all`, `GET /overview`, `GET`/`POST /subjects/:subjectId`, `DELETE /records/:recordId` |
-| Days that are different | `/api/calendar-overrides` | `GET /`, `POST /`, `DELETE /:id` |
+| Days that are different | `/api/calendar-overrides` | `GET /`, `POST /`, `POST /import-holidays`, `DELETE /:id` |
 | Moved classes | `/api/class-moves` | `GET /`, `POST /` (answers with any clashes), `DELETE /:id` |
 | Grades | `/api/grades` | `GET /`, `POST /`, `GET /gpa`, `PUT /:id`, `DELETE /:id` |
 | Exams & deadlines | `/api/exams` | `GET /`, `POST /`, `PUT /:id`, `PUT /:id/toggle`, `DELETE /:id` |

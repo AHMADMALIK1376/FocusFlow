@@ -344,6 +344,9 @@ export const calendarOverrideAPI = {
     getAll: async () => authFetch('/calendar-overrides'),
     create: async (data) => authFetch('/calendar-overrides', { method: 'POST', body: JSON.stringify(data) }),
     remove: async (id) => authFetch(`/calendar-overrides/${id}`, { method: 'DELETE' }),
+    // Official public holidays from a free public calendar feed. Only adds days that are
+    // not already marked: anything you put there by hand wins.
+    importHolidays: async (year) => authFetch('/calendar-overrides/import-holidays', { method: 'POST', body: JSON.stringify({ year }) }),
 };
 
 // ==============================================
