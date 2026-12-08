@@ -56,7 +56,7 @@ All data is saved per account in a PostgreSQL database, so it's the same on your
 
 | Feature | What it does |
 |---|---|
-| **Dashboard** | A personal home screen. A snapshot strip shows your CGPA, next exam countdown, flashcards due and today's classes. Below it are widgets you can turn on, off and reorder (timetable, calendar, goals, focus timer, metrics, notes, habits, budget and more). You can keep more than one dashboard. |
+| **Dashboard** | A personal home screen. A snapshot strip shows your CGPA, next exam countdown, flashcards due and today's classes. Below it are widgets you can turn on, off and reorder (timetable, calendar, focus timer, metrics, habits and more — a few widgets are not in v1, see below). You can keep more than one dashboard. |
 | **Subjects** | Your courses on a floating **3D Rubik's cube**: each face is one subject, with the code and name in the centre block and the teacher, room, class times, credits and attendance on the blocks around it. It tumbles slowly, scrambles and solves itself, and you can spin it by dragging; tap a subject's centre to open it. A **week timeline** shows each class as a coloured pill by time of day. A **Cube | Table** switch lets each student use the original periodic-table view instead; the choice is saved to their account. A **Progress graph** page shows attendance and grades as an atom chart. |
 | **Subject hub** (`/subjects/:id`) | One page per subject with its schedule, attendance, grades, exams, assignments and flashcards. |
 | **Exams & Deadlines** | Exams, quizzes, tests, presentations, vivas, practicals and submissions, with a countdown ("3 days left"), sorted soonest first. |
@@ -69,14 +69,14 @@ All data is saved per account in a PostgreSQL database, so it's the same on your
 | **Attendance** | Mark each class Present, Absent, Late or Excused, and see the attendance % for every subject. Mark **days that are different** — a holiday, a paper period, a day the university called off, or a weekend running a lost weekday's timetable — and the questions follow what actually happened. |
 | **Grades / GPA / CGPA** | Add quiz, assignment, midterm, final and project marks with weights. You get a weighted percentage, letter grade and grade points per subject, then a CGPA weighted by credit hours (default 4.0 scale). |
 | **Deep Work / Focus mode** | A focus timer that saves every session and keeps a history. |
-| **Study-hours log** (`/time`) | Time your study sessions by label and see where your hours go in a chart. |
-| **Budget** | Pocket-money budgeting: monthly allowance, spending by category, money left and a savings goal (default currency PKR). |
+| **Study-hours log** (`/time`) | *Not in v1 — see "v1 feature flags" below.* Time your study sessions by label and see where your hours go in a chart. |
+| **Budget** | *Not in v1 — see "v1 feature flags" below.* Pocket-money budgeting: monthly allowance, spending by category, money left and a savings goal (default currency PKR). |
 
 ### Learn
 
 | Feature | What it does |
 |---|---|
-| **Notes** | Quick notes with simple Markdown-style formatting. |
+| **Notes** | *Not in v1 — see "v1 feature flags" below.* Quick notes with simple Markdown-style formatting. |
 | **Flashcards** | Decks of question-and-answer cards, which can belong to a subject, studied with **Leitner spaced repetition**. A correct answer moves a card up a box (due again in 1, 3, 7 or 14 days); a wrong answer sends it back to box 1. |
 
 ### Plan
@@ -85,7 +85,11 @@ All data is saved per account in a PostgreSQL database, so it's the same on your
 |---|---|
 | **Daily Routine** | A weekly class timetable and routine view. |
 | **Study streaks** (`/habits`) | Daily study habits with current and best streaks. |
-| **Goals** | Academic goals with milestone checklists and progress. |
+| **Goals** | *Not in v1 — see "v1 feature flags" below.* Academic goals with milestone checklists and progress. |
+
+### v1 feature flags
+
+The mobile app's first version ships only the core study flow: Dashboard, Subjects, Grades, Exams, Flashcards, Deep Work, Routine, Attendance, Study streaks (habits) and the assignment board (kanban). **Notes, Goals, Study-hours log and Budget are built but switched off for v1** — their nav links, dashboard widgets and pages are hidden, and their API routes (`/api/notes`, `/api/goals`, `/api/study-hours`, `/api/budget`) return 404 regardless of how they're called, so there is no setting, URL or devtools call that turns one back on. The one switch is `DISABLED_FEATURES` in `backend/config/featureFlags.js` and `frontend/src/config/featureFlags.js` — edit both and redeploy to bring a feature back. See `decision.md` (2026-12-09) and `flow.md` ("Feature flags (v1)") for the detail.
 
 ### Works across the app
 
@@ -415,13 +419,13 @@ All routes are under `/api`. Every route except the auth routes and health check
 | Exams & deadlines | `/api/exams` | `GET /`, `POST /`, `PUT /:id`, `PUT /:id/toggle`, `DELETE /:id` |
 | Assignments | `/api/assignments` | `GET /`, `POST /`, `PUT /:id`, `PUT /:id/move`, `DELETE /:id` |
 | Flashcards | `/api/flashcards` | `GET`/`POST /decks`, `GET`/`DELETE /decks/:id`, `POST /decks/:id/cards`, `PUT`/`DELETE /cards/:cardId`, `POST /cards/:cardId/review` |
-| Notes | `/api/notes` | `GET /`, `POST /`, `PUT /:id`, `DELETE /:id` |
-| Goals | `/api/goals` | `GET /`, `POST /`, `PUT /:id`, `DELETE /:id`, `POST /:id/milestones`, `PUT /milestones/:milestoneId/toggle`, `DELETE /milestones/:milestoneId` |
+| Notes *(not in v1 — 404s)* | `/api/notes` | `GET /`, `POST /`, `PUT /:id`, `DELETE /:id` |
+| Goals *(not in v1 — 404s)* | `/api/goals` | `GET /`, `POST /`, `PUT /:id`, `DELETE /:id`, `POST /:id/milestones`, `PUT /milestones/:milestoneId/toggle`, `DELETE /milestones/:milestoneId` |
 | Habits | `/api/habits` | `GET /`, `POST /`, `POST /:id/toggle`, `PUT /:id`, `DELETE /:id` |
 | Routine | `/api/routines` | `GET /`, `GET /today`, `POST /`, `PUT /:id`, `POST /:routineId/complete`, `DELETE /:routineId` |
 | Focus sessions | `/api/focus` | `GET /sessions`, `GET /sessions/:sessionId`, `POST /sessions`, `DELETE /sessions/:sessionId` |
-| Study hours | `/api/study-hours` | `GET /`, `POST /`, `DELETE /:id` |
-| Budget | `/api/budget` | `GET /`, `POST /entries`, `DELETE /entries/:id`, `PUT /settings` |
+| Study hours *(not in v1 — 404s)* | `/api/study-hours` | `GET /`, `POST /`, `DELETE /:id` |
+| Budget *(not in v1 — 404s)* | `/api/budget` | `GET /`, `POST /entries`, `DELETE /entries/:id`, `PUT /settings` |
 | Dashboard | `/api/dashboard` | `GET /complete`, `GET /stats` |
 | Reminders | `/api/notify` | `GET`/`PUT /settings`, `POST /subscribe`, `POST /unsubscribe`, `POST /test`, `GET`/`POST /answer` |
 | Health | `/api/health` | `GET /api/health`, `GET /api/health/detailed` (database, connection pool and email queue status) |

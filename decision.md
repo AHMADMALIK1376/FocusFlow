@@ -6,6 +6,16 @@ Update this file with every change.
 
 ---
 
+## 2026-12-09 — v1 feature flags: notes, goals, study hours and budget switched off
+
+- **What the owner asked:** v1 of the mobile app ships only the core study flow. Notes, Goals, Study hours (time track) and Budget are built but not ready for other people yet, and must not be visible, reachable, or re-enabled by anyone but him — not through a settings toggle, not by calling the API directly, not from the browser console. Habits and the Kanban board stay in for v1.
+- **One list, read by both sides.** `backend/config/featureFlags.js` and `frontend/src/config/featureFlags.js` each hold the same `DISABLED_FEATURES` set. There is no third place a flag lives, no env var, header, or request field that changes it — only editing one of these two files and redeploying does.
+- **Blocked on the server, not just hidden in the UI.** `backend/middleware/featureFlag.js` (`requireFeature(id)`) sits in front of `/api/notes`, `/api/goals`, `/api/budget` and `/api/study-hours` in `server.js`, before auth, before the controller. A disabled feature's route returns a plain 404 — the same shape `requireCronSecret` already uses for a route that should look like it was never built. Calling the endpoint straight from devtools gets nothing to read or write, so hiding the nav links is not what is actually stopping anyone.
+- **The UI reads from the same list, three places, not one.** `frontend/src/components/layout/navItems.js` filters the shared nav config, so the links never render in the sidebar or the mobile tab bar. `frontend/src/dashboard/registry.js` filters `WIDGETS` itself (not just where it is used), so a disabled feature's dashboard widget cannot appear in the widget picker (`WidgetManager`) and cannot render even if an old saved dashboard still has it switched on (`WIDGET_BY_ID[id]` is simply gone, and `DashboardGrid` already skips an id it cannot find). `frontend/src/App.js` wraps the four routes in a new `FeatureRoute` guard that sends a direct visit to `/dashboard` instead of rendering the page, so a bookmarked or typed URL does not work either.
+- **Rejected: a runtime toggle (localStorage, a context flag, a `?debug=` param).** Anything a student's own browser can flip is something a student's own browser can flip back. The owner asked for a switch only he can use, so it had to live in source, not in anything the running app carries.
+- **Rejected: 403 instead of 404 on the backend.** A 403 confirms the route exists and is merely forbidden; a 404 gives nothing away, matching how the rest of the app already treats a route that is not meant to be found.
+- **Not touched:** the account these features store data in, and their tests. Turning a feature back on is meant to be instant and lossless — delete its id from both `DISABLED_FEATURES` sets and redeploy, nothing else.
+
 ## 2026-12-08 — Official public holidays, imported from a free feed
 
 - **What the owner asked:** "can we connect FocusFlow calendar with the official Google Calendar of Pakistan, and it will get the holidays from there". Yes — Google publishes a public iCalendar feed per country: no sign-in, no API key, nothing paid, which the no-paid-services rule requires.

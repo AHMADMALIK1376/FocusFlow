@@ -25,6 +25,7 @@ import ProtectedRoute from "./components/auth/ProtectedRoute";
 import GuestOnly from "./components/auth/GuestOnly";
 import RequireOnboarding from "./components/auth/RequireOnboarding";
 import Layout from "./components/layout/Layout";
+import FeatureRoute from "./components/common/FeatureRoute";
 import { ThemeProvider } from "./theme/ThemeProvider";
 import { PreferencesProvider } from "./preferences/PreferencesProvider";
 import ThemeApplier from "./preferences/ThemeApplier";
@@ -163,13 +164,15 @@ function App() {
                         <Route path="/routine/view" element={<RoutineView />} />
                         <Route path="/attendance" element={<AttendanceSkylinePage />} />
                         <Route path="/settings" element={<SettingsPage />} />
-                        {/* 10 new feature routes */}
-                        <Route path="/notes" element={<NotesPage />} />
-                        <Route path="/goals" element={<GoalsPage />} />
+                        {/* 10 new feature routes. notes/goals/time/budget are not in v1
+                            (config/featureFlags.js) — FeatureRoute bounces a direct visit
+                            back to the dashboard instead of rendering the page. */}
+                        <Route path="/notes" element={<FeatureRoute feature="notes"><NotesPage /></FeatureRoute>} />
+                        <Route path="/goals" element={<FeatureRoute feature="goals"><GoalsPage /></FeatureRoute>} />
                         <Route path="/habits" element={<HabitsPage />} />
                         <Route path="/projects" element={<KanbanPage />} />
-                        <Route path="/time" element={<TimeTrackPage />} />
-                        <Route path="/budget" element={<FinancePage />} />
+                        <Route path="/time" element={<FeatureRoute feature="timetrack"><TimeTrackPage /></FeatureRoute>} />
+                        <Route path="/budget" element={<FeatureRoute feature="finance"><FinancePage /></FeatureRoute>} />
                         <Route path="/subjects" element={<SubjectsPage />} />
                         <Route path="/subjects/progress" element={<SubjectProgressPage />} />
                         <Route path="/subjects/:id" element={<SubjectHubPage />} />

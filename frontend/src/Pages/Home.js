@@ -16,6 +16,7 @@ import AttendanceHeatmap from "../components/dashboard/AttendanceHeatmap";
 import BudgetSnapshotCard from "../components/dashboard/BudgetSnapshotCard";
 import ProfileCard from "../components/dashboard/ProfileCard";
 import useLmsAutoSync from "../features/lms/useLmsAutoSync";
+import { isFeatureEnabled } from "../config/featureFlags";
 
 const FEATURE_IDS = ["notes", "goalsx", "habits", "kanban", "timetrack", "finance"];
 
@@ -163,8 +164,9 @@ export default function Home() {
           {/* Profile card — a photo or the mascot, full-cover, with overlay text */}
           <div className="w-full max-w-[24rem] mx-auto md:max-w-none lg:max-w-none"><ProfileCard displayName={displayName} streak={streak} doneTasks={doneTasks} focusSessions={totalFocusSessions} /></div>
 
-          {/* Budget — this month at a glance (today's classes are in the snapshot tile) */}
-          <BudgetSnapshotCard />
+          {/* Budget — this month at a glance (today's classes are in the snapshot tile).
+              Not in v1 (config/featureFlags.js). */}
+          {isFeatureEnabled("finance") && <BudgetSnapshotCard />}
         </div>
 
         {/* Lower main column: Focus/Streak + Progress side by side, then the Assignment board */}

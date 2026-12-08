@@ -22,7 +22,15 @@ Before React starts, the inline script in `public/index.html` paints the cached 
   - `Pages/Authpage.js` is the layout. It renders the form from `components/auth/*` through `<Outlet />`.
 - **App screens (need login):** `/dashboard` (`Pages/Home.js`), `/subjects`, `/subjects/:id`, `/grades`, `/exams`, `/projects` (assignments board), `/routine`, `/attendance`, `/flashcards`, `/notes`, `/goals`, `/habits`, `/time`, `/budget`, `/settings`.
 - Pages are loaded on demand with `React.lazy`.
+- **v1 feature flags** (`config/featureFlags.js`, both sides): `/notes`, `/goals`, `/time` and `/budget` are wrapped in `<FeatureRoute feature="...">` (`components/common/FeatureRoute.js`). A disabled feature's route redirects to `/dashboard` instead of rendering the page — see "Feature flags" below.
 - **Any other address** (`*`) shows `components/common/ErrorBoundaryRoute.js`, the 404 page, built on `components/errors/ErrorScreen.js`. It uses only `useLocation`/`useNavigate`, because `useRouteError` needs a data router and the app uses `<BrowserRouter>`.
+
+### Feature flags (v1)
+- `config/featureFlags.js` exists twice, frontend and backend, each exporting the same `DISABLED_FEATURES` set (currently `notes`, `goals`, `timetrack`, `finance`). It is a plain source-level list — nothing in the running app (storage, a context value, a query param) can change it; only editing both files and redeploying can.
+- **Nav:** `components/layout/navItems.js` filters the shared `NAV_ITEMS` array before `Sidebar` and `MobileTabBar` ever see it, so a disabled feature's link exists nowhere to click.
+- **Dashboard widgets:** `dashboard/registry.js` filters `WIDGETS` itself, so `WidgetManager` (the on/off switches) and `DashboardGrid` (`WIDGET_BY_ID[id]`) both lose the entry — a saved dashboard that still has an old `enabled.notes = true` from before the flag renders nothing for it, rather than erroring.
+- **Routes:** the four pages are wrapped in `<FeatureRoute feature="...">` (`components/common/FeatureRoute.js`), which redirects to `/dashboard` for a disabled feature instead of rendering the page — so a typed or bookmarked URL does not work either.
+- **Backend:** `middleware/featureFlag.js` (`requireFeature(id)`) sits in front of `/api/notes`, `/api/goals`, `/api/budget` and `/api/study-hours` in `server.js`, ahead of auth and the controller, and 404s a disabled route the same way `requireCronSecret` already does for a secret-less cron route. This is what actually stops a direct API call (devtools, curl) from reading or writing anything — the UI changes above are just where a real visitor sees it.
 
 ### Loading
 - Switching pages: `Suspense` → `PageLoader` (the logo, "Loading page…").
