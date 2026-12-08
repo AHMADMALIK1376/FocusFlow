@@ -10,6 +10,10 @@ jest.mock("../services/api", () => ({
     getAllForUser: jest.fn(),
     getOverview: jest.fn(),
   },
+  // The skyline also marks holidays and paper days; these tests are about touch, so both
+  // answer with nothing and the chart draws exactly as it did before they existed.
+  calendarOverrideAPI: { getAll: jest.fn(() => Promise.resolve([])) },
+  examAPI: { getAll: jest.fn(() => Promise.resolve([])) },
 }));
 const { subjectAttendanceAPI } = require("../services/api");
 

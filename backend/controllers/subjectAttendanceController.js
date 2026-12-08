@@ -2,20 +2,26 @@ const { getConnection } = require('../config/database');
 const { generateId } = require('../utils/helpers');
 const { localDate } = require('../utils/lms');
 
-const STATUSES = ['Present', 'Absent', 'Late', 'Excused'];
+// Cancelled: the class was on the timetable but never happened (the teacher could not
+// come, the room was double-booked). It is the class that did not happen, not the
+// student, so it must never read as an absence — and it is kept apart from Excused,
+// which is about the student. A makeup class usually follows, and that is its own record.
+const STATUSES = ['Present', 'Absent', 'Late', 'Excused', 'Cancelled'];
 
-// Pure summary: % = (present + late) / (present + absent + late); Excused not counted.
+// Pure summary: % = (present + late) / (present + absent + late).
+// Excused and Cancelled are in neither half of that fraction.
 function summarize(records) {
-  let present = 0, absent = 0, late = 0, excused = 0;
+  let present = 0, absent = 0, late = 0, excused = 0, cancelled = 0;
   for (const r of records) {
     if (r.status === 'Present') present++;
     else if (r.status === 'Absent') absent++;
     else if (r.status === 'Late') late++;
     else if (r.status === 'Excused') excused++;
+    else if (r.status === 'Cancelled') cancelled++;
   }
   const counted = present + absent + late;
   const percentage = counted > 0 ? Math.round(((present + late) / counted) * 100) : null;
-  return { present, absent, late, excused, total: records.length, percentage };
+  return { present, absent, late, excused, cancelled, total: records.length, percentage };
 }
 
 // GET /api/subject-attendance/subjects/:subjectId
