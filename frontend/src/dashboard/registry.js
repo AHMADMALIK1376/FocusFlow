@@ -2,10 +2,15 @@ import { lazy } from 'react';
 import {
   CalendarDays, CalendarRange, CircleDot, ClipboardList, Clock, Grid3x3, Repeat, SquareKanban, StickyNote, Target, Timer, TrendingUp, Wallet, Zap,
 } from 'lucide-react';
+import { isFeatureEnabled } from '../config/featureFlags';
 
 // Widget icons are lucide line icons, like the nav bar.
 
-export const WIDGETS = [
+// `feature`, where set, must match an id in config/featureFlags.js. A widget whose
+// feature is off for v1 is dropped from WIDGETS below, so it cannot appear in the
+// widget picker (WidgetManager) or be switched on in a saved dashboard (DashboardGrid
+// only renders ids it can still find in WIDGET_BY_ID).
+const ALL_WIDGETS = [
   // Existing widgets
   {
     id: 'goals',
@@ -77,6 +82,7 @@ export const WIDGETS = [
     titleKey: 'widgets.notes',
     icon: StickyNote,
     defaultOn: false,
+    feature: 'notes',
     component: lazy(() => import('../components/dashboard/widgets/NotesCard')),
   },
   {
@@ -84,6 +90,7 @@ export const WIDGETS = [
     titleKey: 'widgets.goalsx',
     icon: Target,
     defaultOn: false,
+    feature: 'goals',
     component: lazy(() => import('../components/dashboard/widgets/GoalsCard')),
   },
   {
@@ -105,6 +112,7 @@ export const WIDGETS = [
     titleKey: 'widgets.timetrack',
     icon: Timer,
     defaultOn: false,
+    feature: 'timetrack',
     component: lazy(() => import('../components/dashboard/widgets/TimeTrackCard')),
   },
   {
@@ -112,9 +120,11 @@ export const WIDGETS = [
     titleKey: 'widgets.finance',
     icon: Wallet,
     defaultOn: false,
+    feature: 'finance',
     component: lazy(() => import('../components/dashboard/widgets/FinanceCard')),
   },
 ];
 
+export const WIDGETS = ALL_WIDGETS.filter((w) => !w.feature || isFeatureEnabled(w.feature));
 export const WIDGET_BY_ID = Object.fromEntries(WIDGETS.map((w) => [w.id, w]));
 export const ALL_WIDGET_IDS = WIDGETS.map((w) => w.id);

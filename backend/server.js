@@ -31,6 +31,7 @@ const calendarOverrideRoutes = require('./routes/calendarOverrideRoutes');
 const classMoveRoutes = require('./routes/classMoveRoutes');
 const { startLmsSync } = require('./services/lmsSync');
 const { requireCronSecret } = require('./middleware/cronSecret');
+const { requireFeature } = require('./middleware/featureFlag');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -157,14 +158,16 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/grades', gradeRoutes);
 app.use('/api/exams', examRoutes);
-app.use('/api/notes', noteRoutes);
-app.use('/api/goals', goalRoutes);
-app.use('/api/budget', budgetRoutes);
+// v1 feature flags (config/featureFlags.js): these four are not in the mobile app's
+// first version, so the route is blocked before auth or the controller ever runs.
+app.use('/api/notes', requireFeature('notes'), noteRoutes);
+app.use('/api/goals', requireFeature('goals'), goalRoutes);
+app.use('/api/budget', requireFeature('finance'), budgetRoutes);
 app.use('/api/flashcards', flashcardRoutes);
 app.use('/api/subject-attendance', subjectAttendanceRoutes);
 app.use('/api/assignments', assignmentRoutes);
 app.use('/api/habits', habitRoutes);
-app.use('/api/study-hours', studyHoursRoutes);
+app.use('/api/study-hours', requireFeature('timetrack'), studyHoursRoutes);
 app.use('/api/notify', notifyRoutes);
 app.use('/api/preferences', preferencesRoutes);
 app.use('/api/cron', cronRoutes);
