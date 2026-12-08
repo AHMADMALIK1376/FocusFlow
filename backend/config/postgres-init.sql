@@ -451,6 +451,23 @@ CREATE INDEX IF NOT EXISTS idx_calendar_overrides_user_dates ON CALENDAR_OVERRID
 -- For kind 'substitute_day': whose timetable this date runs (a holiday moves Monday's
 -- classes onto the Saturday, so that Saturday follows Monday).
 ALTER TABLE CALENDAR_OVERRIDES ADD COLUMN IF NOT EXISTS follows_weekday VARCHAR(10);
+
+-- One class moved off its timetable slot for one date: a teacher who takes Saturday's
+-- class on the Sunday instead, or calls it off for that week only. to_date NULL means
+-- called off; a NULL time means the slot's usual time.
+CREATE TABLE IF NOT EXISTS CLASS_MOVES (
+  move_id     VARCHAR(50) PRIMARY KEY,
+  user_id     VARCHAR(50) NOT NULL REFERENCES USERS(user_id) ON DELETE CASCADE,
+  schedule_id VARCHAR(50) NOT NULL REFERENCES SUBJECT_SCHEDULE(schedule_id) ON DELETE CASCADE,
+  from_date   DATE NOT NULL,
+  to_date     DATE,
+  start_time  VARCHAR(10),
+  end_time    VARCHAR(10),
+  note        VARCHAR(200),
+  created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT class_moves_one_per_date UNIQUE (schedule_id, from_date)
+);
+CREATE INDEX IF NOT EXISTS idx_class_moves_user_dates ON CLASS_MOVES(user_id, from_date, to_date);
 -- The evening "is tomorrow a normal day?" question that creates those overrides.
 ALTER TABLE NOTIFICATION_SETTINGS ADD COLUMN IF NOT EXISTS checkin_enabled SMALLINT DEFAULT 1;
 ALTER TABLE NOTIFICATION_SETTINGS ADD COLUMN IF NOT EXISTS checkin_time    VARCHAR(5) DEFAULT '21:00';

@@ -208,6 +208,26 @@ async function loadUserData(connection, userId, now, settings = {}) {
     routineMap.get(r.ROUTINE_ID).days.push(r.DAY_OF_WEEK);
   }
 
+  // Single classes a teacher moved for one date. The table arrives with
+  // scripts/migrate-class-moves.js; until it is run there is simply nothing moved.
+  let moves = [];
+  try {
+    const mv = await connection.execute(
+      `SELECT schedule_id, TO_CHAR(from_date,'YYYY-MM-DD') AS from_date, TO_CHAR(to_date,'YYYY-MM-DD') AS to_date,
+              start_time, end_time, note
+       FROM CLASS_MOVES
+       WHERE user_id = :userId
+         AND (from_date IN (CAST(:d1 AS DATE), CAST(:d2 AS DATE)) OR to_date IN (CAST(:d1 AS DATE), CAST(:d2 AS DATE)))`,
+      { userId, d1: now.date, d2: now.tomorrow }
+    );
+    moves = mv.rows.map((r) => ({
+      scheduleId: r.SCHEDULE_ID, fromDate: r.FROM_DATE, toDate: r.TO_DATE,
+      startTime: r.START_TIME, endTime: r.END_TIME, note: r.NOTE,
+    }));
+  } catch (err) {
+    if (!err || err.code !== '42P01') throw err;
+  }
+
   return {
     classes: classes.rows.map((c) => ({
       scheduleId: c.SCHEDULE_ID, subjectId: c.SUBJECT_ID, name: String(c.NAME || '').trim(),
@@ -225,6 +245,7 @@ async function loadUserData(connection, userId, now, settings = {}) {
     markedSubjectIds: new Set(marked.rows.map((m) => m.SUBJECT_ID)),
     overrides,
     overridesReady,
+    moves,
   };
 }
 

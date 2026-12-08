@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { localParts, toMinutes, fmt12, computeDue, attendanceReport, DEFAULT_SETTINGS, isDue, saidLead, overrideFor } = require('./reminders');
+const { localParts, toMinutes, fmt12, computeDue, attendanceReport, DEFAULT_SETTINGS, isDue, saidLead, overrideFor, classesOn, clashesIn } = require('./reminders');
 
 // Tuesday 2026-10-06 in Pakistan (UTC+5).
 const at = (hhmm, date = '2026-10-06') => localParts(new Date(`${date}T${hhmm}:00+05:00`), 'Asia/Karachi');
@@ -501,4 +501,83 @@ test('a substitution with no weekday on it changes nothing', () => {
   // Rather than silently inventing a day: the column is empty, so the real weekday stands.
   const broken = [{ startDate: SATURDAY, endDate: SATURDAY, kind: 'substitute_day', followsWeekday: null }];
   assert.deepEqual(onSaturday('08:00', broken).filter((n) => n.kind === 'class' || n.kind === 'attendance'), []);
+});
+
+// ── A single teacher moving their own class ───────────────────────────────────────
+// On a swapped Saturday running Tuesday's timetable, one teacher says "not Saturday,
+// Sunday" — and Sunday is already running another weekday's classes, so it can clash.
+const SUNDAY = '2026-10-11';
+
+test('a class moved off a date is not asked about on that date', () => {
+  const moves = [{ scheduleId: 'cc', fromDate: '2026-10-06', toDate: SUNDAY }];
+  const left = classesOn(CLASSES, { date: '2026-10-06', weekday: 'Tuesday', moves });
+  assert.deepEqual(left.map((c) => c.scheduleId), ['db']); // Compiler Construction has gone
+  // And nothing is asked about it at its old end time.
+  const list = computeDue({ now: at('15:20'), settings: DEFAULT_SETTINGS, classes: CLASSES, moves });
+  assert.ok(!list.some((n) => n.kind === 'attendance' && n.data.subjectId === 'S-CC'));
+});
+
+test('a class moved onto a date arrives there, at its new time', () => {
+  const moves = [{ scheduleId: 'cc', fromDate: '2026-10-06', toDate: SUNDAY, startTime: '10:00', endTime: '12:00', note: 'Sir moved it' }];
+  const landed = classesOn(CLASSES, { date: SUNDAY, weekday: 'Sunday', moves });
+  assert.deepEqual(landed.map((c) => [c.scheduleId, c.start, c.end]), [['cc', '10:00', '12:00']]);
+  assert.equal(landed[0].movedFrom, '2026-10-06');
+  // The attendance question follows it to the new date and time.
+  const asked = computeDue({ now: at('12:00', SUNDAY), settings: DEFAULT_SETTINGS, classes: CLASSES, moves })
+    .filter((n) => n.kind === 'attendance');
+  assert.deepEqual(asked.map((n) => n.data.subjectName), ['Compiler Construction']);
+  assert.equal(asked[0].data.date, SUNDAY);
+});
+
+test('a move with no new date is a class called off for that date only', () => {
+  const moves = [{ scheduleId: 'cc', fromDate: '2026-10-06', toDate: null }];
+  assert.deepEqual(classesOn(CLASSES, { date: '2026-10-06', weekday: 'Tuesday', moves }).map((c) => c.scheduleId), ['db']);
+  // The following Tuesday is untouched — a move is for one date, not for ever.
+  assert.deepEqual(classesOn(CLASSES, { date: '2026-10-13', weekday: 'Tuesday', moves }).map((c) => c.scheduleId).sort(), ['cc', 'db']);
+});
+
+test('a move onto the same date is a time change', () => {
+  const moves = [{ scheduleId: 'cc', fromDate: '2026-10-06', toDate: '2026-10-06', startTime: '16:00', endTime: '17:30' }];
+  const today = classesOn(CLASSES, { date: '2026-10-06', weekday: 'Tuesday', moves });
+  assert.deepEqual(today.map((c) => [c.scheduleId, c.start]), [['db', '08:00'], ['cc', '16:00']]);
+});
+
+test('a move whose timetable slot has since been deleted is ignored, not crashed on', () => {
+  const moves = [{ scheduleId: 'gone', fromDate: '2026-10-06', toDate: SUNDAY }];
+  assert.deepEqual(classesOn(CLASSES, { date: SUNDAY, weekday: 'Sunday', moves }), []);
+});
+
+test('two classes at the same time are reported as a clash', () => {
+  const overlap = [
+    { scheduleId: 'a', name: 'Compiler Construction', start: '10:00', end: '12:00' },
+    { scheduleId: 'b', name: 'Artificial Intelligence', start: '11:00', end: '13:00' },
+    { scheduleId: 'c', name: 'ADBMS Lab', start: '13:00', end: '14:00' },
+  ];
+  const found = clashesIn(overlap);
+  assert.equal(found.length, 1);
+  assert.deepEqual(found[0].map((c) => c.scheduleId), ['a', 'b']);
+  // Back to back is not a clash: one ends exactly as the other starts.
+  assert.deepEqual(clashesIn([overlap[1], overlap[2]]), []);
+  // A class with no times cannot be judged, so it is left alone rather than guessed at.
+  assert.deepEqual(clashesIn([{ scheduleId: 'x', start: null, end: null }, overlap[0]]), []);
+});
+
+test('the morning email calls out a clash a move has caused', () => {
+  // Sunday already runs Tuesday's timetable, and a teacher moves Compiler Construction
+  // onto it at a time that lands on top of the lab.
+  const overrides = [{ startDate: SUNDAY, endDate: SUNDAY, kind: 'substitute_day', followsWeekday: 'Tuesday' }];
+  const moves = [{ scheduleId: 'cc', fromDate: '2026-10-06', toDate: SUNDAY, startTime: '09:00', endTime: '10:30' }];
+  const digest = computeDue({ now: at('07:00', SUNDAY), settings: DEFAULT_SETTINGS, classes: CLASSES, overrides, moves })
+    .find((n) => n.kind === 'digest');
+  assert.match(digest.body, /Clash: .* and .* overlap \(/);
+  assert.equal(digest.view.clashes.length, 1);
+  assert.deepEqual([digest.view.clashes[0].a, digest.view.clashes[0].b].sort(), ['ADBMS Lab', 'Compiler Construction']);
+});
+
+test('no moves means the timetable behaves exactly as before', () => {
+  assert.deepEqual(
+    classesOn(CLASSES, { date: '2026-10-06', weekday: 'Tuesday' }).map((c) => c.scheduleId),
+    ['db', 'cc']
+  );
+  assert.deepEqual(due(at('15:20')).map((n) => n.kind).sort(), ['attendance']);
 });

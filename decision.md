@@ -6,6 +6,18 @@ Update this file with every change.
 
 ---
 
+## 2026-12-08 — One teacher moving their own class, and the clash check
+
+The second half of the swapped-day problem. A weekend can be made to run Monday's timetable (that shipped), but then a single teacher says "not Saturday, Sunday" and changes the time too — and that Sunday is already running Tuesday's classes, so the two can land on top of each other. Checking that is what the owner does in his head today.
+
+- **A move belongs to one class on one date**, not to the timetable. `CLASS_MOVES` holds the slot, the date it was due, the date it actually is, optional new times and a note. `UNIQUE (schedule_id, from_date)` with an upsert, so moving the same class again for the same date replaces it rather than stacking duplicates. The timetable itself is never edited: next week is untouched.
+- **`toDate` empty means called off for that date only** — a different thing from the `Cancelled` attendance status, which records a class that was supposed to happen and did not. This one says it was never going to happen that day.
+- **`classesOn(classes, {date, weekday, moves})`** is the single answer to "what actually runs on this date": the weekday's timetable, minus what moved off, plus what moved on, at whatever times the move gave. Everything downstream — class reminders, attendance questions, the morning email — reads from it, so there is one rule rather than three. A move whose slot has since been deleted is skipped rather than crashed on.
+- **`clashesIn(list)`** returns the overlapping pairs. Back-to-back is not a clash (one ends exactly as the next begins), and a class with no times is left alone rather than guessed at.
+- **A clash is reported, never refused.** The university did what it did; refusing to record it would only mean the reminders are wrong as well as the timetable. The API answers a save with the clashes it causes, and the morning email names them.
+- **Needs its own migration:** `node backend/scripts/migrate-class-moves.js`. Without it, nothing breaks — the scheduler and the list treat "no such table" as "nothing moved", and saving a move says which script to run.
+- **Not yet in the app:** there is no UI for this, only the API. The data model and the clash rule are the parts worth getting right first, and a screen built on a shape that then changes is wasted work. Next.
+
 ## 2026-12-08 — Swapped days: a Saturday that runs Monday's classes
 
 - **How the owner's university actually works:** a holiday kills a weekday, and the classes are not cancelled — they are moved onto a weekend day at the same times. Monday's timetable runs on the Saturday, Tuesday's on the Sunday, and the following weekend takes Wednesday's and Thursday's. FocusFlow knew none of it: it stayed silent on the Saturday (nothing on the timetable) and asked about classes on the Monday that never happened.
