@@ -25,7 +25,7 @@ function makeConnection() {
       const q = String(sql).replace(/\s+/g, ' ');
       if (/FROM USERS u LEFT JOIN NOTIFICATION_SETTINGS/.test(q)) return { rows: USERS };
       if (/FROM SUBJECT_SCHEDULE/.test(q)) return { rows: CLASS_ROWS };
-      if (/FROM DAILY_ROUTINE|FROM EXAMS_DEADLINES|FROM ASSIGNMENTS|FROM SUBJECT_ATTENDANCE|FROM CALENDAR_OVERRIDES/.test(q)) return { rows: [] };
+      if (/FROM DAILY_ROUTINE|FROM EXAMS_DEADLINES|FROM ASSIGNMENTS|FROM SUBJECT_ATTENDANCE|FROM CALENDAR_OVERRIDES|FROM CLASS_MOVES/.test(q)) return { rows: [] };
       if (/INSERT INTO NOTIFICATION_LOG/.test(q)) {
         const k = `${binds.userId}|${binds.key}`;
         if (logged.has(k)) return { rows: [] };

@@ -115,6 +115,39 @@ function overrideFor(overrides, date) {
   return matches.sort((a, b) => (OVERRIDE_RANK[b.kind] || 0) - (OVERRIDE_RANK[a.kind] || 0))[0];
 }
 
+// The classes that actually run on one date: the timetable for `weekday`, minus the ones
+// a teacher moved off that date, plus the ones moved onto it from elsewhere. A move with
+// no toDate is a class called off for that date only. A move whose fromDate and toDate are
+// the same date is a time change on the day it already was.
+function classesOn(classes, { date, weekday, moves = [] }) {
+  const movedOff = new Set(moves.filter((m) => m.fromDate === date).map((m) => m.scheduleId));
+  const out = classes.filter((c) => sameDay(c.day, weekday) && !movedOff.has(c.scheduleId));
+  for (const m of moves) {
+    if (m.toDate !== date) continue;
+    const c = classes.find((x) => x.scheduleId === m.scheduleId);
+    if (!c) continue; // the slot was deleted since; nothing to put back
+    out.push({ ...c, start: m.startTime || c.start, end: m.endTime || c.end, movedFrom: m.fromDate, moveNote: m.note || '' });
+  }
+  return out.sort((a, b) => (toMinutes(a.start) ?? 0) - (toMinutes(b.start) ?? 0));
+}
+
+// Pairs of classes whose times overlap on the same date. This is the check the student
+// currently does in his head when a teacher moves a class onto a day that is already
+// running another weekday's timetable.
+function clashesIn(list) {
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      const aStart = toMinutes(a.start), aEnd = toMinutes(a.end);
+      const bStart = toMinutes(b.start), bEnd = toMinutes(b.end);
+      if (aStart == null || aEnd == null || bStart == null || bEnd == null) continue;
+      if (aStart < bEnd && bStart < aEnd) out.push([a, b]);
+    }
+  }
+  return out;
+}
+
 const typeIs = (t, list) => list.includes(String(t || '').toLowerCase());
 // A per-item override wins when it's set (0 is a valid override).
 const pick = (override, fallback) => (override === null || override === undefined || override === '' ? fallback : Number(override));
@@ -146,6 +179,8 @@ function leadText(mins) {
  * @param {Set}    p.markedSubjectIds subjects that already have attendance for today
  * @param {Array}  p.overrides [{startDate, endDate, kind: 'holiday'|'exam_period'|'no_class', label}]
  *                 user-marked (or auto-imported) date ranges with no real classes.
+ * @param {Array}  p.moves [{scheduleId, fromDate, toDate, startTime, endTime, note}] single
+ *                 classes a teacher moved off their timetable slot for one date.
  * @param {boolean} p.overridesReady false when the CALENDAR_OVERRIDES table is not there
  *                 yet (migration not run): the evening check-in is not asked, because the
  *                 answer would have nowhere to go.
@@ -158,7 +193,7 @@ function shortDate(iso) {
 }
 const MAX_PENDING = 8;
 
-function computeDue({ now, settings, classes = [], routines = [], exams = [], assignments = [], pending = [], fresh = [], markedSubjectIds = new Set(), overrides = [], overridesReady = true }) {
+function computeDue({ now, settings, classes = [], routines = [], exams = [], assignments = [], pending = [], fresh = [], markedSubjectIds = new Set(), overrides = [], overridesReady = true, moves = [] }) {
   const s = { ...DEFAULT_SETTINGS, ...settings };
   const lead = Math.max(0, Number(s.leadMinutes) || 0);
   const out = [];
@@ -181,9 +216,8 @@ function computeDue({ now, settings, classes = [], routines = [], exams = [], as
 
   // Which day's timetable actually runs today.
   const classDay = substituteToday && substituteToday.followsWeekday ? substituteToday.followsWeekday : now.weekday;
-  const todaysClasses = classes
-    .filter((c) => sameDay(c.day, classDay))
-    .sort((a, b) => (toMinutes(a.start) ?? 0) - (toMinutes(b.start) ?? 0));
+  // …then the teachers who moved their own class off it, or onto it from another date.
+  const todaysClasses = classesOn(classes, { date: now.date, weekday: classDay, moves });
   const todaysRoutines = routines
     .filter((r) => (r.days || []).some((d) => sameDay(d, now.weekday)))
     .sort((a, b) => (toMinutes(a.time) ?? 0) - (toMinutes(b.time) ?? 0));
@@ -209,6 +243,12 @@ function computeDue({ now, settings, classes = [], routines = [], exams = [], as
       for (const c of todaysClasses) {
         lines.push(`• ${fmt12(c.start)}–${fmt12(c.end)}  ${c.name}${c.room ? ` (${c.room})` : ''}`);
       }
+    }
+    // Two classes at once, usually because a teacher moved one onto a day that was
+    // already running another weekday's timetable. Worth saying out loud: it is the
+    // check the student would otherwise do by eye.
+    for (const [a, b] of clashesIn(todaysClasses)) {
+      lines.push(`• Clash: ${a.name} and ${b.name} overlap (${fmt12(a.start)}–${fmt12(a.end)} and ${fmt12(b.start)}–${fmt12(b.end)}).`);
     }
     if (s.deadlineReminders) {
       for (const e of examsToday) lines.push(`• ${e.type || 'Exam'} today${e.time ? ` at ${fmt12(e.time)}` : ''}: ${e.title}`);
@@ -254,6 +294,7 @@ function computeDue({ now, settings, classes = [], routines = [], exams = [], as
             : todaysClasses.length ? `${todaysClasses.length} class${todaysClasses.length === 1 ? '' : 'es'} on your timetable today.` : 'A free day on your timetable.',
         classes: todaysOverride && !substituteToday ? [] : todaysClasses.map((c) => ({ start: fmt12(c.start), end: fmt12(c.end), name: c.name, room: c.room || '' })),
         override: todaysOverride ? { kind: todaysOverride.kind, label: overrideLabel, follows: substituteToday ? classDay : null } : null,
+        clashes: clashesIn(todaysClasses).map(([a, b]) => ({ a: a.name, b: b.name, at: `${fmt12(a.start)}–${fmt12(a.end)}` })),
         deadlines,
         pending: notSubmitted,
         morePending: Math.max(0, pending.length - notSubmitted.length),
@@ -563,6 +604,8 @@ module.exports = {
   toMinutes,
   fmt12,
   overrideFor,
+  classesOn,
+  clashesIn,
   computeDue,
   attendanceReport,
   attendanceView,

@@ -408,7 +408,8 @@ All routes are under `/api`. Every route except the auth routes and health check
 | Auth | `/api/auth` | `POST /register`, `/verify-email`, `/resend-verification`, `/login`, `/logout`, `/forgot-password`, `/verify-reset-code`, `/reset-password`, `/google`; `GET /me` |
 | Subjects | `/api/subjects` | `GET /`, `POST /`, `GET /:id`, `PUT /:id`, `DELETE /:id` |
 | Attendance | `/api/subject-attendance` | `GET /all`, `GET /overview`, `GET`/`POST /subjects/:subjectId`, `DELETE /records/:recordId` |
-| Days with no classes | `/api/calendar-overrides` | `GET /`, `POST /`, `DELETE /:id` |
+| Days that are different | `/api/calendar-overrides` | `GET /`, `POST /`, `DELETE /:id` |
+| Moved classes | `/api/class-moves` | `GET /`, `POST /` (answers with any clashes), `DELETE /:id` |
 | Grades | `/api/grades` | `GET /`, `POST /`, `GET /gpa`, `PUT /:id`, `DELETE /:id` |
 | Exams & deadlines | `/api/exams` | `GET /`, `POST /`, `PUT /:id`, `PUT /:id/toggle`, `DELETE /:id` |
 | Assignments | `/api/assignments` | `GET /`, `POST /`, `PUT /:id`, `PUT /:id/move`, `DELETE /:id` |
@@ -432,7 +433,7 @@ The schema lives in [`backend/config/postgres-init.sql`](backend/config/postgres
 - **Subjects:** `SUBJECTS`, `SUBJECT_SCHEDULE` (class times), `SUBJECT_ATTENDANCE`
 - **Academic work:** `GRADES`, `EXAMS_DEADLINES`, `ASSIGNMENTS`, `NOTES`, `FLASHCARD_DECKS`, `FLASHCARDS`
 - **Personal planning:** `GOALS`, `GOAL_MILESTONES`, `HABITS`, `HABIT_LOG`, `DAILY_ROUTINE`, `FOCUS_SESSIONS`, `STUDY_HOURS`, `BUDGET_ENTRIES`, `BUDGET_SETTINGS`
-- **Reminders:** `NOTIFICATION_SETTINGS`, `PUSH_SUBSCRIPTIONS`, `NOTIFICATION_LOG`, `CALENDAR_OVERRIDES` (holidays and paper periods)
+- **Reminders:** `NOTIFICATION_SETTINGS`, `PUSH_SUBSCRIPTIONS`, `NOTIFICATION_LOG`, `CALENDAR_OVERRIDES` (holidays, paper periods, swapped days), `CLASS_MOVES`
 
 Every user-owned table links to `USERS` with `ON DELETE CASCADE`, so deleting an account removes all of its data.
 
