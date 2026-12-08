@@ -347,6 +347,17 @@ export const calendarOverrideAPI = {
 };
 
 // ==============================================
+// MOVED CLASSES (one class, one date)
+// ==============================================
+// A teacher taking Saturday's class on the Sunday instead, or calling it off for that
+// week only. create() answers with any clashes the move causes on its new date.
+export const classMoveAPI = {
+    getAll: async () => authFetch('/class-moves'),
+    create: async (data) => authFetch('/class-moves', { method: 'POST', body: JSON.stringify(data) }),
+    remove: async (id) => authFetch(`/class-moves/${id}`, { method: 'DELETE' }),
+};
+
+// ==============================================
 // UNIVERSITY LMS (read-only sync)
 // ==============================================
 export const lmsAPI = {

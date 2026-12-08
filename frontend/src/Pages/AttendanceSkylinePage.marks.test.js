@@ -9,6 +9,9 @@ jest.mock("../services/api", () => ({
   subjectAttendanceAPI: { getAllForUser: jest.fn(), getOverview: jest.fn() },
   calendarOverrideAPI: { getAll: jest.fn() },
   examAPI: { getAll: jest.fn() },
+  // The page also carries the moved-classes card now; these tests are about the chart.
+  classMoveAPI: { getAll: jest.fn(() => Promise.resolve([])) },
+  subjectAPI: { getAll: jest.fn(() => Promise.resolve([])) },
 }));
 const { subjectAttendanceAPI, calendarOverrideAPI, examAPI } = require("../services/api");
 

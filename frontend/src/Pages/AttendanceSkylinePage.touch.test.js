@@ -14,6 +14,8 @@ jest.mock("../services/api", () => ({
   // answer with nothing and the chart draws exactly as it did before they existed.
   calendarOverrideAPI: { getAll: jest.fn(() => Promise.resolve([])) },
   examAPI: { getAll: jest.fn(() => Promise.resolve([])) },
+  classMoveAPI: { getAll: jest.fn(() => Promise.resolve([])) },
+  subjectAPI: { getAll: jest.fn(() => Promise.resolve([])) },
 }));
 const { subjectAttendanceAPI } = require("../services/api");
 

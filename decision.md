@@ -16,7 +16,8 @@ The second half of the swapped-day problem. A weekend can be made to run Monday'
 - **`clashesIn(list)`** returns the overlapping pairs. Back-to-back is not a clash (one ends exactly as the next begins), and a class with no times is left alone rather than guessed at.
 - **A clash is reported, never refused.** The university did what it did; refusing to record it would only mean the reminders are wrong as well as the timetable. The API answers a save with the clashes it causes, and the morning email names them.
 - **Needs its own migration:** `node backend/scripts/migrate-class-moves.js`. Without it, nothing breaks — the scheduler and the list treat "no such table" as "nothing moved", and saving a move says which script to run.
-- **Not yet in the app:** there is no UI for this, only the API. The data model and the clash rule are the parts worth getting right first, and a screen built on a shape that then changes is wasted work. Next.
+- **The screen** is a second card on the Attendance page, "Moved classes", beneath the days-off one: pick the class off the timetable, the date it was due, and either where it went (with optional new times) or that it was called off. A clash comes back from the save and is shown as a warning above the list — saved, not refused, for the reason above.
+- **Rejected:** putting moves inside the "Days that are different" card. That card answers "what is this date", one row per date; a move is about one class, and mixing two shapes in one list would make both harder to read.
 
 ## 2026-12-08 — Swapped days: a Saturday that runs Monday's classes
 
