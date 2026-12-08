@@ -106,7 +106,9 @@ function saidLead(nowMinutes, startMinutes, before) {
 // behave that day. When more than one covers the same date (unusual, but a holiday
 // could in principle overlap a declared exam_period), exam_period wins, since it still
 // needs its own paper-specific prompt rather than going fully silent.
-const OVERRIDE_RANK = { exam_period: 2, no_class: 1, holiday: 1 };
+// A substitute day outranks the rest: it is a single date, deliberately set, and it says
+// classes DO happen — so it should not be buried by a range someone marked off earlier.
+const OVERRIDE_RANK = { substitute_day: 3, exam_period: 2, no_class: 1, holiday: 1 };
 function overrideFor(overrides, date) {
   const matches = (overrides || []).filter((o) => o.startDate <= date && date <= o.endDate);
   if (!matches.length) return null;
@@ -161,18 +163,26 @@ function computeDue({ now, settings, classes = [], routines = [], exams = [], as
   const lead = Math.max(0, Number(s.leadMinutes) || 0);
   const out = [];
 
-  // Today's override, if any. holiday/no_class: no real classes at all, so class and
-  // attendance prompts go fully quiet. exam_period: no *regular* classes either, but the
-  // student is still sitting papers, so attendance prompts switch to a paper-specific one.
+  // Today's override, if any:
+  //   holiday / no_class  — no real classes at all, so class and attendance prompts go quiet.
+  //   exam_period         — no regular classes either, but the student is sitting papers,
+  //                         so attendance prompts switch to a paper-specific one.
+  //   substitute_day      — the opposite of a day off: classes DO happen, taken from
+  //                         another weekday. When a holiday kills a Monday, the university
+  //                         runs Monday's timetable on the Saturday, at the same times.
   const todaysOverride = overrideFor(overrides, now.date);
-  const noClassToday = Boolean(todaysOverride) && todaysOverride.kind !== 'exam_period';
-  const paperPeriodToday = Boolean(todaysOverride) && todaysOverride.kind === 'exam_period';
+  const kind = todaysOverride ? todaysOverride.kind : null;
+  const substituteToday = kind === 'substitute_day' ? todaysOverride : null;
+  const noClassToday = Boolean(kind) && kind !== 'exam_period' && kind !== 'substitute_day';
+  const paperPeriodToday = kind === 'exam_period';
   const overrideLabel = todaysOverride && todaysOverride.label
     ? todaysOverride.label
-    : todaysOverride && todaysOverride.kind === 'holiday' ? 'Holiday' : todaysOverride && todaysOverride.kind === 'exam_period' ? 'Paper period' : 'No classes';
+    : kind === 'holiday' ? 'Holiday' : kind === 'exam_period' ? 'Paper period' : 'No classes';
 
+  // Which day's timetable actually runs today.
+  const classDay = substituteToday && substituteToday.followsWeekday ? substituteToday.followsWeekday : now.weekday;
   const todaysClasses = classes
-    .filter((c) => sameDay(c.day, now.weekday))
+    .filter((c) => sameDay(c.day, classDay))
     .sort((a, b) => (toMinutes(a.start) ?? 0) - (toMinutes(b.start) ?? 0));
   const todaysRoutines = routines
     .filter((r) => (r.days || []).some((d) => sameDay(d, now.weekday)))
@@ -185,7 +195,14 @@ function computeDue({ now, settings, classes = [], routines = [], exams = [], as
   // 1) Morning digest — today's timetable at the time the user picked.
   if (s.digestEnabled && isDue(now.minutes, toMinutes(s.digestTime), LATE_QUESTION_MINUTES)) {
     const lines = [];
-    if (todaysOverride) {
+    if (substituteToday) {
+      lines.push(todaysClasses.length
+        ? `Running ${classDay}'s classes today (${todaysClasses.length}):`
+        : `Running ${classDay}'s timetable today — but there are no classes on it.`);
+      for (const c of todaysClasses) {
+        lines.push(`• ${fmt12(c.start)}–${fmt12(c.end)}  ${c.name}${c.room ? ` (${c.room})` : ''}`);
+      }
+    } else if (todaysOverride) {
       lines.push(`${overrideLabel}${paperPeriodToday ? ' — no regular classes today.' : '.'}`);
     } else {
       lines.push(todaysClasses.length ? `Classes today (${todaysClasses.length}):` : 'No classes today.');
@@ -230,11 +247,13 @@ function computeDue({ now, settings, classes = [], routines = [], exams = [], as
       url: '/dashboard',
       view: {
         headline: `Good morning — it's ${now.weekday}`,
-        sub: todaysOverride
-          ? `${overrideLabel}${paperPeriodToday ? ' — no regular classes today.' : '.'}`
-          : todaysClasses.length ? `${todaysClasses.length} class${todaysClasses.length === 1 ? '' : 'es'} on your timetable today.` : 'A free day on your timetable.',
-        classes: todaysOverride ? [] : todaysClasses.map((c) => ({ start: fmt12(c.start), end: fmt12(c.end), name: c.name, room: c.room || '' })),
-        override: todaysOverride ? { kind: todaysOverride.kind, label: overrideLabel } : null,
+        sub: substituteToday
+          ? `Running ${classDay}'s timetable today — ${todaysClasses.length} class${todaysClasses.length === 1 ? '' : 'es'}.`
+          : todaysOverride
+            ? `${overrideLabel}${paperPeriodToday ? ' — no regular classes today.' : '.'}`
+            : todaysClasses.length ? `${todaysClasses.length} class${todaysClasses.length === 1 ? '' : 'es'} on your timetable today.` : 'A free day on your timetable.',
+        classes: todaysOverride && !substituteToday ? [] : todaysClasses.map((c) => ({ start: fmt12(c.start), end: fmt12(c.end), name: c.name, room: c.room || '' })),
+        override: todaysOverride ? { kind: todaysOverride.kind, label: overrideLabel, follows: substituteToday ? classDay : null } : null,
         deadlines,
         pending: notSubmitted,
         morePending: Math.max(0, pending.length - notSubmitted.length),
@@ -245,7 +264,9 @@ function computeDue({ now, settings, classes = [], routines = [], exams = [], as
 
   // 2) Class starting soon. Silent on a holiday/no-class/exam-period day — there is no
   //    class to start.
-  if (s.classReminders && !todaysOverride) {
+  //    A substitute day is not a day off: those classes are really happening, so they are
+  //    reminded about exactly as they would be on the weekday they came from.
+  if (s.classReminders && (!todaysOverride || substituteToday)) {
     for (const c of todaysClasses) {
       const start = toMinutes(c.start);
       const before = Math.max(0, pick(c.remindBefore, lead));

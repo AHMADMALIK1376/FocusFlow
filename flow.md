@@ -166,6 +166,7 @@ Solid status fills (delete pop-up, danger `Button`, the done tick) take `text-on
 #### Days with no classes (holidays, paper periods)
 `notificationScheduler.loadUserData` also loads the `CALENDAR_OVERRIDES` rows covering today or tomorrow (a missing table — the migration not run — is caught and read as "no overrides", so reminders carry on as before). `computeDue` asks `overrideFor(overrides, date)` for the one covering today, if any:
 - `holiday` / `no_class`: no class reminders and no attendance questions, and the morning digest names the day instead of listing classes.
+- `substitute_day`: the opposite of a day off. `classDay` becomes the weekday in `follows_weekday`, so that date's class reminders and attendance questions are the ones from the weekday whose timetable moved, at their usual times, keyed by the real date.
 - `exam_period`: no class reminders and no per-class attendance question either, but every exam that day with a subject gets `att:exam:<examId>:<date>`, "Did you sit [paper]?", which carries the same `kind: 'attendance'` and the same data as a class question — so the answer token, the answer page, the `SUBJECT_ATTENDANCE` write and the report email are all the existing ones.
 
 A row is written from two places, both through `calendarOverrideController.insertOverride`: `POST /api/calendar-overrides` (the "Days with no classes" card on the Attendance page, `components/attendance/DaysOffPanel.js` → `calendarOverrideAPI`), and the evening check-in's answer page, which has no login.

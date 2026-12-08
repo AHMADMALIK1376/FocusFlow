@@ -318,7 +318,7 @@ test('a holiday override silences class reminders and attendance prompts, and sh
   assert.ok(!list.some((n) => n.kind === 'attendance'));
   const digest = list.find((n) => n.kind === 'digest');
   assert.ok(digest.body.startsWith('Iqbal Day.'));
-  assert.deepEqual(digest.view.override, { kind: 'holiday', label: 'Iqbal Day' });
+  assert.deepEqual(digest.view.override, { kind: 'holiday', label: 'Iqbal Day', follows: null });
   assert.deepEqual(digest.view.classes, []);
   // And at class-end time, still nothing — there were no real classes today.
   assert.ok(!due(at('15:20'), { overrides }).some((n) => n.kind === 'attendance'));
@@ -435,4 +435,70 @@ test('without the overrides table the check-in is not asked, since the answer wo
   assert.ok(!due(at('21:00'), { overridesReady: false }).some((n) => n.kind === 'checkin'));
   // Everything else still behaves exactly as it did before any of this existed.
   assert.deepEqual(due(at('15:20'), { overridesReady: false }).map((n) => n.kind).sort(), ['attendance']);
+});
+
+// ── Substitute days: a weekend running a lost weekday's timetable ──────────────────
+// The owner's university: a holiday kills a weekday, so the classes move to a weekend
+// day at the same times. Saturday 10 October runs Tuesday's timetable here, because
+// Tuesday is the day this fixture has classes on.
+const SATURDAY = '2026-10-10';
+const runsTuesday = [{ startDate: SATURDAY, endDate: SATURDAY, kind: 'substitute_day', followsWeekday: 'Tuesday', label: 'Monday classes moved' }];
+const onSaturday = (hhmm, overrides = runsTuesday) =>
+  computeDue({ now: at(hhmm, SATURDAY), settings: DEFAULT_SETTINGS, classes: CLASSES, overrides });
+
+test('a substitute day runs the other weekday\'s classes, not the real day\'s', () => {
+  // Saturday has no classes of its own: without the substitution nothing is asked about
+  // (the morning digest still goes out, as it does on any free day).
+  const plain = computeDue({ now: at('08:00', SATURDAY), settings: DEFAULT_SETTINGS, classes: CLASSES });
+  assert.deepEqual(plain.filter((n) => n.kind === 'class' || n.kind === 'attendance'), []);
+  assert.match(plain.find((n) => n.kind === 'digest').body, /No classes today\./);
+  // With it, the lab that normally runs on Tuesday is reminded about at its usual time.
+  const soon = onSaturday('07:00').find((n) => n.kind === 'class');
+  assert.ok(soon);
+  assert.equal(soon.title, 'ADBMS Lab in 1 hour');
+  assert.equal(soon.key, `class:db:${SATURDAY}`); // keyed by the real date, so it cannot
+                                                  // collide with the actual Tuesday
+});
+
+test('attendance is asked for on the substitute day, for the classes that really ran', () => {
+  const asked = onSaturday('11:05').filter((n) => n.kind === 'attendance');
+  assert.deepEqual(asked.map((n) => n.data.subjectName), ['ADBMS Lab']);
+  assert.equal(asked[0].data.date, SATURDAY);
+  assert.equal(asked[0].key, `att:db:${SATURDAY}`);
+  // And the one marked already is not asked about twice.
+  assert.equal(onSaturday('11:05').filter((n) => n.kind === 'attendance' && n.data.subjectId === 'S-DBL').length, 1);
+});
+
+test('the morning email says whose timetable the day is running', () => {
+  const digest = onSaturday('07:00').find((n) => n.kind === 'digest');
+  assert.ok(digest.body.startsWith("Running Tuesday's classes today (2):"));
+  assert.match(digest.body, /ADBMS Lab/);
+  assert.match(digest.view.sub, /Running Tuesday's timetable today — 2 classes\./);
+  assert.equal(digest.view.override.follows, 'Tuesday');
+  assert.equal(digest.view.classes.length, 2); // the classes are listed, unlike a day off
+});
+
+test('a substitute day is not a day off, and outranks a range someone marked earlier', () => {
+  // A holiday range covering the same Saturday: the deliberate single-date substitution
+  // wins, because it says classes DO happen.
+  const both = [
+    { startDate: '2026-10-05', endDate: '2026-10-12', kind: 'holiday', label: 'Mid-term break' },
+    ...runsTuesday,
+  ];
+  assert.equal(overrideFor(both, SATURDAY).kind, 'substitute_day');
+  assert.ok(onSaturday('07:00', both).some((n) => n.kind === 'class'));
+  assert.ok(onSaturday('11:05', both).some((n) => n.kind === 'attendance'));
+});
+
+test('a substitute day pointing at a weekday with no classes is simply quiet', () => {
+  const quiet = [{ startDate: SATURDAY, endDate: SATURDAY, kind: 'substitute_day', followsWeekday: 'Friday' }];
+  const list = onSaturday('07:00', quiet);
+  assert.ok(!list.some((n) => n.kind === 'class' || n.kind === 'attendance'));
+  assert.match(list.find((n) => n.kind === 'digest').body, /Running Friday's timetable today — but there are no classes on it\./);
+});
+
+test('a substitution with no weekday on it changes nothing', () => {
+  // Rather than silently inventing a day: the column is empty, so the real weekday stands.
+  const broken = [{ startDate: SATURDAY, endDate: SATURDAY, kind: 'substitute_day', followsWeekday: null }];
+  assert.deepEqual(onSaturday('08:00', broken).filter((n) => n.kind === 'class' || n.kind === 'attendance'), []);
 });

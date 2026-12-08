@@ -44,6 +44,7 @@ async function run(fn, req) {
   return res;
 }
 const makeOverride = (over) => run(controller.create, { body: { startDate: '2026-11-09', endDate: '2026-11-09', kind: 'holiday', ...over } });
+const inserted = () => calls.find((c) => c.sql && /INSERT INTO CALENDAR_OVERRIDES/.test(c.sql));
 
 test('create requires startDate, endDate and a known kind', async () => {
   let res = await run(controller.create, { body: { endDate: '2026-11-10', kind: 'holiday' } });
@@ -81,7 +82,7 @@ test('list scopes to the user and maps rows to the API shape', async () => {
   rows = [{ OVERRIDE_ID: 'o1', START_DATE: '2026-12-01', END_DATE: '2026-12-14', KIND: 'exam_period', LABEL: 'Midterms', SOURCE: 'manual', CREATED_AT: '2026-11-01' }];
   const res = await run(controller.list, { query: { from: '2026-12-01', to: '2026-12-31' } });
   assert.equal(res.statusCode, 200);
-  assert.deepEqual(res.body, [{ id: 'o1', startDate: '2026-12-01', endDate: '2026-12-14', kind: 'exam_period', label: 'Midterms', source: 'manual', createdAt: '2026-11-01' }]);
+  assert.deepEqual(res.body, [{ id: 'o1', startDate: '2026-12-01', endDate: '2026-12-14', kind: 'exam_period', label: 'Midterms', followsWeekday: null, source: 'manual', createdAt: '2026-11-01' }]);
   const select = calls.find((c) => /SELECT/.test(c.sql));
   assert.equal(select.params.userId, 'u1');
   assert.equal(select.params.from, '2026-12-01');
@@ -118,6 +119,36 @@ test('before the migration: listing says nothing is marked, and adding says what
   assert.equal(create.statusCode, 503);
   assert.match(create.body.error, /migrate-calendar-overrides/);
   missingTable = false;
+});
+
+test('a substitute day needs a real weekday to follow', async () => {
+  const sub = (over) => makeOverride({ kind: 'substitute_day', startDate: '2026-10-10', endDate: '2026-10-10', ...over });
+  for (const bad of [undefined, '', 'Caturday', 'monday', 'Mon', 7]) {
+    const res = await sub({ followsWeekday: bad });
+    assert.equal(res.statusCode, 400, `${JSON.stringify(bad)} should be refused`);
+    assert.match(res.body.error, /followsWeekday must be one of/);
+  }
+  const ok = await sub({ followsWeekday: 'Monday' });
+  assert.equal(ok.statusCode, 201);
+  assert.equal(ok.body.followsWeekday, 'Monday');
+  assert.equal(inserted().params.followsWeekday, 'Monday');
+});
+
+test('a substitute day covers one date — a weekend takes two entries, not one range', async () => {
+  // Saturday follows Monday and Sunday follows Tuesday, so one range over both would be
+  // wrong whichever weekday it named.
+  const res = await makeOverride({ kind: 'substitute_day', startDate: '2026-10-10', endDate: '2026-10-11', followsWeekday: 'Monday' });
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.error, /single date/);
+  assert.equal(inserted(), undefined);
+});
+
+test('the other kinds still need no weekday, and never store one', async () => {
+  for (const kind of ['holiday', 'exam_period', 'no_class']) {
+    const res = await makeOverride({ kind, startDate: '2026-11-09', endDate: '2026-11-09' });
+    assert.equal(res.statusCode, 201, `${kind} should still be accepted on its own`);
+    assert.equal(inserted().params.followsWeekday, null);
+  }
 });
 
 test('remove deletes only the caller\'s own override, 404 when it is not theirs or does not exist', async () => {

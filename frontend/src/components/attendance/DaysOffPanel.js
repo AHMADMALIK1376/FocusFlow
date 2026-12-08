@@ -14,8 +14,11 @@ export const todayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const TODAY = () => todayKey();
 
-export const KIND_LABELS = { holiday: "Holiday", exam_period: "Papers", no_class: "No classes" };
-const KIND_TONE = { holiday: "success", exam_period: "focus", no_class: "muted" };
+// substitute_day is the odd one out: classes DO happen, taken from another weekday.
+// When a holiday kills a Monday, the university runs Monday's timetable on the Saturday.
+export const KIND_LABELS = { holiday: "Holiday", exam_period: "Papers", no_class: "No classes", substitute_day: "Swapped day" };
+const KIND_TONE = { holiday: "success", exam_period: "focus", no_class: "muted", substitute_day: "warn" };
+export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 // "2026-11-09" → "9 Nov 2026"; a range shows both ends, one day shows once.
 export function spanLabel(startDate, endDate) {
@@ -30,7 +33,7 @@ export default function DaysOffPanel() {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ kind: "holiday", startDate: TODAY(), endDate: TODAY(), label: "" });
+  const [form, setForm] = useState({ kind: "holiday", startDate: TODAY(), endDate: TODAY(), label: "", followsWeekday: "Monday" });
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -55,8 +58,16 @@ export default function DaysOffPanel() {
     setError("");
     setSaving(true);
     try {
-      await calendarOverrideAPI.create({ ...form, label: form.label.trim() });
-      setForm({ kind: "holiday", startDate: TODAY(), endDate: TODAY(), label: "" });
+      // A swapped day is one date following one weekday; the others are a range.
+      const swap = form.kind === "substitute_day";
+      await calendarOverrideAPI.create({
+        kind: form.kind,
+        startDate: form.startDate,
+        endDate: swap ? form.startDate : form.endDate,
+        label: form.label.trim(),
+        ...(swap ? { followsWeekday: form.followsWeekday } : {}),
+      });
+      setForm({ kind: "holiday", startDate: TODAY(), endDate: TODAY(), label: "", followsWeekday: "Monday" });
       setOpen(false);
       await refresh();
     } catch (err) {
@@ -74,8 +85,8 @@ export default function DaysOffPanel() {
   return (
     <Panel
       className="mt-5"
-      title="Days with no classes"
-      subtitle="Holidays and paper days. FocusFlow stops asking you to mark attendance for these."
+      title="Days that are different"
+      subtitle="Holidays, paper days, and days running another day's timetable."
       right={
         <Button size="sm" variant="soft" onClick={() => setOpen((o) => !o)} className="gap-1">
           <Plus size={14} /> Add
@@ -93,13 +104,22 @@ export default function DaysOffPanel() {
             </Select>
           </label>
           <label className="text-xs font-bold text-muted">
-            From
+            {form.kind === "substitute_day" ? "Date" : "From"}
             <Input type="date" value={form.startDate} onChange={(e) => setStart(e.target.value)} className="mt-1 !py-2 text-sm" required />
           </label>
-          <label className="text-xs font-bold text-muted">
-            To
-            <Input type="date" value={form.endDate} min={form.startDate} onChange={(e) => setForm((f) => ({ ...f, endDate: e.target.value }))} className="mt-1 !py-2 text-sm" required />
-          </label>
+          {form.kind === "substitute_day" ? (
+            <label className="text-xs font-bold text-muted">
+              Runs which day
+              <Select value={form.followsWeekday} onChange={(e) => setForm((f) => ({ ...f, followsWeekday: e.target.value }))} className="mt-1 !py-2 text-sm">
+                {WEEKDAYS.map((d) => <option key={d} value={d}>{d}'s classes</option>)}
+              </Select>
+            </label>
+          ) : (
+            <label className="text-xs font-bold text-muted">
+              To
+              <Input type="date" value={form.endDate} min={form.startDate} onChange={(e) => setForm((f) => ({ ...f, endDate: e.target.value }))} className="mt-1 !py-2 text-sm" required />
+            </label>
+          )}
           <label className="text-xs font-bold text-muted">
             Name
             <Input value={form.label} maxLength={100} placeholder="Iqbal Day, Midterms…" onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))} className="mt-1 !py-2 text-sm" />
@@ -119,7 +139,7 @@ export default function DaysOffPanel() {
           compact
           icon={CalendarOff}
           title="Nothing marked"
-          description="Add your paper dates or a holiday and the attendance questions stop for those days"
+          description="Add your paper dates, a holiday, or a weekend running another day's classes"
         />
       ) : (
         <ul className="divide-y divide-[rgb(var(--ink)/0.07)] max-h-56 overflow-y-auto pr-1">
@@ -128,7 +148,9 @@ export default function DaysOffPanel() {
               <Badge tone={KIND_TONE[o.kind] || "muted"}>{KIND_LABELS[o.kind] || o.kind}</Badge>
               <span className="flex-1 min-w-0 text-sm text-ink truncate">
                 {o.label || KIND_LABELS[o.kind] || o.kind}
-                <span className="text-muted"> · {spanLabel(o.startDate, o.endDate)}</span>
+                <span className="text-muted">
+                  {o.followsWeekday ? ` · runs ${o.followsWeekday}'s classes` : ""} · {spanLabel(o.startDate, o.endDate)}
+                </span>
               </span>
               <DeleteButton onClick={() => onDelete(o.id)} title="Remove" />
             </li>

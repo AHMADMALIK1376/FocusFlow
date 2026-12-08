@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS CALENDAR_OVERRIDES (
   CONSTRAINT calendar_overrides_range_chk CHECK (end_date >= start_date)
 );
 CREATE INDEX IF NOT EXISTS idx_calendar_overrides_user_dates ON CALENDAR_OVERRIDES(user_id, start_date, end_date);
+ALTER TABLE CALENDAR_OVERRIDES ADD COLUMN IF NOT EXISTS follows_weekday VARCHAR(10);
 ALTER TABLE NOTIFICATION_SETTINGS ADD COLUMN IF NOT EXISTS checkin_enabled SMALLINT DEFAULT 1;
 ALTER TABLE NOTIFICATION_SETTINGS ADD COLUMN IF NOT EXISTS checkin_time    VARCHAR(5) DEFAULT '21:00';
 `;
@@ -37,7 +38,8 @@ ALTER TABLE NOTIFICATION_SETTINGS ADD COLUMN IF NOT EXISTS checkin_time    VARCH
   await client.query(SQL);
   const t = await client.query("SELECT to_regclass('public.calendar_overrides') AS t");
   const c = await client.query("SELECT column_name FROM information_schema.columns WHERE table_name = 'notification_settings' AND column_name IN ('checkin_enabled','checkin_time')");
-  console.log('calendar_overrides table:', t.rows[0].t, '| check-in settings columns:', c.rows.length === 2 ? 'present' : 'MISSING');
+  const f = await client.query("SELECT column_name FROM information_schema.columns WHERE table_name = 'calendar_overrides' AND column_name = 'follows_weekday'");
+  console.log('calendar_overrides table:', t.rows[0].t, '| check-in settings columns:', c.rows.length === 2 ? 'present' : 'MISSING', '| follows_weekday:', f.rows.length ? 'present' : 'MISSING');
   console.log('✅ calendar overrides ready');
   await client.end();
 })().catch((e) => { console.error('ERROR:', e.message); process.exit(1); });
