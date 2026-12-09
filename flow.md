@@ -25,6 +25,12 @@ Before React starts, the inline script in `public/index.html` paints the cached 
 - **v1 feature flags** (`config/featureFlags.js`, both sides): `/notes`, `/goals`, `/time` and `/budget` are wrapped in `<FeatureRoute feature="...">` (`components/common/FeatureRoute.js`). A disabled feature's route redirects to `/dashboard` instead of rendering the page — see "Feature flags" below.
 - **Any other address** (`*`) shows `components/common/ErrorBoundaryRoute.js`, the 404 page, built on `components/errors/ErrorScreen.js`. It uses only `useLocation`/`useNavigate`, because `useRouteError` needs a data router and the app uses `<BrowserRouter>`.
 
+### Dashboard (folder cards, 9 Dec 2026)
+- `Pages/Home.js` reads `todaysClasses`, `attendanceSummary`, `timetable` (routines) and `tasks` (assignments) from `AppContext`, and fetches CGPA (`gradeAPI.getGpa`) and exams (`examAPI.getAll`) itself with `Promise.allSettled`, so one failing never blanks the other.
+- `todaysClasses` comes from `GET /api/dashboard/complete` (`dashboardController.getCompleteDashboard`), now with `subjectId`, `code` and `creditHours` per class.
+- Cards, all in `components/dashboard/folder/`: `StatFolders.js` (Attendance cycles `attendanceCycle(summary.subjects)` every 5 s and turns `danger` for an at-risk subject; Today's class cycles `dayProgress(...).upcoming`; CGPA), `ClassFolderList.js` (per class: `attendanceFor`, `toneFor`, `creditDots`), `RoutineRing.js` (`routineItems` → `ringSlices` → `routineTimeline`), `RailCards.js` (`upcomingExams`, `openAssignments`). Every rule is in `features/dashboard/folderData.js`.
+- `MascotFolder.js` reads and writes the mascot through `usePreferences()` (`profile.mascot`, `profile.avatarUrl`) and is shown by `components/layout/Sidebar.js` (expanded, `lg` and up) and by `Home.js` below `lg`.
+
 ### Feature flags (v1)
 - `config/featureFlags.js` exists twice, frontend and backend, each exporting the same `DISABLED_FEATURES` set (currently `notes`, `goals`, `timetrack`, `finance`). It is a plain source-level list — nothing in the running app (storage, a context value, a query param) can change it; only editing both files and redeploying can.
 - **Nav:** `components/layout/navItems.js` filters the shared `NAV_ITEMS` array before `Sidebar` and `MobileTabBar` ever see it, so a disabled feature's link exists nowhere to click.
