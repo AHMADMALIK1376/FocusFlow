@@ -12,7 +12,7 @@ const TONES = {
   info: { head: "color-mix(in srgb, rgb(var(--info)) 24%, rgb(var(--surface)))", tile: "bg-info text-on-info" },
   danger: { head: "color-mix(in srgb, rgb(var(--focus)) 22%, rgb(var(--surface)))", tile: "bg-focus text-on-focus" },
 };
-const FOCUSABLE = 'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), [tabindex="0"]';
+const FOCUSABLE = 'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([hidden]):not([type="hidden"]), textarea:not([disabled]), summary, [tabindex="0"]';
 const TAB = "M0 16V12Q0 0 12 0H84Q90 0 93.5 4.5L99 12Q102 16 108 16Z";
 
 export default function RoutinePopup({ open, onClose, tone = "coral", icon: Icon, eyebrow, title, subtitle, footer, children, width = "max-w-[660px]", testId }) {
@@ -35,7 +35,7 @@ export default function RoutinePopup({ open, onClose, tone = "coral", icon: Icon
       else if (!e.shiftKey && (!inside || document.activeElement === last)) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", onKey);
-    const first = boxRef.current?.querySelector("input, button:not([data-close])");
+    const first = boxRef.current?.querySelector("input:not([hidden]), button:not([data-close])");
     first?.focus();
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";

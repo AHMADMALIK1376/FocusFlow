@@ -16,7 +16,8 @@ scroll inside, across or down.
   - **Timeline**: each activity's time, name, Done / Missed / Upcoming and an edit button (a lock once missed);
     a "Now" line between past and coming; "Next: Gym in 1 h 39 m" for today.
   - **Consistency**: the last 8 of that weekday as squares per activity, and the run of weeks in a row.
-- Whole week: one small ring per day (unchanged behaviour: hover lists the day, click opens it).
+- Whole week: a folder per day (ring, done / missed, first three activities, "+N more"); today's is coral; a tap opens it.
+- Import timetable: the same folder pop-up (`ScanImportModal` with `look="folder"`, timetable only).
 
 ## Pop-ups (`components/routine/`)
 - One shell, `RoutinePopup.js`: folder tab, tinted header (icon, eyebrow, title, one line), body, footer. Drawn on

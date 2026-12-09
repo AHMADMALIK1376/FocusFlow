@@ -1,7 +1,6 @@
 // src/Pages/DailyRoutine.js — Daily Routine (design: docs/superpowers/specs/2026-12-10-routine-folders.md)
 import React, { useState, useEffect } from "react";
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
-import { AnimatePresence, motion } from "framer-motion";
 import { Plus, Flame, ScanText, TriangleAlert, Sunrise, Pencil, Lock, CalendarDays } from "lucide-react";
 import { useApp } from "../components/context/AppContext";
 import { routineAPI, getToken } from "../services/api";
@@ -59,7 +58,6 @@ export default function DailyRoutine() {
   const [activeDay, setActiveDay] = useState(null);
   const narrow = useMaxWidth(639); // the big donut is drawn in pixels, so it is made smaller on a phone
   const [currentDayName, setCurrentDayName] = useState("");
-  const [hoveredDay, setHoveredDay] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
   const { subjects, refresh: refreshSubjects } = useSubjects();
   const { toast } = useToast();
@@ -299,60 +297,59 @@ export default function DailyRoutine() {
       </nav>
 
       {activeDay === 'ALL' ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div data-testid="week-folders" className="grid grid-cols-1 min-[480px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-x-4 gap-y-5">
           {daysOfWeek.map((day) => {
             const tasks = getDayTasks(day);
             if (tasks.length === 0) return null;
-            const angle = 360 / tasks.length;
+            const today = day === currentDayName;
+            const done = tasks.filter((t) => isTaskCompleted(t, day)).length;
+            const missed = tasks.filter((t) => isTaskMissed(t, day, currentDayName)).length;
             return (
-              <div
+              <Folder
                 key={day}
-                role="button"
-                tabIndex={0}
+                size="md"
+                tone={today ? "coral" : "neutral"}
+                testId={`week-${day}`}
+                icon={<CalendarDays size={12} strokeWidth={2.4} />}
+                label={`${getFullDayName(day)}${today ? " · Today" : ""}`}
+                badge={<span className="shrink-0 text-[10px] font-black text-muted">{tasks.length}</span>}
                 onClick={() => setActiveDay(day)}
-                onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveDay(day); } }}
-                onMouseEnter={() => setHoveredDay(day)}
-                onMouseLeave={() => setHoveredDay((d) => (d === day ? null : d))}
-                className="relative group/card bg-surface rounded-token-lg shadow-neu-sm p-4 flex flex-col items-center gap-2 cursor-pointer hover:-translate-y-0.5 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                actionLabel={`Open ${getFullDayName(day)}, ${tasks.length} activities`}
+                className="group/card min-w-0"
+                pocketClassName="flex items-center gap-3.5"
               >
-                <h2 className="text-sm font-black text-ink">{getFullDayName(day)}{day === currentDayName && <span className="ml-1.5 text-[10px] text-brand-ink uppercase">Today</span>}</h2>
-                <div className="pointer-events-none">
-                  <DonutChart tasks={tasks} activeDay={day} onToggle={() => {}} sliceAngle={angle} isLocked={false} currentDayName={currentDayName} size={140} showLabels={false} strokeRatio={0.09} />
+                <div className="shrink-0 pointer-events-none">
+                  <DonutChart tasks={tasks} activeDay={day} onToggle={() => {}} sliceAngle={360 / tasks.length} isLocked={false} currentDayName={currentDayName} size={104} showLabels={false} strokeRatio={0.1} />
                 </div>
-                <p className="text-[11px] font-bold text-muted">{tasks.length} activit{tasks.length === 1 ? "y" : "ies"}</p>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[11px] font-black text-muted-ink">
+                    {done}/{tasks.length} done{missed > 0 && <span className="text-focus-ink"> · {missed} missed</span>}
+                  </p>
+                  <ul className="mt-1.5 space-y-1">
+                    {tasks.slice(0, 3).map((t) => (
+                      <li key={t.id} className="flex items-center gap-1.5 min-w-0 text-xs font-black text-ink">
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: getTaskColor(t, day, false, currentDayName) }} />
+                        <span className="truncate">{t.activity}</span>
+                        <span className="ml-auto shrink-0 text-[10px] font-bold text-muted">{formatTime12h(t.time)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {tasks.length > 3 && <p className="mt-1 text-[10px] font-bold text-muted">+{tasks.length - 3} more</p>}
+                </div>
                 <CardDeleteButton
                   onClick={(e) => { e.stopPropagation(); openDelete(tasks[0], day); }}
                   ghost
-                  className="absolute bottom-2 right-2 opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
+                  className="absolute top-2 right-2 z-20 opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
                 />
-                <AnimatePresence>
-                  {hoveredDay === day && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 6, scale: 0.96 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                      transition={{ duration: 0.15, ease: "easeOut" }}
-                      className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 w-max max-w-[220px] pointer-events-none"
-                    >
-                      <div className="bg-surface text-ink rounded-token-md shadow-glass px-4 py-3">
-                        <p className="text-[10px] font-black uppercase tracking-wider text-muted mb-1.5">{getFullDayName(day)}</p>
-                        <ul className="space-y-1">
-                          {tasks.map((task) => (
-                            <li key={task.id} className="text-xs font-bold flex items-center gap-2 text-ink">
-                              <span>{task.activity}</span>
-                              <span className="text-muted font-semibold">· {formatTime12h(task.time)}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+              </Folder>
             );
           })}
           {daysOfWeek.every((day) => getDayTasks(day).length === 0) && (
-            <p className="text-muted font-bold text-sm py-6 col-span-full">No activities scheduled for any day yet.</p>
+            <div className="col-span-full rounded-token-lg bg-surface shadow-neu-sm py-12 text-center">
+              <Sunrise size={40} strokeWidth={1.75} className="mx-auto mb-3 text-brand" />
+              <p className="text-ink font-black text-sm">No activities yet</p>
+              <button type="button" onClick={openAddModal} className={cx(pill, "mt-4 bg-brand text-on-brand shadow-clay-brand")}><Plus size={14} strokeWidth={2.8} /> Add activity</button>
+            </div>
           )}
         </div>
       ) : (

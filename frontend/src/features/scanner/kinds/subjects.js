@@ -95,6 +95,9 @@ export const subjectsScan = {
   title: "Import timetable",
   reviewTitle: "Review courses",
   decideTitle: "This looks like a new timetable",
+  // The folder-look pop-up (Daily Routine, Subjects) splits the intro into a subtitle and a privacy note.
+  folderSubtitle: "Add your courses from your university portal.",
+  privacyNote: "Nothing is sent to an AI: the text is read on your device.",
   intro: "Add your courses from your university portal. If you've already added subjects, the scan is compared with them and only new courses and real differences are saved. Nothing is sent to an AI: the text is read on your device.",
   pasteLabel: "Paste your registered-courses table",
   pasteHint: "On the portal, select the whole table, copy it, and paste it here. This is the most accurate option.",

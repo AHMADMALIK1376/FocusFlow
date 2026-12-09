@@ -68,13 +68,17 @@ it("goes from Edit to Remove and removes the activity from that day", async () =
   await waitFor(() => expect(mockApi.update).toHaveBeenCalledWith("r2", expect.objectContaining({ repeatOn: WEEK.filter((d) => d !== TODAY) })));
 });
 
-it("shows the whole week as small rings", async () => {
+it("shows the whole week as day folders and opens a day", async () => {
   render(<DailyRoutine />);
   await screen.findByTestId("day-folder");
   fireEvent.click(screen.getByRole("button", { name: /Whole week/ }));
-  expect(screen.getByRole("heading", { name: /Monday/ })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: /Sunday/ })).toBeInTheDocument();
   expect(screen.queryByTestId("day-folder")).not.toBeInTheDocument();
+  WEEK.forEach((d) => expect(screen.getByTestId(`week-${d}`)).toBeInTheDocument());
+  expect(screen.getByTestId(`week-${TODAY}`)).toHaveAttribute("data-tone", "coral");
+  expect(within(screen.getByTestId("week-Mon")).getByText("Gym")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Open Monday, 2 activities" }));
+  expect(screen.getByTestId("day-folder")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Monday's timeline" })).toBeInTheDocument();
 });
 
 it("shows the error with a retry", async () => {
