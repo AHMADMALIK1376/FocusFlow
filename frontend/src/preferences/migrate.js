@@ -21,6 +21,14 @@ export const SUBJECTS_VIEWS = ['cube', 'table'];
 export const DEFAULT_SUBJECTS_VIEW = 'cube';
 export const sanitizeSubjectsView = (v) => (SUBJECTS_VIEWS.includes(v) ? v : DEFAULT_SUBJECTS_VIEW);
 
+// The student's daily focus goal on the Deep Flow page, in minutes. Optional like subjectsView
+// (no new schema version). Whole minutes from 15 minutes to 12 hours; anything else is the default.
+export const DEFAULT_FOCUS_GOAL = 120;
+export const sanitizeFocusGoal = (v) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n >= 15 && n <= 720 ? n : DEFAULT_FOCUS_GOAL;
+};
+
 export const DEFAULT_PROFILE = {
   displayName: '',
   username: '',
@@ -46,6 +54,7 @@ function freshV3() {
     dashboards: [db],
     theme: { ...DEFAULT_THEME },
     subjectsView: DEFAULT_SUBJECTS_VIEW,
+    focusGoalMinutes: DEFAULT_FOCUS_GOAL,
   };
 }
 
@@ -61,6 +70,7 @@ export function migratePreferences(stored) {
     result.schemaVersion = SCHEMA_VERSION;
     result.theme = sanitizeTheme(stored.theme) || { ...DEFAULT_THEME };
     result.subjectsView = sanitizeSubjectsView(stored.subjectsView);
+    result.focusGoalMinutes = sanitizeFocusGoal(stored.focusGoalMinutes);
     if (!result.profile) result.profile = { ...DEFAULT_PROFILE };
     else result.profile = { ...DEFAULT_PROFILE, ...result.profile };
     if (!Array.isArray(result.dashboards) || result.dashboards.length === 0) {
@@ -106,5 +116,6 @@ export function migratePreferences(stored) {
     dashboards: [firstDb],
     theme: { ...DEFAULT_THEME },
     subjectsView: DEFAULT_SUBJECTS_VIEW,
+    focusGoalMinutes: DEFAULT_FOCUS_GOAL,
   };
 }

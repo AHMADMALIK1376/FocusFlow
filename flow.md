@@ -25,6 +25,10 @@ Before React starts, the inline script in `public/index.html` paints the cached 
 - **v1 feature flags** (`config/featureFlags.js`, both sides): `/notes`, `/goals`, `/time` and `/budget` are wrapped in `<FeatureRoute feature="...">` (`components/common/FeatureRoute.js`). A disabled feature's route redirects to `/dashboard` instead of rendering the page — see "Feature flags" below.
 - **Any other address** (`*`) shows `components/common/ErrorBoundaryRoute.js`, the 404 page, built on `components/errors/ErrorScreen.js`. It uses only `useLocation`/`useNavigate`, because `useRouteError` needs a data router and the app uses `<BrowserRouter>`.
 
+### Deep Flow (10 Dec 2026)
+- `Pages/FocusModePage.js` loads the sessions (`focusAPI.getSessions`) and the subject names (`subjectAPI.getAll`, for the chips) with `Promise.allSettled`. The clock (hours, minutes, seconds, isActive) lives in `AppContext`, which ticks it; the page starts, pauses and stops it and saves the session (`focusAPI.createSession`) when it ends or is stopped early.
+- The four folders, the week bars and the roadmap groups come from `features/focus/focusStats.js` (`focusStats`, `lastSevenDays`, `groupByDay`, `sessionProgress`). The daily goal is `focusGoalMinutes` from `usePreferences()` (`setFocusGoal`), saved and synced like every preference.
+
 ### Subject page (folder cards, 9 Dec 2026)
 - `Pages/SubjectHubPage.js` loads the subject (`subjectAPI.get`) and calls each section's hook once: `useSubjectAttendance` (`features/subjects/`, `GET/POST/DELETE /api/subject-attendance/...`), `useKanban`, `useGrades`, `useExams`, `useDecks`. The results feed the four at-a-glance folders and are passed as props to `AttendancePanel` (`attendance`), `AssignmentsPanel` (`kanban`), `GradesPanel` (`gradesData`), `ExamsPanel` (`examsData`) and `FlashcardsPanel` (`decksData`); an action in a panel refreshes the page's copy, so the header updates too.
 - Next class, beads, the week strip, class length and the subject's folder colours come from `features/subjects/subjectHub.js`.
