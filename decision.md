@@ -15,6 +15,7 @@ Update this file with every change.
 - **Attendance:** the four answers sit in one row with the date; a bead per recent class (oldest first, up to 14) with the next class outlined; the four latest records as chips with "Show all". Marking defaults to today's **local** date (it used UTC, which in Pakistan is yesterday until 5 AM).
 - **Small fixes on the way:** exams in the subject folder are soonest first with short dates; grades' empty state has quick starts (Quiz, Assignment, Midterm, Final) that open the form with that kind picked. `Folder` gained sizes (`sm`, `md`, `lg`), a `sun` tone and a `colors` override for data colours.
 - **Dropped:** the Notes "coming soon" card (Notes is off for v1) and the unused `subjectTint` helper.
+- **After an independent review:** the paper-strip buttons (Add, All decks) got a 24 px tap height; removing an attendance record now asks first (one tap on a touch laptop could delete it silently) and a failed save or remove says so instead of failing quietly; the delete button no longer draws over the status on keyboard focus; the exams list shows what is still to come first, then overdue items; a test checks that each section gets the page's own data.
 
 ## 2026-12-09 — Dashboard redesign: folder cards (#35)
 

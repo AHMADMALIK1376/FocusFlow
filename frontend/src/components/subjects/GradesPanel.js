@@ -56,7 +56,7 @@ export default function GradesPanel({ subjectId, gradesData }) {
       tone="sun"
       icon={<Award size={13} strokeWidth={2.4} />}
       label="Grades"
-      badge={<button type="button" onClick={() => openAdd()} className="flex items-center gap-0.5 rounded-full px-1.5 text-[10px] font-black text-warn-ink hover:bg-[rgb(var(--warn)/0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"><Plus size={11} strokeWidth={3} /> Add</button>}
+      badge={<button type="button" onClick={() => openAdd()} className="flex items-center gap-0.5 -my-1 min-h-6 rounded-full px-2 py-1 text-[10px] font-black text-warn-ink hover:bg-[rgb(var(--warn)/0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"><Plus size={11} strokeWidth={3} /> Add</button>}
     >
       {g && (
         <div className="flex items-center gap-2 mb-2">

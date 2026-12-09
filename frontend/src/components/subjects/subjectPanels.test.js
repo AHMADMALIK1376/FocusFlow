@@ -46,11 +46,27 @@ describe("AttendancePanel", () => {
     expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(5);
   });
 
-  it("removes a record", () => {
+  it("asks before removing a record", async () => {
     const att = make();
     render(<AttendancePanel attendance={att} />);
-    fireEvent.click(screen.getByTitle("Remove Fri 4 Dec"));
+    window.confirm = jest.fn(() => false);
+    await act(async () => { fireEvent.click(screen.getByTitle("Remove Fri 4 Dec")); });
+    expect(att.remove).not.toHaveBeenCalled();
+    window.confirm = jest.fn(() => true);
+    await act(async () => { fireEvent.click(screen.getByTitle("Remove Fri 4 Dec")); });
     expect(att.remove).toHaveBeenCalledWith("5");
+  });
+
+  it("says so when saving fails, instead of failing silently", async () => {
+    const att = make({ mark: jest.fn(() => Promise.reject(new Error("offline"))) });
+    render(<AttendancePanel attendance={att} />);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Present/ })); });
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not save that");
+  });
+
+  it("hides the status under the delete button on hover and on keyboard focus", () => {
+    render(<AttendancePanel attendance={make()} />);
+    expect(within(screen.getAllByRole("listitem")[0]).getByText("Present")).toHaveClass("group-hover/rec:invisible", "group-focus-within/rec:invisible");
   });
 
   it("says when nothing is marked yet", () => {
@@ -100,14 +116,15 @@ describe("GradesPanel", () => {
 });
 
 describe("ExamsPanel and FlashcardsPanel", () => {
-  it("the exams folder lists what is coming, soonest first, with short dates", () => {
+  it("the exams folder lists what is coming, soonest first, then anything overdue, with short dates", () => {
     render(<ExamsPanel subjectId="s1" examsData={{ exams: [
+      { id: "o", title: "Late lab", type: "Deadline", date: "2000-01-01", isDone: false },
       { id: "f", title: "Final", type: "Exam", date: "2999-02-01", isDone: false },
       { id: "q", title: "Quiz", type: "Quiz", date: "2999-01-01", isDone: false },
       { id: "d", title: "Old", type: "Quiz", date: "2999-01-02", isDone: true },
     ], loading: false, create: jest.fn(), toggle: jest.fn(), remove: jest.fn() }} />);
     const items = within(screen.getByTestId("exams-folder")).getAllByRole("listitem");
-    expect(items.map((li) => li.textContent)).toEqual([expect.stringContaining("Quiz"), expect.stringContaining("Final")]);
+    expect(items.map((li) => li.textContent)).toEqual([expect.stringContaining("Quiz"), expect.stringContaining("Final"), expect.stringContaining("Late lab")]);
     expect(screen.getByText(/^Tue 1 Jan/)).toBeInTheDocument();
   });
   it("the flashcards folder says when there are no decks and opens all decks", () => {

@@ -31,7 +31,7 @@ export default function FlashcardsPanel({ subjectId, decksData }) {
       tone="sage"
       icon={<Layers size={13} strokeWidth={2.4} />}
       label="Flashcards"
-      badge={<button type="button" onClick={() => navigate("/flashcards")} className="rounded-full px-1.5 text-[10px] font-black text-success-ink hover:bg-[rgb(var(--success)/0.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">All decks</button>}
+      badge={<button type="button" onClick={() => navigate("/flashcards")} className="-my-1 min-h-6 rounded-full px-2 py-1 text-[10px] font-black text-success-ink hover:bg-[rgb(var(--success)/0.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">All decks</button>}
     >
       {firstLoad ? (
         <PanelLoading message="Loading decks…" />

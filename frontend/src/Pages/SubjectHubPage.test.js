@@ -8,18 +8,20 @@ const mockRemove = jest.fn();
 jest.mock("react-router-dom", () => ({ useNavigate: () => mockNavigate, useParams: () => ({ id: "s1" }) }), { virtual: true });
 jest.mock("../services/api", () => ({ subjectAPI: { get: (...a) => mockGet(...a), remove: (...a) => mockRemove(...a) } }));
 // the sections have their own tests; here only the page around them and the numbers it reads
-jest.mock("../components/subjects/GradesPanel", () => () => <div>grades-section</div>);
-jest.mock("../components/subjects/ExamsPanel", () => () => <div>exams-section</div>);
-jest.mock("../components/subjects/FlashcardsPanel", () => () => <div>flashcards-section</div>);
-jest.mock("../components/subjects/AttendancePanel", () => ({ nextDate }) => <div>attendance-section {nextDate}</div>);
-jest.mock("../components/subjects/AssignmentsPanel", () => () => <div>assignments-section</div>);
+// (jest.mock factories run before the module's own lines, so each one records its props inline)
+const mockProps = {};
+jest.mock("../components/subjects/GradesPanel", () => (props) => { mockProps.grades = props; return <div>grades-section</div>; });
+jest.mock("../components/subjects/ExamsPanel", () => (props) => { mockProps.exams = props; return <div>exams-section</div>; });
+jest.mock("../components/subjects/FlashcardsPanel", () => (props) => { mockProps.decks = props; return <div>flashcards-section</div>; });
+jest.mock("../components/subjects/AttendancePanel", () => (props) => { mockProps.attendance = props; return <div>attendance-section {props.nextDate}</div>; });
+jest.mock("../components/subjects/AssignmentsPanel", () => (props) => { mockProps.assignments = props; return <div>assignments-section</div>; });
 
 const mockData = {};
 jest.mock("../features/subjects/useSubjectAttendance", () => ({ useSubjectAttendance: () => mockData.attendance }));
 jest.mock("../features/kanban/useKanban", () => ({ useKanban: () => mockData.kanban }));
 jest.mock("../features/grades/useGrades", () => ({ useGrades: () => mockData.grades }));
 jest.mock("../features/exams/useExams", () => ({ useExams: () => mockData.exams }));
-jest.mock("../features/flashcards/useFlashcards", () => ({ useDecks: () => ({ decks: [], loading: false }) }));
+jest.mock("../features/flashcards/useFlashcards", () => ({ useDecks: () => mockData.decks }));
 
 const SUBJECT = {
   id: "s1", name: "HCI & Computer Graphics Lab", code: "HCICGL", color: "#2563EB", instructor: null, term: "Fall 2026", creditHours: 1, targetGrade: "A",
@@ -37,6 +39,7 @@ beforeEach(() => {
   mockData.kanban = { state: { cards: [{ id: "a", columnId: "col-done" }, { id: "b", columnId: "col-todo" }] }, loading: false };
   mockData.grades = { grades: [{ id: "g", score: 18, maxScore: 20, weight: 10 }], loading: false };
   mockData.exams = { exams: [{ id: "e", title: "Quiz 3", type: "Quiz", date: plus(3), isDone: false }], loading: false };
+  mockData.decks = { decks: [], loading: false, createDeck: jest.fn() };
 });
 
 test("the header is a folder in the subject's own colour, with its code, credit dots, teacher and term", async () => {
@@ -147,4 +150,14 @@ test("a failed load offers a retry, and a missing subject says so", async () => 
   expect(await screen.findByText("Server asleep")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByTestId("subject-header")).toBeInTheDocument();
+});
+
+test("each section gets the page's own data for its subject (one fetch, shared with the header)", async () => {
+  render(<SubjectHubPage />);
+  await screen.findByTestId("subject-header");
+  expect(mockProps.attendance.attendance).toBe(mockData.attendance);
+  expect(mockProps.assignments).toMatchObject({ subjectId: "s1", kanban: mockData.kanban });
+  expect(mockProps.grades).toMatchObject({ subjectId: "s1", gradesData: mockData.grades });
+  expect(mockProps.exams).toMatchObject({ subjectId: "s1", examsData: mockData.exams });
+  expect(mockProps.decks).toMatchObject({ subjectId: "s1", decksData: mockData.decks });
 });

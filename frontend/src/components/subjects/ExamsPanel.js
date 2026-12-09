@@ -4,7 +4,7 @@ import { Button, Input, Select, Field, Modal, DeleteButton, Badge, Checkbox } fr
 import { Folder } from "../dashboard/folder/Folder";
 import { PanelLoading, useFirstLoad } from "../common/LoadingSpinner";
 import { countdownLabel } from "../../features/exams/examsLogic";
-import { shortDate } from "../../features/subjects/subjectHub";
+import { shortDate, localToday } from "../../features/subjects/subjectHub";
 
 const TYPES = ["Exam", "Quiz", "Test", "Assignment", "Project", "Submission", "Deadline"];
 const EMPTY = { title: "", type: "Exam", date: "", time: "", location: "" };
@@ -18,8 +18,12 @@ export default function ExamsPanel({ subjectId, examsData }) {
   const [saving, setSaving] = useState(false);
   const setF = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
-  // Soonest first, so the countdowns read in order.
-  const items = exams.filter((e) => !e.isDone).sort((a, b) => String(a.date).localeCompare(String(b.date))).slice(0, 8);
+  // What is still to come, soonest first, then anything overdue (most recent first), like the dashboard's next-exam folder.
+  const today = localToday();
+  const pending = exams.filter((e) => !e.isDone);
+  const ahead = pending.filter((e) => String(e.date) >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const overdue = pending.filter((e) => String(e.date) < today).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const items = [...ahead, ...overdue].slice(0, 8);
 
   async function save() {
     if (!form.title.trim() || !form.date) return;
@@ -40,7 +44,7 @@ export default function ExamsPanel({ subjectId, examsData }) {
       tone="info"
       icon={<CalendarClock size={13} strokeWidth={2.4} />}
       label="Exams & deadlines"
-      badge={<button type="button" onClick={() => { setForm(EMPTY); setOpen(true); }} className="flex items-center gap-0.5 rounded-full px-1.5 text-[10px] font-black text-info-ink hover:bg-[rgb(var(--info)/0.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"><Plus size={11} strokeWidth={3} /> Add</button>}
+      badge={<button type="button" onClick={() => { setForm(EMPTY); setOpen(true); }} className="flex items-center gap-0.5 -my-1 min-h-6 rounded-full px-2 py-1 text-[10px] font-black text-info-ink hover:bg-[rgb(var(--info)/0.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"><Plus size={11} strokeWidth={3} /> Add</button>}
     >
       {firstLoad ? (
         <PanelLoading message="Loading exams…" />

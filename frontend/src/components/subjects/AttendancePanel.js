@@ -27,6 +27,7 @@ export default function AttendancePanel({ attendance, nextDate }) {
   const [date, setDate] = useState(localToday);
   const [busy, setBusy] = useState(false);
   const [all, setAll] = useState(false);
+  const [error, setError] = useState("");
   const pct = s.percentage;
   const beads = attendanceBeads(records);
   const recent = [...records].sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -35,7 +36,14 @@ export default function AttendancePanel({ attendance, nextDate }) {
 
   async function onMark(status) {
     setBusy(true);
-    try { await mark(date, status); } finally { setBusy(false); }
+    setError("");
+    try { await mark(date, status); } catch { setError("Could not save that. Check your connection and try again."); } finally { setBusy(false); }
+  }
+  // A record is the student's own history: ask first, so a stray tap cannot wipe it.
+  async function onRemove(r) {
+    if (!window.confirm(`Remove the ${shortDate(r.date)} record?`)) return;
+    setError("");
+    try { await remove(r.id); } catch { setError("Could not remove that record. Try again."); }
   }
 
   return (
@@ -59,6 +67,8 @@ export default function AttendancePanel({ attendance, nextDate }) {
           ))}
         </div>
       </div>
+
+      {error && <p role="alert" className="mt-2 text-xs font-bold text-focus-ink">{error}</p>}
 
       {firstLoad ? (
         <PanelLoading message="Loading attendance…" />
@@ -100,9 +110,9 @@ export default function AttendancePanel({ attendance, nextDate }) {
               <li key={r.id} className="group/rec relative flex items-center gap-2.5 rounded-[14px] bg-surface-2 px-3 py-2.5 [@media(hover:none)]:pr-12">
                 <span className={cx("w-2 h-2 rounded-full shrink-0", BEAD[r.status] || "bg-[rgb(var(--shade))]")} aria-hidden="true" />
                 <span className="flex-1 min-w-0 truncate text-[13px] font-bold text-ink">{shortDate(r.date)}</span>
-                <span className={cx("text-[11px] font-black shrink-0 group-hover/rec:invisible", STATUS_TEXT[r.status] || "text-muted-ink")}>{STATUS_LABEL[r.status] || r.status}</span>
+                <span className={cx("text-[11px] font-black shrink-0 group-hover/rec:invisible group-focus-within/rec:invisible", STATUS_TEXT[r.status] || "text-muted-ink")}>{STATUS_LABEL[r.status] || r.status}</span>
                 <span className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover/rec:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
-                  <DeleteButton onClick={() => remove(r.id)} title={`Remove ${shortDate(r.date)}`} />
+                  <DeleteButton onClick={() => onRemove(r)} title={`Remove ${shortDate(r.date)}`} />
                 </span>
               </li>
             ))}
