@@ -7,6 +7,7 @@ import { useUser } from '../auth/UserContext';
 import { NAV_ITEMS } from './navItems';
 import { NavIcon } from './navIcons';
 import DashboardSwitcher from '../dashboard/DashboardSwitcher';
+import MascotFolder from '../dashboard/folder/MascotFolder';
 import { cx } from '../ui/cx';
 import storage from '../../storage/storageAdapter';
 
@@ -99,6 +100,9 @@ export default function Sidebar() {
           </div>
         )}
       </div>
+
+      {/* The student's mascot, peeking out of a folder (opens the mascot picker) */}
+      {!collapsed && <div className="px-3.5 mb-2 shrink-0 flex justify-center [@media(max-height:720px)]:hidden"><MascotFolder /></div>}
 
       {/* Nav */}
       <nav className="sb-scroll flex-1 overflow-y-auto px-3 pb-3 space-y-1">
