@@ -1,5 +1,5 @@
 // src/Pages/FocusModePage.js — Deep Flow (design: docs/superpowers/specs/2026-12-10-deep-flow-folders.md)
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Clock, Zap, Timer, Hourglass, CalendarDays, Flame, CircleCheck, RotateCcw } from "lucide-react";
 import { LoadingSpinner } from "../components/common/LoadingSpinner";
 import { useApp } from "../components/context/AppContext";
@@ -30,20 +30,30 @@ function StatFolder({ testId, tone, icon, label, value, sub }) {
   );
 }
 
-// The daily-goal pill: shows today against the goal; tap it to pick another goal.
+// The daily-goal pill: shows today against the goal; tap it to pick another goal. A disclosure with plain
+// buttons; Escape or a tap outside closes it.
 function GoalPill({ todaySeconds, goalMinutes, onPick }) {
   const [open, setOpen] = useState(false);
+  const boxRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    const onDown = (e) => { if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false); };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDown); };
+  }, [open]);
   return (
-    <div className="relative">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="true"
+    <div ref={boxRef} className="relative">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="focus-goal-choices"
         className="inline-flex items-center gap-2 rounded-full bg-surface px-3.5 py-2 text-xs font-black text-ink shadow-neu-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
         <Zap size={14} className="text-brand" aria-hidden="true" />
         Daily goal · {durationShort(todaySeconds)} of {goalLabel(goalMinutes)}
       </button>
       {open && (
-        <div role="menu" aria-label="Daily focus goal" className="absolute right-0 z-20 mt-2 w-44 rounded-token-md bg-surface p-1.5 shadow-neu">
+        <div id="focus-goal-choices" role="group" aria-label="Daily focus goal" className="absolute right-0 z-20 mt-2 w-44 rounded-token-md bg-surface p-1.5 shadow-neu">
           {GOAL_CHOICES.map((m) => (
-            <button key={m} type="button" role="menuitemradio" aria-checked={m === goalMinutes}
+            <button key={m} type="button" aria-pressed={m === goalMinutes}
               onClick={() => { onPick(m); setOpen(false); }}
               className={cx("w-full rounded-xl px-3 py-2 text-left text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                 m === goalMinutes ? "bg-[rgb(var(--brand)/0.14)] text-brand-ink" : "text-ink hover:bg-surface-2")}>
@@ -88,12 +98,14 @@ function WeekCard({ days, goalMinutes }) {
 }
 
 export default function FocusModePage() {
-  const { hours, setHours, minutes, setMinutes, seconds, setSeconds, isActive, setIsActive } = useApp();
+  // The clock and the run (task, start, length) live in AppContext, so they survive leaving the page.
+  const {
+    hours, setHours, minutes, setMinutes, seconds, setSeconds, isActive, setIsActive,
+    focusTask: activity, setFocusTask: setActivity, focusStart: startTime, setFocusStart: setStartTime,
+    setFocusTotal, savedFocus, endFocusSession,
+  } = useApp();
   const { focusGoalMinutes, setFocusGoal } = usePreferences();
-  const [activity, setActivity] = useState("");
   const [hint, setHint] = useState("");
-  const [startTime, setStartTime] = useState(null);
-  const totalDurationRef = useRef(25 * 60);
   const timerCardRef = useRef(null);
   const taskRef = useRef(null);
   // Sessions as the API returns them (activityName, startTime, endTime, ...seconds, status).
@@ -109,7 +121,9 @@ export default function FocusModePage() {
         const [sessions, subs] = await Promise.allSettled([focusAPI.getSessions(), subjectAPI.getAll()]);
         if (!alive) return;
         if (sessions.status === "fulfilled" && Array.isArray(sessions.value)) setHistory(sessions.value);
-        if (subs.status === "fulfilled" && Array.isArray(subs.value)) setSubjects(subs.value.map((s) => s.name).filter(Boolean).slice(0, 6));
+        if (subs.status === "fulfilled" && Array.isArray(subs.value)) {
+          setSubjects([...new Set(subs.value.map((s) => s.name).filter(Boolean))].slice(0, 6));
+        }
       } finally {
         if (alive) setLoading(false);
       }
@@ -117,39 +131,13 @@ export default function FocusModePage() {
     return () => { alive = false; };
   }, []);
 
-  const processSessionEnd = useCallback(async (isComplete) => {
-    const endTime = new Date();
-    const currentRemaining = (hours * 3600) + (minutes * 60) + seconds;
-    const dur = totalDurationRef.current;
-    const sessionData = {
-      activityName: activity || "Unnamed Session",
-      durationSetSeconds: dur,
-      actualDoneSeconds: isComplete ? dur : dur - currentRemaining,
-      startTime: startTime?.toISOString(),
-      endTime: endTime.toISOString(),
-      status: isComplete ? "Completed" : "Stopped Early",
-      remainingSeconds: isComplete ? 0 : currentRemaining,
-    };
-    try {
-      const res = await focusAPI.createSession(sessionData);
-      setHistory((prev) => [{ id: res?.sessionId || Date.now(), ...sessionData }, ...prev]);
-    } catch (error) {
-      console.error("Failed to save session:", error);
-      setHint("That session could not be saved. Check your connection.");
-    }
-    setIsActive(false);
-    setHours(0);
-    setMinutes(0);
-    setSeconds(0);
-    setActivity("");
-    setStartTime(null);
-  }, [activity, hours, minutes, seconds, startTime, setHours, setMinutes, setSeconds, setIsActive]);
-
+  // A run the clock saved (finished, or stopped here) joins the roadmap once.
+  const seenSaved = useRef(savedFocus?.id);
   useEffect(() => {
-    if (isActive && hours === 0 && minutes === 0 && seconds === 0) {
-      processSessionEnd(true);
-    }
-  }, [hours, minutes, seconds, isActive, processSessionEnd]);
+    if (!savedFocus || savedFocus.id === seenSaved.current) return;
+    seenSaved.current = savedFocus.id;
+    setHistory((prev) => (prev.some((h) => h.id === savedFocus.id) ? prev : [savedFocus, ...prev]));
+  }, [savedFocus]);
 
   const handleStart = () => {
     if (!activity.trim()) { setHint("Name what you are focusing on first."); taskRef.current?.focus(); return; }
@@ -158,7 +146,7 @@ export default function FocusModePage() {
     setHint("");
     if (!startTime) {
       setStartTime(new Date());
-      totalDurationRef.current = total;
+      setFocusTotal(total);
     }
     setIsActive(true);
   };
@@ -168,12 +156,14 @@ export default function FocusModePage() {
     else handleStart(); // start (or resume if startTime set)
   };
 
-  const handleDialReset = () => {
+  const handleDialReset = async () => {
     if (isActive || startTime) {
-      processSessionEnd(false); // stop early & save
+      // stop early & save
+      const saved = await endFocusSession(false);
+      if (!saved) setHint("That session could not be saved. Check your connection.");
     } else {
       setHours(0); setMinutes(25); setSeconds(0);
-      totalDurationRef.current = 25 * 60;
+      setFocusTotal(25 * 60);
     }
   };
 
@@ -181,9 +171,10 @@ export default function FocusModePage() {
   const setPreset = (min) => {
     if (!editable) return;
     setHours(Math.floor(min / 60)); setMinutes(min % 60); setSeconds(0);
-    totalDurationRef.current = min * 60;
+    setFocusTotal(min * 60);
   };
 
+  // Loads a past session into the timer. The session stays in the roadmap: nothing was deleted.
   const handleRepeat = (item) => {
     const full = Number(item.durationSetSeconds) || 0;
     setIsActive(false);
@@ -191,9 +182,9 @@ export default function FocusModePage() {
     setMinutes(Math.floor((full % 3600) / 60));
     setSeconds(full % 60);
     setActivity(item.activityName || "");
-    totalDurationRef.current = full;
+    setFocusTotal(full);
     setStartTime(null);
-    setHistory((prev) => prev.filter((h) => h.id !== item.id));
+    setHint("");
     timerCardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
@@ -259,7 +250,7 @@ export default function FocusModePage() {
               disabled={isActive}
             />
             {subjects.length > 0 && (
-              <div className="mt-2.5 flex w-full flex-wrap gap-1.5" aria-label="Your subjects">
+              <div role="group" className="mt-2.5 flex w-full flex-wrap gap-1.5" aria-label="Your subjects">
                 {subjects.map((name) => (
                   <button key={name} type="button" disabled={isActive} onClick={() => { setActivity(name); setHint(""); }}
                     aria-pressed={activity === name}
@@ -282,7 +273,7 @@ export default function FocusModePage() {
               onPlayPause={handlePlayPause}
               onReset={handleDialReset}
               controls={
-                <div className="flex flex-1 justify-center gap-1.5" aria-label="Quick lengths">
+                <div role="group" className="flex flex-1 justify-center gap-1.5" aria-label="Quick lengths">
                   {PRESETS.map((m) => (
                     <button key={m} type="button" disabled={!editable} onClick={() => setPreset(m)} aria-pressed={editable && total === m * 60}
                       className={cx("rounded-full px-3 py-1.5 text-xs font-black transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",

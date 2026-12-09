@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { render, screen, fireEvent, within, act, waitFor } from "@testing-library/react";
 import FocusModePage from "./FocusModePage";
+import { useFocusRun } from "../features/focus/useFocusRun";
 
 const mockApi = { getSessions: jest.fn(), createSession: jest.fn(), deleteSession: jest.fn(), deleteAll: jest.fn() };
 const mockSubjects = jest.fn();
@@ -18,18 +19,22 @@ jest.mock("../components/context/AppContext", () => {
   return { __Ctx: Ctx, useApp: () => React.useContext(Ctx) };
 });
 const { __Ctx } = jest.requireMock("../components/context/AppContext");
+// The real run logic (useFocusRun), around a clock the tests move by hand (setClock).
+let setClock;
 function Clock({ children }) {
   const [hours, setHours] = useState(0);
   const [minutes, setMinutes] = useState(25);
   const [seconds, setSeconds] = useState(0);
   const [isActive, setIsActive] = useState(false);
-  return <__Ctx.Provider value={{ hours, setHours, minutes, setMinutes, seconds, setSeconds, isActive, setIsActive }}>{children}</__Ctx.Provider>;
+  setClock = (h, m, s) => { setHours(h); setMinutes(m); setSeconds(s); };
+  const run = useFocusRun({ hours, minutes, seconds, isActive, setIsActive, setHours, setMinutes, setSeconds });
+  return <__Ctx.Provider value={{ hours, setHours, minutes, setMinutes, seconds, setSeconds, isActive, setIsActive, ...run }}>{children}</__Ctx.Provider>;
 }
-const renderPage = () => render(<Clock><FocusModePage /></Clock>);
+const renderPage = (page = <FocusModePage />) => render(<Clock>{page}</Clock>);
 
 const iso = (daysAgo, h, m = 0) => { const d = new Date(); d.setDate(d.getDate() - daysAgo); d.setHours(h, m, 0, 0); return d.toISOString(); };
 const SESSIONS = [
-  { id: "1", activityName: "DB Systems revision", durationSetSeconds: 1500, actualDoneSeconds: 1500, startTime: iso(0, 0, 1), endTime: iso(0, 0, 26), status: "Completed" },
+  { id: "1", activityName: "DB Systems revision", durationSetSeconds: 1500, actualDoneSeconds: 1500, startTime: iso(0, 12, 0), endTime: iso(0, 12, 25), status: "Completed" },
   { id: "2", activityName: "OS lab report", durationSetSeconds: 3000, actualDoneSeconds: 2460, startTime: iso(1, 14), endTime: iso(1, 14, 41), status: "Stopped Early" },
 ];
 
@@ -94,7 +99,7 @@ test("starting runs the clock; reset then stops early and saves the session", as
   expect(within(screen.getByTestId("roadmap")).getAllByTestId("roadmap-item")).toHaveLength(3);
 });
 
-test("run again loads that session into the timer; delete removes it", async () => {
+test("run again loads that session into the timer and keeps it (and the numbers); delete removes it", async () => {
   mockApi.deleteSession.mockResolvedValue({});
   renderPage();
   await screen.findByTestId("roadmap");
@@ -102,15 +107,70 @@ test("run again loads that session into the timer; delete removes it", async () 
   fireEvent.click(screen.getByRole("button", { name: "Run OS lab report again" }));
   expect(screen.getByLabelText("What are you focusing on?")).toHaveValue("OS lab report");
   expect(screen.getByRole("button", { name: "50 min" })).toHaveAttribute("aria-pressed", "true");
-  await act(async () => { fireEvent.click(within(screen.getByTestId("roadmap")).getByTitle("Delete session")); });
+  expect(within(screen.getByTestId("roadmap")).getAllByTestId("roadmap-item")).toHaveLength(2);
+  expect(within(screen.getByTestId("stat-week")).getByText("1 h 6 m")).toBeInTheDocument();
+  await act(async () => { fireEvent.click(within(screen.getByTestId("roadmap")).getAllByTitle("Delete session")[0]); });
   expect(mockApi.deleteSession).toHaveBeenCalledWith("1");
 });
 
-test("the goal pill picks a new daily goal", async () => {
+test("the goal pill picks a new daily goal, and closes on Escape", async () => {
   renderPage();
-  fireEvent.click(await screen.findByRole("button", { name: /Daily goal/ }));
-  fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitemradio", { name: "3 h a day" }));
+  const pill = await screen.findByRole("button", { name: /Daily goal/ });
+  fireEvent.click(pill);
+  expect(pill).toHaveAttribute("aria-expanded", "true");
+  fireEvent.click(within(screen.getByRole("group", { name: "Daily focus goal" })).getByRole("button", { name: "3 h a day" }));
   expect(mockSetGoal).toHaveBeenCalledWith(180);
+  expect(screen.queryByRole("group", { name: "Daily focus goal" })).toBeNull();
+  fireEvent.click(pill);
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.queryByRole("group", { name: "Daily focus goal" })).toBeNull();
+});
+
+test("a run that reaches zero is saved as completed, with the preset's length", async () => {
+  mockApi.createSession.mockResolvedValue({ sessionId: "fin" });
+  renderPage();
+  await screen.findByTestId("timer-folder");
+  fireEvent.change(screen.getByLabelText("What are you focusing on?"), { target: { value: "Essay" } });
+  fireEvent.click(screen.getByRole("button", { name: "50 min" }));
+  fireEvent.click(screen.getByRole("button", { name: "Start" }));
+  await act(async () => { setClock(0, 0, 0); });
+  expect(mockApi.createSession).toHaveBeenCalledWith(expect.objectContaining({ activityName: "Essay", status: "Completed", durationSetSeconds: 3000, actualDoneSeconds: 3000 }));
+  await waitFor(() => expect(within(screen.getByTestId("roadmap")).getAllByTestId("roadmap-item")).toHaveLength(3));
+  expect(screen.getByTestId("timer-state")).toHaveTextContent("Ready");
+});
+
+test("stopping early saves what was done; a failed save says so", async () => {
+  mockApi.createSession.mockRejectedValue(new Error("offline"));
+  renderPage();
+  await screen.findByTestId("timer-folder");
+  fireEvent.change(screen.getByLabelText("What are you focusing on?"), { target: { value: "Essay" } });
+  fireEvent.click(screen.getByRole("button", { name: "Start" }));
+  act(() => { setClock(0, 10, 0); });
+  await act(async () => { fireEvent.click(screen.getByLabelText("Stop and save")); });
+  expect(mockApi.createSession).toHaveBeenCalledWith(expect.objectContaining({ status: "Stopped Early", durationSetSeconds: 1500, actualDoneSeconds: 900, remainingSeconds: 600 }));
+  expect(screen.getByRole("alert")).toHaveTextContent("could not be saved");
+});
+
+test("leaving the page mid-run and coming back keeps the task and the run", async () => {
+  function Switch() {
+    const [on, setOn] = useState(true);
+    return <><button onClick={() => setOn((v) => !v)}>toggle page</button>{on && <FocusModePage />}</>;
+  }
+  renderPage(<Switch />);
+  await screen.findByTestId("timer-folder");
+  fireEvent.change(screen.getByLabelText("What are you focusing on?"), { target: { value: "Essay" } });
+  fireEvent.click(screen.getByRole("button", { name: "90 min" }));
+  fireEvent.click(screen.getByRole("button", { name: "Start" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+  fireEvent.click(screen.getByText("toggle page"));
+  fireEvent.click(screen.getByText("toggle page"));
+  await screen.findByTestId("timer-folder");
+  expect(screen.getByTestId("timer-state")).toHaveTextContent("Paused");
+  expect(screen.getByLabelText("What are you focusing on?")).toHaveValue("Essay");
+  mockApi.createSession.mockResolvedValue({ sessionId: "x" });
+  act(() => { setClock(1, 0, 0); });
+  await act(async () => { fireEvent.click(screen.getByLabelText("Stop and save")); });
+  expect(mockApi.createSession).toHaveBeenCalledWith(expect.objectContaining({ durationSetSeconds: 5400, actualDoneSeconds: 1800, startTime: expect.any(String) }));
 });
 
 test("with no sessions and no subjects, every part still says something useful", async () => {

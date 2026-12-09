@@ -102,3 +102,19 @@ export function sessionProgress(s) {
 export const GOAL_CHOICES = [60, 90, 120, 180, 240, 300];
 // Quick lengths for a session, in minutes.
 export const PRESETS = [25, 50, 90];
+
+// The session to save when a focus run ends. `remaining` is the time left on the clock; a finished run
+// logs its whole length, a stopped one what was actually done (never negative, never more than the length).
+export function buildSession({ task, start, total, remaining, complete, end = new Date() }) {
+  const length = Math.max(0, Math.round(Number(total) || 0));
+  const left = Math.max(0, Math.round(Number(remaining) || 0));
+  return {
+    activityName: String(task || '').trim() || 'Unnamed Session',
+    durationSetSeconds: length,
+    actualDoneSeconds: complete ? length : Math.min(length, Math.max(0, length - left)),
+    startTime: start ? new Date(start).toISOString() : undefined,
+    endTime: end.toISOString(),
+    status: complete ? 'Completed' : 'Stopped Early',
+    remainingSeconds: complete ? 0 : Math.min(length, left),
+  };
+}

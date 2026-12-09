@@ -26,7 +26,7 @@ Before React starts, the inline script in `public/index.html` paints the cached 
 - **Any other address** (`*`) shows `components/common/ErrorBoundaryRoute.js`, the 404 page, built on `components/errors/ErrorScreen.js`. It uses only `useLocation`/`useNavigate`, because `useRouteError` needs a data router and the app uses `<BrowserRouter>`.
 
 ### Deep Flow (10 Dec 2026)
-- `Pages/FocusModePage.js` loads the sessions (`focusAPI.getSessions`) and the subject names (`subjectAPI.getAll`, for the chips) with `Promise.allSettled`. The clock (hours, minutes, seconds, isActive) lives in `AppContext`, which ticks it; the page starts, pauses and stops it and saves the session (`focusAPI.createSession`) when it ends or is stopped early.
+- `Pages/FocusModePage.js` loads the sessions (`focusAPI.getSessions`) and the subject names (`subjectAPI.getAll`, for the chips) with `Promise.allSettled`. The clock (hours, minutes, seconds, isActive) and the run around it (`useFocusRun`: task, start, length) live in `AppContext`, which ticks the clock. The page starts and pauses the run; stopping early calls `endFocusSession(false)`; when the clock reaches zero, `useFocusRun` calls `endFocusSession(true)` itself, on any page. Either way the session is saved (`focusAPI.createSession`) and exposed as `savedFocus`, which Deep Flow adds to its roadmap.
 - The four folders, the week bars and the roadmap groups come from `features/focus/focusStats.js` (`focusStats`, `lastSevenDays`, `groupByDay`, `sessionProgress`). The daily goal is `focusGoalMinutes` from `usePreferences()` (`setFocusGoal`), saved and synced like every preference.
 
 ### Subject page (folder cards, 9 Dec 2026)

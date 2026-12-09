@@ -174,7 +174,7 @@ export default function DialTimer({
           aria-label={isActive ? "Pause" : startTime ? "Resume" : "Start"}
           onClick={onPlayPause}
           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPlayPause(); } }}
-          className="focus:outline-none [&:focus-visible>circle:first-child]:stroke-[rgb(var(--focus-ring))] [&:focus-visible>circle:first-child]:[stroke-width:3]"
+          className="focus:outline-none [&:focus-visible>circle:first-child]:stroke-[rgb(var(--ring))] [&:focus-visible>circle:first-child]:[stroke-width:3]"
           style={{ cursor: "pointer" }}
         >
           <circle cx={CENTER} cy={CENTER} r={R_PLAY} fill="rgb(var(--brand))" stroke="transparent" />

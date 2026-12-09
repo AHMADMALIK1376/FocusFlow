@@ -1,5 +1,5 @@
 import {
-  isCompleted, sessionDay, durationShort, focusStats, focusStreak, lastSevenDays, groupByDay, sessionProgress, GOAL_CHOICES, PRESETS,
+  isCompleted, sessionDay, durationShort, focusStats, focusStreak, lastSevenDays, groupByDay, sessionProgress, GOAL_CHOICES, PRESETS, buildSession,
 } from './focusStats';
 
 // Thursday 10 December 2026, 3 PM local.
@@ -84,4 +84,22 @@ describe('sessionProgress', () => {
 it('offers sensible goals and presets', () => {
   expect(GOAL_CHOICES).toContain(120);
   expect(PRESETS).toEqual([25, 50, 90]);
+});
+
+describe('buildSession', () => {
+  const end = new Date(2026, 11, 10, 15, 0);
+  const start = new Date(2026, 11, 10, 14, 0);
+  it('logs the whole length for a finished run', () => {
+    expect(buildSession({ task: ' Essay ', start, total: 3000, remaining: 0, complete: true, end })).toEqual({
+      activityName: 'Essay', durationSetSeconds: 3000, actualDoneSeconds: 3000, startTime: start.toISOString(), endTime: end.toISOString(), status: 'Completed', remainingSeconds: 0,
+    });
+  });
+  it('logs what was done for a stopped run, never negative and never more than the length', () => {
+    expect(buildSession({ task: 'x', start, total: 1500, remaining: 600, complete: false, end })).toMatchObject({ actualDoneSeconds: 900, remainingSeconds: 600, status: 'Stopped Early' });
+    expect(buildSession({ task: 'x', start, total: 1500, remaining: 5400, complete: false, end })).toMatchObject({ actualDoneSeconds: 0, remainingSeconds: 1500 });
+    expect(buildSession({ task: 'x', total: 1500, remaining: -10, complete: false, end })).toMatchObject({ actualDoneSeconds: 1500, startTime: undefined });
+  });
+  it('names an unnamed run', () => {
+    expect(buildSession({ task: '  ', total: 60, remaining: 0, complete: true, end }).activityName).toBe('Unnamed Session');
+  });
 });
