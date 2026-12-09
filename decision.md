@@ -6,6 +6,16 @@ Update this file with every change.
 
 ---
 
+## 2026-12-09 — Subject page redesign: folder cards (#37)
+
+- **What the owner asked:** rebuild the subject page to the design he approved on the canvas (board `SubjectHub.dc.html`). Plan: `docs/superpowers/specs/2026-12-09-subject-page-folders.md`.
+- **A big folder for the subject in its own colour**, four small folders at a glance (attendance, assignments, grade, next exam), then two columns: attendance and assignments; schedule, grades, exams and flashcards. Grades, exams and flashcards are folders; their "Add" sits on the paper strip.
+- **The page owns every section's data** and passes it down (`useSubjectAttendance` is new; the panels no longer fetch for themselves), so the header numbers and the sections always agree. **Rejected:** a second fetch for the header.
+- **Not squeezed to fit the window.** A first version laid the page out to the window's height with every card shrunk; the owner said the cards were too compact and the canvas sizes are the right ones. So the page scrolls on shorter screens, and long lists are capped and scroll inside their own card instead of stretching the page. **Rejected:** the fit-to-window layout (and its `fit:` Tailwind screen, removed).
+- **Attendance:** the four answers sit in one row with the date; a bead per recent class (oldest first, up to 14) with the next class outlined; the four latest records as chips with "Show all". Marking defaults to today's **local** date (it used UTC, which in Pakistan is yesterday until 5 AM).
+- **Small fixes on the way:** exams in the subject folder are soonest first with short dates; grades' empty state has quick starts (Quiz, Assignment, Midterm, Final) that open the form with that kind picked. `Folder` gained sizes (`sm`, `md`, `lg`), a `sun` tone and a `colors` override for data colours.
+- **Dropped:** the Notes "coming soon" card (Notes is off for v1) and the unused `subjectTint` helper.
+
 ## 2026-12-09 — Dashboard redesign: folder cards (#35)
 
 - **What the owner asked:** replace the dashboard with the design he approved on the design canvas (https://claude.ai/artifact/TfwQ4SHizM19tFgC3S1QZx), "fully responsive". Plan: `docs/superpowers/specs/2026-12-09-dashboard-folders.md`.
