@@ -50,6 +50,17 @@ export function routineItems(routines, now = new Date()) {
     .sort((a, b) => (toMin(a.time) ?? 1e9) - (toMin(b.time) ?? 1e9));
 }
 
+// Colour per routine item. The server fills in one default colour for any day the student never
+// coloured, so when every item has the same colour (or none) the slices would melt into one ring:
+// then they take the fallback colours in turn. One item keeps its own colour.
+export function ringColours(items, fallbacks) {
+  const list = items || [];
+  const fb = (i) => fallbacks[i % fallbacks.length];
+  const picked = new Set(list.map((it) => it.color).filter(Boolean));
+  const allSame = list.length > 1 && picked.size <= 1;
+  return list.map((it, i) => (allSame || !it.color ? fb(i) : it.color));
+}
+
 // Ring slices: the circle split evenly, one slice per item. start/length are fractions of the circle.
 export function ringSlices(items) {
   const n = (items || []).length;
@@ -81,10 +92,14 @@ export function untilLabel(minutes) {
 }
 
 // Exams still to come (not done, today or later), soonest first, with how many days are left.
+// Items saved without a type are plain deadlines (examController), so real exams come first and
+// deadlines only fill in when there is no exam coming at all.
 export function upcomingExams(exams, today = new Date(), limit = 3) {
-  return (exams || [])
+  const ahead = (exams || [])
     .filter((e) => !e.isDone && e.date && daysUntil(e.date, today) >= 0)
-    .sort((a, b) => a.date.localeCompare(b.date) || String(a.time || '').localeCompare(String(b.time || '')))
+    .sort((a, b) => a.date.localeCompare(b.date) || String(a.time || '').localeCompare(String(b.time || '')));
+  const onlyExams = ahead.filter((e) => e.type !== 'deadline');
+  return (onlyExams.length ? onlyExams : ahead)
     .slice(0, limit)
     .map((e) => ({ ...e, daysLeft: daysUntil(e.date, today) }));
 }
@@ -96,7 +111,10 @@ export const daysLeftLabel = (n) => (n === 0 ? 'Today' : n === 1 ? '1 day' : `${
 export function openAssignments(tasks, today = new Date(), limit = 4) {
   return (tasks || [])
     .filter((t) => !t.completed)
-    .map((t) => ({ ...t, daysLeft: t.date ? daysUntil(String(t.date).slice(0, 10), today) : null }))
+    .map((t) => {
+      const n = t.date ? daysUntil(String(t.date).slice(0, 10), today) : null;
+      return { ...t, daysLeft: Number.isFinite(n) ? n : null }; // a malformed date counts as no date
+    })
     .sort((a, b) => (a.daysLeft ?? 1e9) - (b.daysLeft ?? 1e9))
     .slice(0, limit);
 }

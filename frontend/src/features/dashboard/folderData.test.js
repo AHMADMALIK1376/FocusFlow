@@ -1,5 +1,5 @@
 import {
-  creditDots, MAX_CREDIT_DOTS, attendanceFor, toneFor, attendanceCycle, routineItems, ringSlices,
+  creditDots, MAX_CREDIT_DOTS, attendanceFor, toneFor, attendanceCycle, routineItems, ringColours, ringSlices,
   routineTimeline, untilLabel, upcomingExams, daysLeftLabel, openAssignments, dueLabel,
 } from './folderData';
 
@@ -73,6 +73,21 @@ describe('routineItems', () => {
   });
 });
 
+describe('ringColours', () => {
+  const FB = ['f0', 'f1', 'f2'];
+  it("keeps each item's own colour when they differ, filling gaps from the fallbacks", () => {
+    expect(ringColours([{ color: 'a' }, { color: null }, { color: 'b' }], FB)).toEqual(['a', 'f1', 'b']);
+  });
+  it('rotates the fallbacks when every item has the same colour, or none', () => {
+    expect(ringColours([{ color: 'x' }, { color: 'x' }, { color: 'x' }, { color: 'x' }], FB)).toEqual(['f0', 'f1', 'f2', 'f0']);
+    expect(ringColours([{}, {}], FB)).toEqual(['f0', 'f1']);
+  });
+  it('lets a single item keep its colour', () => {
+    expect(ringColours([{ color: 'x' }], FB)).toEqual(['x']);
+    expect(ringColours(undefined, FB)).toEqual([]);
+  });
+});
+
 describe('ringSlices', () => {
   it('splits the circle evenly, one slice per item', () => {
     const s = ringSlices([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]);
@@ -128,6 +143,15 @@ describe('upcomingExams', () => {
   it('is empty with no exams', () => {
     expect(upcomingExams(null, NOW)).toEqual([]);
   });
+  it('puts real exams ahead of plain deadlines, and falls back to deadlines when there is no exam', () => {
+    const mixed = [
+      { id: 'd1', date: '2026-12-10', type: 'deadline' },
+      { id: 'q', date: '2026-12-12', type: 'quiz' },
+      { id: 'm', date: '2026-12-20', type: 'exam' },
+    ];
+    expect(upcomingExams(mixed, NOW).map((e) => e.id)).toEqual(['q', 'm']);
+    expect(upcomingExams([mixed[0]], NOW).map((e) => e.id)).toEqual(['d1']);
+  });
   it('labels the days left', () => {
     expect([daysLeftLabel(0), daysLeftLabel(1), daysLeftLabel(9)]).toEqual(['Today', '1 day', '9 days']);
   });
@@ -143,6 +167,10 @@ describe('openAssignments', () => {
   ];
   it('keeps what is not done, overdue and soonest first, undated last', () => {
     expect(openAssignments(tasks, NOW).map((t) => [t.id, t.daysLeft])).toEqual([['over', -2], ['soon', 1], ['late', 3], ['nodate', null]]);
+  });
+  it('treats a malformed due date as no date, so the order stays stable', () => {
+    const out = openAssignments([{ id: 'bad', completed: false, date: 'soon' }, { id: 'ok', completed: false, date: '2026-12-10' }], NOW);
+    expect(out.map((t) => [t.id, t.daysLeft])).toEqual([['ok', 1], ['bad', null]]);
   });
   it('stops at the limit', () => {
     expect(openAssignments(tasks, NOW, 2)).toHaveLength(2);

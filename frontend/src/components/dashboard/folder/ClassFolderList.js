@@ -33,11 +33,8 @@ export default function ClassFolderList({ classes, attendance }) {
             const tone = toneFor(i, att?.isAtRisk);
             const accent = toneOf(tone).accent;
             return (
-              <li key={`${c.subjectId || c.subject}-${c.startTime}-${i}`} data-testid="class-row">
-                <button
-                  onClick={() => navigate(c.subjectId ? `/subjects/${c.subjectId}` : '/subjects')}
-                  className="w-full flex items-center gap-3 sm:gap-4 text-left rounded-token-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                >
+              <li key={`${c.subjectId || c.subject}-${c.startTime}-${i}`} data-testid="class-row" className="group relative">
+                <div className="w-full flex items-center gap-3 sm:gap-4">
                   <MiniFolder tone={tone} testId="class-folder">
                     <div className="flex items-center gap-[5px] min-w-0">
                       {c.code && <span className="text-[10px] font-black truncate">{c.code}</span>}
@@ -59,7 +56,14 @@ export default function ClassFolderList({ classes, attendance }) {
                       {fmtRange(c.startTime, c.endTime)}
                     </p>
                   </div>
-                </button>
+                </div>
+                {/* Laid over the row (a button may only hold inline content) */}
+                <button
+                  type="button"
+                  onClick={() => navigate(c.subjectId ? `/subjects/${c.subjectId}` : '/subjects')}
+                  aria-label={`Open ${c.subject}`}
+                  className="absolute inset-0 rounded-token-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                />
               </li>
             );
           })}

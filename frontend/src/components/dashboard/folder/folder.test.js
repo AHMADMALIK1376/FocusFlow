@@ -24,13 +24,15 @@ describe("Folder", () => {
     expect(screen.getByText("inside")).toBeInTheDocument();
   });
 
-  it("is a button only when it has somewhere to go", () => {
+  it("gets a button laid over it only when it has somewhere to go, named by its action not its content", () => {
     const go = jest.fn();
-    const { rerender } = render(<Folder testId="f" label="A">x</Folder>);
+    const { rerender } = render(<Folder testId="f" label="A"><p>x</p></Folder>);
+    expect(screen.queryByRole("button")).toBeNull();
+    rerender(<Folder testId="f" label="A" actionLabel="Open A" onClick={go}><p>x</p></Folder>);
     expect(screen.getByTestId("f").tagName).toBe("DIV");
-    rerender(<Folder testId="f" label="A" onClick={go}>x</Folder>);
-    fireEvent.click(screen.getByTestId("f"));
-    expect(screen.getByTestId("f").tagName).toBe("BUTTON");
+    const btn = screen.getByRole("button", { name: "Open A" });
+    expect(btn).toBeEmptyDOMElement(); // no block content inside a button
+    fireEvent.click(btn);
     expect(go).toHaveBeenCalled();
   });
 
@@ -84,7 +86,7 @@ describe("ClassFolderList", () => {
 
   it("opens the subject when a row is clicked", () => {
     render(<ClassFolderList classes={classes} attendance={attendance} />);
-    fireEvent.click(within(screen.getAllByTestId("class-row")[0]).getByRole("button"));
+    fireEvent.click(within(screen.getAllByTestId("class-row")[0]).getByRole("button", { name: "Open Database Systems" }));
     expect(mockNavigate).toHaveBeenCalledWith("/subjects/s1");
   });
 
@@ -109,6 +111,26 @@ describe("AttendanceFolder", () => {
     expect(screen.getByText("65%")).toBeInTheDocument();
     expect(screen.getByText("Operating Systems attendance")).toBeInTheDocument();
     expect(screen.getByTestId("attendance-folder")).toHaveAttribute("data-tone", "danger");
+  });
+
+  it("holds still while the pointer or the keyboard is on it", () => {
+    jest.useFakeTimers();
+    const summary = { subjects: [
+      { id: "a", name: "Database Systems", percentage: 94 },
+      { id: "b", name: "Operating Systems", percentage: 65 },
+    ] };
+    render(<AttendanceFolder summary={summary} />);
+    const folder = screen.getByTestId("attendance-folder");
+    fireEvent.mouseEnter(folder);
+    act(() => { jest.advanceTimersByTime(15000); });
+    expect(screen.getByText("94%")).toBeInTheDocument();
+    fireEvent.mouseLeave(folder);
+    fireEvent.focus(screen.getByRole("button", { name: "Open attendance" }));
+    act(() => { jest.advanceTimersByTime(15000); });
+    expect(screen.getByText("94%")).toBeInTheDocument();
+    fireEvent.blur(screen.getByRole("button", { name: "Open attendance" }));
+    act(() => { jest.advanceTimersByTime(5000); });
+    expect(screen.getByText("65%")).toBeInTheDocument();
   });
 
   it("says when nothing is marked yet", () => {
@@ -144,6 +166,14 @@ describe("RoutineRing", () => {
     expect(screen.getByText("0/2")).toBeInTheDocument();
     expect(screen.getByLabelText("Routine timeline")).toBeInTheDocument();
   });
+  it("gives every slice its own colour when the server sent the same default colour for all", () => {
+    const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date().getDay()];
+    const same = (id) => ({ id, activity: id, time: "10:00", repeatOn: [day], dayColors: { [day]: "#6366f1" }, completedDays: [] });
+    render(<RoutineRing routines={[same("a"), same("b"), same("c")]} />);
+    const strokes = screen.getAllByTestId("routine-slice").map((c) => c.style.stroke);
+    expect(new Set(strokes).size).toBe(3);
+  });
+
   it("says when the routine is empty today", () => {
     render(<RoutineRing routines={[]} />);
     expect(screen.queryAllByTestId("routine-slice")).toHaveLength(0);
@@ -168,6 +198,19 @@ describe("rail cards", () => {
     expect(screen.getByText("5 days")).toBeInTheDocument();
     expect(screen.queryByText("Old")).toBeNull();
   });
+  it("the folder puts a real exam ahead of a nearer plain deadline, and names a deadline when that is all there is", () => {
+    const { unmount } = render(<NextExamFolder exams={[
+      { id: "d", title: "Upload slides", type: "deadline", date: plus(1) },
+      { id: "q", title: "OS quiz", type: "quiz", date: plus(4) },
+    ]} />);
+    expect(screen.getByText("Next exam")).toBeInTheDocument();
+    expect(screen.getByText("OS quiz")).toBeInTheDocument();
+    expect(screen.queryByText("Upload slides")).toBeNull();
+    unmount();
+    render(<NextExamFolder exams={[{ id: "d", title: "Upload slides", type: "deadline", date: plus(1) }]} />);
+    expect(screen.getByText("Next deadline")).toBeInTheDocument();
+  });
+
   it("the next exam folder is all clear with nothing coming up", () => {
     render(<NextExamFolder exams={[]} />);
     expect(screen.getByText("All clear")).toBeInTheDocument();

@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { routineItems, ringSlices, routineTimeline, untilLabel } from '../../../features/dashboard/folderData';
+import { routineItems, ringColours, ringSlices, routineTimeline, untilLabel } from '../../../features/dashboard/folderData';
 import { fmt12 } from '../../../features/schedule/todayClasses';
 
-// Items without a colour of their own take these, in turn.
-const FALLBACK = ['--brand', '--info', '--success', '--warn'];
-const colourOf = (it, i) => it.color || `rgb(var(${FALLBACK[i % FALLBACK.length]}))`;
+// Items without a colour of their own (or all in the same one) take these, in turn.
+const FALLBACK = ['--brand', '--info', '--success', '--warn', '--sage-deep'].map((t) => `rgb(var(${t}))`);
 const nowMinutes = () => {
   const d = new Date();
   return d.getHours() * 60 + d.getMinutes();
@@ -13,6 +12,7 @@ const nowMinutes = () => {
 
 const R = 60;
 const C = 2 * Math.PI * R;
+const GAP = 3; // px of white between slices, so neighbours never melt into one
 
 // Today's routine as a filled ring (one slice per item, in the colour picked for today) and a short
 // timeline below it: the nearest item still to come first, flagged when it is 20 minutes away or less.
@@ -25,7 +25,9 @@ export default function RoutineRing({ routines }) {
   }, []);
 
   const items = routineItems(routines);
-  const slices = ringSlices(items.map((it, i) => ({ ...it, colour: colourOf(it, i) })));
+  const colours = ringColours(items, FALLBACK);
+  const slices = ringSlices(items.map((it, i) => ({ ...it, colour: colours[i] })));
+  const gap = slices.length > 1 ? GAP : 0;
   const timeline = routineTimeline(slices, mins);
   const done = items.filter((it) => it.done).length;
 
@@ -34,7 +36,7 @@ export default function RoutineRing({ routines }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-sm font-black uppercase tracking-wider text-ink">Daily routine</h3>
-          <p className="text-xs text-muted mt-0.5">Hover a slice for details</p>
+          <p className="text-xs text-muted mt-0.5">One slice per item today</p>
         </div>
         <button onClick={() => navigate('/routine')} className="text-xs font-black text-brand-ink hover:underline underline-offset-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">Open</button>
       </div>
@@ -45,7 +47,7 @@ export default function RoutineRing({ routines }) {
           {slices.length === 0 && <circle cx="75" cy="75" r={R} fill="none" strokeWidth="14" style={{ stroke: 'rgb(var(--surface-2))' }} />}
           {slices.map((s) => (
             <circle key={s.id} data-testid="routine-slice" cx="75" cy="75" r={R} fill="none" strokeWidth="14"
-              strokeDasharray={`${s.length * C} ${C}`} strokeDashoffset={-s.start * C} transform="rotate(-90 75 75)"
+              strokeDasharray={`${Math.max(s.length * C - gap, 0.5)} ${C}`} strokeDashoffset={-s.start * C} transform="rotate(-90 75 75)"
               className="transition-opacity hover:opacity-80" style={{ stroke: s.colour, opacity: s.done ? 1 : 0.92 }}>
               <title>{`${s.activity}${s.time ? ` · ${fmt12(s.time)}` : ''}${s.done ? ' · done' : ''}`}</title>
             </circle>

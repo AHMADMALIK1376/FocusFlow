@@ -8,8 +8,10 @@ import { upcomingExams, daysLeftLabel, openAssignments, dueLabel } from '../../.
 export function NextExamFolder({ exams }) {
   const navigate = useNavigate();
   const [next, ...after] = upcomingExams(exams);
+  // Deadlines only show when there is no exam coming (upcomingExams), and then the folder says so.
+  const label = next && next.type === 'deadline' ? 'Next deadline' : 'Next exam';
   return (
-    <Folder testId="next-exam-folder" tone="coral" icon={<CalendarClock size={13} strokeWidth={2.4} />} label="Next exam" onClick={() => navigate('/exams')}>
+    <Folder testId="next-exam-folder" tone="coral" icon={<CalendarClock size={13} strokeWidth={2.4} />} label={label} actionLabel="Open exams and deadlines" onClick={() => navigate('/exams')}>
       {next ? (
         <>
           <span className="inline-flex items-baseline gap-1.5 rounded-full bg-surface px-3 py-1">

@@ -33,20 +33,17 @@ function Tab({ fill, width = 112, height = 16 }) {
 
 // Card-sized folder. `icon` and `label` sit on the paper's visible strip, `badge` at its right end.
 // The pocket grows with its content; a folder that is a grid or flex item stretches to the row (its pocket fills it).
-export function Folder({ tone = 'coral', icon, label, badge, children, className, pocketClassName, onClick, testId }) {
+// A folder with somewhere to go gets a transparent button laid over the whole card (named by `actionLabel`),
+// rather than being a button itself: a button may only hold inline content, and a screen reader would
+// otherwise read the whole card as its name. Other props (hover / focus handlers) go on the root.
+export function Folder({ tone = 'coral', icon, label, badge, children, className, pocketClassName, onClick, actionLabel, testId, ...rest }) {
   const t = toneOf(tone);
-  const Root = onClick ? 'button' : 'div';
   return (
-    <Root
-      type={onClick ? 'button' : undefined}
-      onClick={onClick}
+    <div
+      {...rest}
       data-testid={testId}
       data-tone={tone}
-      className={cx(
-        'group relative flex flex-col w-full text-left',
-        onClick && 'rounded-token-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
-        className
-      )}
+      className={cx('group relative flex flex-col w-full text-left', className)}
     >
       <Tab fill={t.back} />
       <div aria-hidden="true" className="absolute top-[15px] inset-x-0 bottom-0 rounded-[0_20px_20px_20px]"
@@ -67,7 +64,11 @@ export function Folder({ tone = 'coral', icon, label, badge, children, className
       >
         {children}
       </div>
-    </Root>
+      {onClick && (
+        <button type="button" onClick={onClick} aria-label={actionLabel || label}
+          className="absolute inset-0 z-10 rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring" />
+      )}
+    </div>
   );
 }
 
