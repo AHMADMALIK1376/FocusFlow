@@ -1,203 +1,140 @@
 // src/components/routine/EditRoutinePopup.js
-import React, { useState, useEffect } from "react";
-import { X, Clock, Palette, Check, Save } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Pencil, Clock, Flame, Trash2 } from "lucide-react";
+import RoutinePopup, { FieldLabel, DayCircles, Swatches, PopupButton } from "./RoutinePopup";
+import { ROUTINE_COLORS, DEFAULT_ROUTINE_COLOR, orderDays, weeksDone } from "../../features/routine/routinePlan";
+import { cx } from "../ui/cx";
 
-// Use SHORT day names for backend compatibility
-const allDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const input = "w-full rounded-2xl bg-surface-2 py-3 pl-11 pr-4 text-[15px] font-black text-ink outline-none focus:ring-2 focus:ring-focus-ring";
 
-const COLOR_PALETTE = [
-  { name: 'Indigo', color: '#6366f1' },
-  { name: 'Violet', color: '#8b5cf6' },
-  { name: 'Cyan', color: '#06b6d4' },
-  { name: 'Amber', color: '#f59e0b' },
-  { name: 'Pink', color: '#ec4899' },
-  { name: 'Teal', color: '#14b8a6' },
-  { name: 'Orange', color: '#f97316' },
-  { name: 'Blue', color: '#3b82f6' },
-  { name: 'Purple', color: '#a855f7' },
-  { name: 'Green', color: '#22c55e' },
-  { name: 'Rose', color: '#e11d48' },
-  { name: 'Violet Dark', color: '#7c3aed' },
-];
-
-export default function EditRoutinePopup({ routine, onClose, onSave }) {
-  const [isVisible, setIsVisible] = useState(false);
+// Edit an activity: name, time, days, and one colour or a colour per day. onSave(id, data) as before;
+// onDelete() opens the Remove pop-up for it.
+export default function EditRoutinePopup({ routine, onClose, onSave, onDelete }) {
   const [activity, setActivity] = useState("");
   const [time, setTime] = useState("");
-  const [selectedDays, setSelectedDays] = useState([]);
+  const [days, setDays] = useState([]);
   const [dayColors, setDayColors] = useState({});
-  const [activeDayForColor, setActiveDayForColor] = useState(null);
-  const [applyAllSame, setApplyAllSame] = useState(false);
+  const [perDay, setPerDay] = useState(false);
+  const [colorDay, setColorDay] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsVisible(true), 50);
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    if (routine) {
-      setActivity(routine.activity || "");
-      setTime(routine.time || "");
-      setSelectedDays(routine.repeatOn || []);
-      const colors = routine.dayColors || {};
-      (routine.repeatOn || []).forEach(day => {
-        if (!colors[day]) colors[day] = '#6366f1';
-      });
-      setDayColors({ ...colors });
-    }
+    if (!routine) return;
+    const repeat = orderDays(routine.repeatOn);
+    const colors = { ...(routine.dayColors || {}) };
+    repeat.forEach((d) => { if (!colors[d]) colors[d] = routine.color || DEFAULT_ROUTINE_COLOR; });
+    setActivity(routine.activity || "");
+    setTime(routine.time || "");
+    setDays(repeat);
+    setDayColors(colors);
+    const distinct = new Set(repeat.map((d) => colors[d]));
+    setPerDay(distinct.size > 1);
+    setColorDay(repeat[0] || null);
+    setError("");
   }, [routine]);
 
-  const handleClose = () => {
-    setIsVisible(false);
-    setTimeout(() => onClose(), 300);
-  };
+  const firstColor = dayColors[days[0]] || DEFAULT_ROUTINE_COLOR;
+  const shown = perDay ? (dayColors[colorDay] || firstColor) : firstColor;
 
-  const toggleDay = (day) => {
-    setSelectedDays(prev => {
-      const newDays = prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day];
-      if (!prev.includes(day)) {
-        setDayColors(prevColors => ({ ...prevColors, [day]: '#6366f1' }));
-      }
-      return newDays;
-    });
-  };
-
-  const handleColorSelect = (color) => {
-    if (applyAllSame) {
-      const newColors = { ...dayColors };
-      selectedDays.forEach(day => { newColors[day] = color; });
-      setDayColors(newColors);
-    } else if (activeDayForColor) {
-      setDayColors(prev => ({ ...prev, [activeDayForColor]: color }));
+  const toggle = (d) => {
+    setError("");
+    if (days.includes(d)) {
+      const next = days.filter((x) => x !== d);
+      setDays(next);
+      if (colorDay === d) setColorDay(next[0] || null);
+    } else {
+      // a new day starts in the activity's colour (or the chosen day's, when colours are per day)
+      setDayColors((c) => ({ ...c, [d]: shown }));
+      setDays(orderDays([...days, d]));
     }
   };
 
-  const handleSave = () => {
-    if (!activity.trim()) return alert("Activity name is required!");
-    if (selectedDays.length === 0) return alert("Select at least one day!");
-    onSave(routine.id, { activity: activity.trim(), time, repeatOn: selectedDays, dayColors });
+  const pick = (color) => {
+    if (perDay && colorDay) setDayColors((c) => ({ ...c, [colorDay]: color }));
+    else setDayColors((c) => ({ ...c, ...Object.fromEntries(days.map((d) => [d, color])) }));
   };
 
-  const getDayColor = (day) => dayColors[day] || '#6366f1';
+  const setMode = (per) => {
+    setPerDay(per);
+    if (!per) setDayColors((c) => ({ ...c, ...Object.fromEntries(days.map((d) => [d, firstColor])) }));
+    else if (!colorDay) setColorDay(days[0] || null);
+  };
+
+  const [busy, setBusy] = useState(false);
+  const save = () => {
+    if (busy) return;
+    if (!activity.trim()) return setError("Give the activity a name.");
+    if (!time) return setError("Pick a time.");
+    if (!days.length) return setError("Keep at least one day.");
+    const kept = Object.fromEntries(days.map((d) => [d, dayColors[d] || firstColor]));
+    setBusy(true);
+    Promise.resolve(onSave(routine.id, { activity: activity.trim(), time, repeatOn: days, dayColors: kept })).finally(() => setBusy(false));
+  };
+
+  const weeks = weeksDone(routine?.completedDays);
 
   return (
-    <div
-      className={`fixed inset-0 z-50 flex items-center justify-center p-4 transition-all duration-300 ease-in-out
-        ${isVisible ? 'bg-[rgb(var(--shadow-color)/0.3)]' : 'bg-transparent'}`}
-      onClick={handleClose}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className={`relative bg-surface rounded-token-lg shadow-glass p-5 w-full max-w-[420px] z-10 max-h-[90dvh] sm:max-h-[85vh] overflow-y-auto
-          transition-all duration-400 ease-[cubic-bezier(0.34,1.56,0.64,1)]
-          ${isVisible ? 'scale-100 opacity-100 translate-y-0' : 'scale-90 opacity-0 translate-y-8'}`}
-      >
-        <div className="sticky top-3 z-20 -mt-2 mb-2 -mr-2 h-0 flex justify-end pointer-events-none">
-          <button onClick={handleClose} aria-label="Close"
-            className="pointer-events-auto relative w-5 h-5 rounded-full bg-focus text-on-focus text-[10px] flex items-center justify-center shadow-neu-sm hover:scale-110 transition-all before:absolute before:-inset-3 before:content-['']"><X size={11} strokeWidth={3} /></button>
+    <RoutinePopup open={Boolean(routine)} onClose={onClose} tone="info" icon={Pencil} eyebrow="Edit activity"
+      title={`Edit "${routine?.activity || ""}"`} subtitle="Changes apply to every week it repeats." testId="edit-routine-popup"
+      footer={<>
+        <span className="basis-full sm:basis-0 sm:flex-1">
+          {onDelete && (
+            <button type="button" onClick={onDelete} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 -ml-2 text-[13px] font-black text-focus-ink hover:bg-[rgb(var(--focus)/0.1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              <Trash2 size={15} aria-hidden="true" /> Delete activity
+            </button>
+          )}
+        </span>
+        <div className="ml-auto flex gap-2.5">
+          <PopupButton onClick={onClose}>Cancel</PopupButton>
+          <PopupButton kind="info" onClick={save} disabled={busy}>Save changes</PopupButton>
         </div>
-
-        <div className="text-center mb-4">
-          <Clock size={22} strokeWidth={1.75} className="mx-auto mb-0.5 text-brand" />
-          <h2 className="text-base font-black text-ink">Edit Activity</h2>
-          <p className="text-[9px] text-muted mt-0.5">Editing: {routine.activity}</p>
+      </>}>
+      <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-4 sm:gap-6">
+        <div>
+          <FieldLabel htmlFor="edit-routine-name">What</FieldLabel>
+          <div className="relative">
+            <Pencil size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-info-ink" aria-hidden="true" />
+            <input id="edit-routine-name" className={input} value={activity} onChange={(e) => { setActivity(e.target.value); setError(""); }} maxLength={60} />
+          </div>
+          <div className="h-4" />
+          <FieldLabel htmlFor="edit-routine-time">At</FieldLabel>
+          <div className="relative">
+            <Clock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-info-ink" aria-hidden="true" />
+            <input id="edit-routine-time" type="time" className={input} value={time} onChange={(e) => setTime(e.target.value)} />
+          </div>
+          <div className="h-4" />
+          <FieldLabel id="edit-routine-days" right={<span className="text-[10px] font-black text-info-ink">{days.length} day{days.length === 1 ? "" : "s"}</span>}>Repeats on</FieldLabel>
+          <DayCircles days={days} onToggle={toggle} tone="info" labelledBy="edit-routine-days" />
+          <p className="mt-3.5 flex items-center gap-2 rounded-2xl bg-surface-2 px-3.5 py-2.5 text-xs font-black text-ink">
+            <Flame size={15} className="text-success-ink" aria-hidden="true" /> Done {weeks} of the last 8 weeks
+          </p>
         </div>
-
-        <div className="space-y-3">
-          <div>
-            <label className="text-[9px] font-black text-muted uppercase tracking-wider mb-1 block">Activity Name</label>
-            <input type="text" value={activity} onChange={(e) => setActivity(e.target.value)}
-              className="w-full p-2.5 rounded-token-sm bg-surface-2 shadow-neu-inset outline-none font-bold text-ink text-xs" />
+        <div>
+          <FieldLabel id="edit-routine-colour">Colour</FieldLabel>
+          <div role="group" aria-label="Colour mode" className="flex rounded-full bg-surface-2 p-1 mb-3">
+            {[[false, "One colour"], [true, "A colour per day"]].map(([per, label]) => (
+              <button key={label} type="button" onClick={() => setMode(per)} aria-pressed={perDay === per}
+                className={cx("flex-1 rounded-full py-1.5 text-xs font-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                  perDay === per ? "bg-surface text-info-ink shadow-neu-sm" : "text-muted-ink")}>
+                {label}
+              </button>
+            ))}
           </div>
-
-          <div>
-            <label className="text-[9px] font-black text-muted uppercase tracking-wider mb-1 block">Time</label>
-            <input type="time" value={time} onChange={(e) => setTime(e.target.value)}
-              className="w-full p-2.5 rounded-token-sm bg-surface-2 shadow-neu-inset outline-none font-bold text-ink text-xs" />
-          </div>
-
-          <div>
-            <label className="text-[9px] font-black text-muted uppercase tracking-wider mb-1 block">Repeat Days</label>
-            <div className="flex flex-wrap gap-1.5">
-              {allDays.map((day) => (
-                <button key={day} type="button" onClick={() => toggleDay(day)}
-                  className={`px-2.5 py-1.5 rounded-token-sm font-bold text-[9px] transition-all flex items-center gap-1
-                    ${selectedDays.includes(day) ? "bg-grad-hero text-on-brand shadow-neu-sm" : "bg-surface-2 text-muted hover:shadow-neu-sm"}`}>
-                  <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: getDayColor(day) }}></span>
-                  {day}
+          {perDay && (
+            <div role="group" aria-label="Day to colour" className="flex flex-wrap gap-1.5 mb-3">
+              {days.map((d) => (
+                <button key={d} type="button" onClick={() => setColorDay(d)} aria-pressed={colorDay === d}
+                  className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                    colorDay === d ? "ring-2 ring-focus-ring bg-surface text-ink" : "bg-surface-2 text-muted-ink")}>
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ background: dayColors[d] || firstColor }} />{d}
                 </button>
               ))}
             </div>
-          </div>
-
-          <div>
-            <label className="text-[9px] font-black text-muted uppercase tracking-wider mb-1.5 flex items-center gap-1"><Palette size={10} /> Colors</label>
-
-            <div className="flex items-center gap-1.5 mb-2">
-              <button onClick={() => { setApplyAllSame(true); setActiveDayForColor(null); }}
-                className={`text-[8px] px-2.5 py-1 rounded-token-sm font-bold transition-all
-                  ${applyAllSame ? 'bg-grad-hero text-on-brand' : 'bg-surface-2 text-muted'}`}>
-                All Same
-              </button>
-              <button onClick={() => setApplyAllSame(false)}
-                className={`text-[8px] px-2.5 py-1 rounded-token-sm font-bold transition-all
-                  ${!applyAllSame ? 'bg-grad-hero text-on-brand' : 'bg-surface-2 text-muted'}`}>
-                Per Day
-              </button>
-            </div>
-
-            {!applyAllSame && selectedDays.length > 0 && (
-              <div className="flex flex-wrap gap-1 mb-2">
-                {selectedDays.map(day => (
-                  <button key={day} onClick={() => setActiveDayForColor(day)}
-                    className={`text-[8px] px-2 py-1 rounded-token-sm font-bold transition-all flex items-center gap-1
-                      ${activeDayForColor === day ? 'ring-2 ring-focus-ring bg-surface scale-105 shadow-neu-sm' : 'bg-surface-2 text-muted hover:bg-[rgb(var(--ink)/0.06)]'}`}>
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: getDayColor(day) }}></span>
-                    {day}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {!applyAllSame && activeDayForColor && (
-              <p className="text-[9px] text-brand font-bold mb-1.5 flex items-center gap-1">
-                <Palette size={10} /> <span className="uppercase">{activeDayForColor}</span>
-                <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: getDayColor(activeDayForColor) }}></span>
-              </p>
-            )}
-            {applyAllSame && selectedDays.length > 0 && (
-              <p className="text-[9px] text-brand font-bold mb-1.5 flex items-center gap-1"><Palette size={10} /> All {selectedDays.length} days</p>
-            )}
-
-            {/* Color palette — swatches use inline style (functional UI, not theme surface) */}
-            <div className="grid grid-cols-6 gap-1.5">
-              {COLOR_PALETTE.map((colorOption) => {
-                let isSelected = false;
-                if (applyAllSame && selectedDays.length > 0) {
-                  isSelected = selectedDays.every(day => getDayColor(day) === colorOption.color);
-                } else if (activeDayForColor) {
-                  isSelected = getDayColor(activeDayForColor) === colorOption.color;
-                }
-
-                return (
-                  <button key={colorOption.color} type="button" onClick={() => handleColorSelect(colorOption.color)}
-                    className={`w-full aspect-square rounded-token-sm transition-all duration-200 flex items-center justify-center
-                      ${isSelected ? 'scale-110 shadow-neu ring-2 ring-offset-1 ring-muted' : 'hover:scale-105 shadow-neu-sm'}`}
-                    style={{ backgroundColor: colorOption.color, maxHeight: '32px' }}
-                    title={colorOption.name}>
-                    {isSelected && <Check size={15} strokeWidth={3} className="text-on-brand" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <button onClick={handleSave}
-            className="w-full py-2.5 rounded-token-md bg-grad-hero text-on-brand font-black text-xs hover:opacity-90 transition-all shadow-neu-sm hover:shadow-neu">
-            <Save size={13} className="inline -mt-0.5 mr-1.5" />Save Changes
-          </button>
+          )}
+          <Swatches colors={ROUTINE_COLORS} value={shown} onPick={pick} labelledBy="edit-routine-colour" />
         </div>
       </div>
-    </div>
+      {error && <p role="alert" className="mt-3 text-xs font-bold text-focus-ink">{error}</p>}
+    </RoutinePopup>
   );
 }
