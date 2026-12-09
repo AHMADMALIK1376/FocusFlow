@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { CalendarSync, Plus, TriangleAlert } from "lucide-react";
 import { Button, Input, Select, Badge, EmptyState, DeleteButton } from "../ui";
-import { Panel } from "../dashboard/DashKit";
+import Folder from "../dashboard/folder/Folder";
 import { PanelLoading, useFirstLoad } from "../common/LoadingSpinner";
 import { classMoveAPI, subjectAPI } from "../../services/api";
 import { todayKey, spanLabel } from "./DaysOffPanel";
@@ -92,16 +92,14 @@ export default function MovedClassesPanel() {
   const calledOff = form.outcome === "off";
 
   return (
-    <Panel
-      className="mt-5"
-      title="Moved classes"
-      subtitle="One class on one date — a teacher taking it another day, or calling it off that week."
-      right={
-        <Button size="sm" variant="soft" onClick={() => setOpen((o) => !o)} className="gap-1" disabled={slots.length === 0}>
-          <Plus size={14} /> Move a class
+    <Folder tone="neutral" icon={<CalendarSync size={13} aria-hidden="true" />} label="Moved classes" testId="moved-classes-folder" className="self-start">
+      <div className="flex items-start justify-between gap-3 mb-3">
+        <p className="text-xs text-muted min-w-0">One class on one date: a teacher taking it another day, or calling it off that week.</p>
+        <Button size="sm" variant="soft" onClick={() => setOpen((o) => !o)} className="w-9 !px-0 shrink-0" disabled={slots.length === 0} aria-label="Move a class" aria-expanded={open} title="Move a class">
+          <Plus size={16} />
         </Button>
-      }
-    >
+      </div>
+
       {clashes.length > 0 && (
         <div className="mb-4 rounded-xl border border-warn/40 bg-warn/10 p-3" role="status">
           <p className="flex items-center gap-2 text-xs font-bold text-ink">
@@ -180,20 +178,21 @@ export default function MovedClassesPanel() {
         <ul className="divide-y divide-[rgb(var(--ink)/0.07)] max-h-56 overflow-y-auto pr-1">
           {items.map((m) => (
             <li key={m.id} className="flex items-center gap-3 py-2.5">
-              <Badge tone={m.toDate ? "warn" : "muted"}>{m.toDate ? "Moved" : "Called off"}</Badge>
-              <span className="flex-1 min-w-0 text-sm text-ink truncate">
-                {m.subjectName || "Class"}
-                <span className="text-muted">
-                  {" · "}{spanLabel(m.fromDate, m.fromDate)}
+              <CalendarSync size={14} className="shrink-0 text-brand-ink" aria-hidden="true" />
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-bold text-ink truncate">{m.subjectName || "Class"}</span>
+                <span className="block text-xs text-muted">
+                  {spanLabel(m.fromDate, m.fromDate)}
                   {m.toDate ? ` → ${spanLabel(m.toDate, m.toDate)}` : ""}
                   {m.startTime ? `, ${m.startTime}${m.endTime ? `–${m.endTime}` : ""}` : ""}
                 </span>
               </span>
+              <Badge tone={m.toDate ? "warn" : "muted"}>{m.toDate ? "Moved" : "Called off"}</Badge>
               <DeleteButton onClick={() => onDelete(m.id)} title="Put it back" />
             </li>
           ))}
         </ul>
       )}
-    </Panel>
+    </Folder>
   );
 }

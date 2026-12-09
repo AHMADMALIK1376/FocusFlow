@@ -130,3 +130,16 @@ test("putting a class back deletes the move", async () => {
   fireEvent.click(screen.getByRole("button", { name: /put it back/i }));
   await waitFor(() => expect(api.remove).toHaveBeenCalledWith("m1"));
 });
+
+test("it is a folder with a + button that opens and closes the form", async () => {
+  render(<MovedClassesPanel />);
+  await screen.findByText("Nothing moved");
+  expect(screen.getByTestId("moved-classes-folder")).toHaveTextContent(/moved classes/i);
+  const plus = screen.getByRole("button", { name: "Move a class" });
+  expect(plus).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(plus);
+  expect(plus).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByLabelText(/which class/i)).toBeInTheDocument();
+  fireEvent.click(plus);
+  expect(screen.queryByLabelText(/which class/i)).toBeNull();
+});

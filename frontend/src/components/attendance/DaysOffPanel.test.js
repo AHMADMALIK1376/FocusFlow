@@ -181,3 +181,18 @@ test("a feed that cannot be read says so and changes nothing", async () => {
   fireEvent.click(screen.getByRole("button", { name: /public holidays/i }));
   expect(await screen.findByText("Could not read the public holiday calendar right now.")).toBeInTheDocument();
 });
+
+test("it is a folder with a + button and the Public holidays button side by side", async () => {
+  render(<DaysOffPanel />);
+  await screen.findByText("Nothing marked");
+  const folder = screen.getByTestId("days-off-folder");
+  expect(folder).toHaveTextContent(/days off/i);
+  const plus = screen.getByRole("button", { name: "Add days off" });
+  expect(plus).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByRole("button", { name: /public holidays/i })).toBeInTheDocument();
+  fireEvent.click(plus);
+  expect(plus).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByLabelText("From")).toBeInTheDocument();
+  fireEvent.click(plus);
+  expect(screen.queryByLabelText("From")).toBeNull();
+});

@@ -6,6 +6,15 @@ Update this file with every change.
 
 ---
 
+## 2026-12-10 — Attendance redesign: skyline hero (#44)
+- **Layout B from the canvas:** the 3D skyline on a peach card with a Selected day folder and a Needs attention folder beside it; one stats strip; By subject; Days off and Moved classes as folders. Why: the page looked bare because most of the year is empty tiles and the stats floated in the corners. Rejected: A (stat folders on top) and C (insights rail), the owner chose B.
+- **Term / Full year switch, Term by default:** Term keeps only the weeks that have classes plus a week either side (`termWindow`, never under 8 weeks), so the towers are big. Why: classes run Sep to Dec. Rejected: always the whole year (tiny towers), a manual date range (more UI for the same result). A year strip under the chart outlines the weeks in view.
+- **Selected day:** a click or tap on a tower picks it (hover tooltip unchanged); arrows step through class days; it opens on the busiest day. Selection is kept by date, not tower position, so it survives switching Term / Full year.
+- **Needs attention:** subjects the overview marks at risk, with "attend the next N classes in a row to get back to 75%" (`classesToRecover`, counts only held classes like the percentage). Why: gives the warning an action. The page loads the overview once and passes it to By subject.
+- **The skyline now scales to its column** (capped at twice its natural size) instead of scrolling sideways; phones still scroll it from 560 px with the swipe hint. Rejected: the old fixed width (left empty space beside the new folders).
+- **Days off and Moved classes** became folders. Both have a + button (opens the same form as before); Days off keeps its Public holidays button next to it. No behaviour or API change.
+- No backend change.
+
 ## 2026-12-10 — Daily Routine redesign (#41)
 
 - **What the owner asked:** rebuild Daily Routine and its pop-ups to the design he approved on the canvas (boards `RoutinePage.dc.html` and `RoutinePopups.dc.html`), with better pop-ups that never scroll. Plan: `docs/superpowers/specs/2026-12-10-routine-folders.md`.

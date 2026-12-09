@@ -17,7 +17,7 @@
 // (4) each tower memoized so only the previously/now-hovered pair re-render.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useAccountYears } from '../features/account/useAccountYears';
-import { ChevronDown, TriangleAlert, Check, X, Clock, Minus, Box, BarChart3, LayoutGrid, FileText } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, TriangleAlert, Check, X, Clock, Minus, Box, BarChart3, LayoutGrid, FileText, CalendarDays, ShieldCheck } from "lucide-react";
 import { subjectAttendanceAPI, calendarOverrideAPI, examAPI } from "../services/api";
 import { PageShell, Panel } from "../components/dashboard/DashKit";
 import { PanelLoading } from "../components/common/LoadingSpinner";
@@ -25,6 +25,8 @@ import PageMascot from "../components/common/PageMascot";
 import DaysOffPanel from "../components/attendance/DaysOffPanel";
 import MovedClassesPanel from "../components/attendance/MovedClassesPanel";
 import { subjectPalette } from "../components/subjects/subjectPalette";
+import Folder from "../components/dashboard/folder/Folder";
+import { termWindow, classesToRecover, neighbourDay } from "../features/attendance/skylineRules";
 
 const DAYS = 7;
 
@@ -296,20 +298,16 @@ function computeStreaks(classDays) {
   return { longest, current };
 }
 
-// Overlaid stat block, laid out like the reference: label, then a big figure with
-// its unit and date range stacked beside it.
-function Stat({ label, value, unit, sub, align = "left", sage = false }) {
-  const right = align === "right";
+// One figure of the stats strip: a small label, the big number with its unit, and a line under it.
+function StatCell({ label, value, unit, sub, tone }) {
   return (
-    <div className={right ? "text-right" : ""}>
-      <p className="text-sm text-muted mb-0.5">{label}</p>
-      <div className={`flex items-baseline gap-2 ${right ? "justify-end" : ""}`}>
-        <span className={`text-5xl font-black leading-none tabular-nums ${sage ? "text-sage-deep" : "text-brand"}`}>{value}</span>
-        <span className="text-left">
-          <span className="block text-sm font-bold text-ink leading-tight">{unit}</span>
-          <span className="block text-[11px] text-muted leading-tight">{sub}</span>
-        </span>
-      </div>
+    <div className="min-w-0">
+      <p className="text-[10px] font-black uppercase tracking-[0.08em] text-muted">{label}</p>
+      <p className="mt-1 flex items-baseline gap-1.5">
+        <span className={`text-4xl font-black leading-none tabular-nums ${tone}`}>{value}</span>
+        <span className="text-sm font-bold text-ink">{unit}</span>
+      </p>
+      <p className="mt-1 text-xs text-muted truncate">{sub}</p>
     </div>
   );
 }
@@ -318,7 +316,7 @@ function Stat({ label, value, unit, sub, align = "left", sage = false }) {
 // [byDate, year, brand] change (not per hover), so between hover-triggered
 // re-renders they're the same values — React.memo can then bail out for every
 // tower except the previously-hovered and newly-hovered pair.
-const Tower = React.memo(function Tower({ dataKey, pointsTop, pointsRight, pointsLeft, fillTop, fillRight, fillLeft, isHovered, dashed }) {
+const Tower = React.memo(function Tower({ dataKey, pointsTop, pointsRight, pointsLeft, fillTop, fillRight, fillLeft, isHovered, dashed, selected }) {
   return (
     <g
       data-key={dataKey}
@@ -332,6 +330,9 @@ const Tower = React.memo(function Tower({ dataKey, pointsTop, pointsRight, point
       <polygon points={pointsTop} fill={fillTop} stroke={fillTop} strokeWidth={EDGE_WIDTH} strokeLinejoin="round" />
       {/* A marked day off — a holiday, or a day in a paper period — is outlined rather
           than recoloured, so it stays legible in every palette and camera angle. */}
+      {selected && (
+        <polygon points={pointsTop} fill="none" stroke="rgb(var(--ink))" strokeWidth={1.8} strokeLinejoin="round" />
+      )}
       {dashed && (
         <polygon
           points={pointsTop}
@@ -398,14 +399,18 @@ function Bead({ kind, palette, label, onEnter, onLeave }) {
 
 // Per-subject attendance as a bead string (one bead per class, in date order), with the same
 // attended / missed / % numbers as the attendance report sent after each "Did you attend?".
-export function SubjectBreakdown({ byDate, year }) {
-  const [data, setData] = useState(null);
+// The page already loads the overview for its "Needs attention" folder and passes it in (null while it
+// loads); on its own the component fetches it.
+export function SubjectBreakdown({ byDate, year, overview }) {
+  const [own, setOwn] = useState(null);
   const [tip, setTip] = useState(null); // { x, y, title, text }
   useEffect(() => {
+    if (overview !== undefined) return undefined;
     let alive = true;
-    subjectAttendanceAPI.getOverview().then((d) => alive && setData(d)).catch(() => alive && setData({ subjects: [] }));
+    subjectAttendanceAPI.getOverview().then((d) => alive && setOwn(d)).catch(() => alive && setOwn({ subjects: [] }));
     return () => { alive = false; };
-  }, []);
+  }, [overview]);
+  const data = overview !== undefined ? overview : own;
   const beadMap = useMemo(() => subjectBeads(byDate, year), [byDate, year]);
   if (!data) return null;
   const rows = (data.subjects || []).slice().sort((a, b) => a.name.localeCompare(b.name));
@@ -496,6 +501,9 @@ export default function AttendanceSkylinePage() {
   const [yearOpen, setYearOpen] = useState(false);
   const [hover, setHover] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [overview, setOverview] = useState(null); // per-subject percentages, for "Needs attention" and "By subject"
+  const [scope, setScope] = useState("term"); // "term": the weeks with classes; "year": all of it
+  const [selectedKey, setSelectedKey] = useState(null); // the day in the Selected day folder (null: the busiest)
   const yearRef = useRef(null);
   const brand = useBrandRgb();
   const sage = useSageRgb();
@@ -521,6 +529,8 @@ export default function AttendanceSkylinePage() {
       })
       .catch(() => { if (alive) { setByDate({}); setLoading(false); } });
 
+    subjectAttendanceAPI.getOverview().then((d) => alive && setOverview(d)).catch(() => alive && setOverview({ subjects: [], failed: true }));
+
     // Holidays and paper periods, and the papers themselves. Best effort: the skyline is
     // about attendance, so if either call fails it simply draws without the days off.
     Promise.all([calendarOverrideAPI.getAll(), examAPI.getAll()])
@@ -537,8 +547,8 @@ export default function AttendanceSkylinePage() {
   const DAY = view.DAY;
   const HS = view.hs;
 
-  // Data pass: depends on the attendance and the year only, never on the camera.
-  const { raw, stats, monthTicks, weekToTick, totalWeeks, maxTowerH } = useMemo(() => {
+  // Data pass: depends on the attendance, the year and Term / Full year, never on the camera.
+  const { raw, days, classDayKeys, stats, monthTicks, weekToTick, totalWeeks, maxTowerH, yearWeeks } = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const jan1 = new Date(year, 0, 1);
@@ -549,13 +559,13 @@ export default function AttendanceSkylinePage() {
     lastSaturday.setDate(dec31.getDate() + (6 - dec31.getDay()));
     const weeks = Math.round((lastSaturday - firstSunday) / (7 * 86400000)) + 1;
 
-    const raw = [];
+    const all = [];
     const classDays = [];
-    const ticks = [];
-    const weekToTickArr = [];
+    const yearTicks = [];
+    const weekHasClass = new Array(weeks).fill(false);
+    const weekTotals = new Array(weeks).fill(0);
     let total = 0;
     let busiest = { attended: 0, date: null };
-    let maxTowerH = 0;
 
     // Pass 1: walk the full 53x7 grid (including out-of-year padding weeks,
     // needed to keep the parallelogram rectangular) to collect stats and find
@@ -564,46 +574,78 @@ export default function AttendanceSkylinePage() {
       const weekStart = new Date(firstSunday);
       weekStart.setDate(firstSunday.getDate() + w * 7);
       if (weekStart.getDate() <= 7 && weekStart.getFullYear() === year) {
-        ticks.push({ w, label: weekStart.toLocaleString("default", { month: "short" }) });
+        yearTicks.push({ w, label: weekStart.toLocaleString("default", { month: "short" }), start: new Date(weekStart) });
       }
-      weekToTickArr[w] = ticks.length - 1;
       for (let d = 0; d < DAYS; d++) {
         const date = new Date(weekStart);
         date.setDate(weekStart.getDate() + d);
         const inYear = date.getFullYear() === year;
         const isFuture = date > today;
-        const rec = inYear && !isFuture ? byDate[toLocalKey(date)] : null;
+        const key = toLocalKey(date);
+        const rec = inYear && !isFuture ? byDate[key] : null;
         const attended = rec ? rec.present + rec.late : 0;
         if (rec) {
           classDays.push({ date, attended });
           total += attended;
+          weekHasClass[w] = true;
+          weekTotals[w] += attended;
           if (attended > busiest.attended) busiest = { attended, date };
-          maxTowerH = Math.max(maxTowerH, attended * UNIT_H + BASE_H);
         }
         if (inYear) {
-          raw.push({
-            w, d, date, attended,
+          const off = isFuture ? null : offDays[key] || null;
+          all.push({
+            w, d, date, key, attended,
             absent: rec ? rec.absent : 0,
             classes: rec && Array.isArray(rec.classes) ? rec.classes : [],
             hasClass: Boolean(rec),
             isFuture,
             level: levelForCount(attended),
-            dayOff: isFuture ? null : offDays[toLocalKey(date)] || null,
+            dayOff: off,
+            label: formatDate(date),
+            papers: off && off.papers.length ? off.papers : null,
+            sub: off
+              ? off.followsWeekday ? `${off.label} · runs ${off.followsWeekday}'s classes` : off.label
+              : rec
+                ? `${attended} class${attended === 1 ? "" : "es"} attended${rec.absent ? ` · ${rec.absent} missed` : ""}`
+                : isFuture ? "Upcoming" : "No classes scheduled",
           });
         }
       }
     }
 
+    // Term view keeps only the weeks that have classes (and a week of air either side), moved up to start at 0.
+    const win = scope === "term" ? termWindow(weekHasClass) : { start: 0, end: weeks };
+    const raw = all.filter((c) => c.w >= win.start && c.w < win.end).map((c) => ({ ...c, w: c.w - win.start }));
+    const ticks = yearTicks.filter((t) => t.w >= win.start && t.w < win.end).map((t) => ({ w: t.w - win.start, label: t.label }));
+    // A window that opens mid-month still names its first month.
+    if (win.start > 0 && (ticks.length === 0 || ticks[0].w >= 3)) {
+      const mid = new Date(firstSunday);
+      mid.setDate(firstSunday.getDate() + win.start * 7 + 3);
+      ticks.unshift({ w: 0, label: mid.toLocaleString("default", { month: "short" }) });
+    }
+    const weekToTickArr = [];
+    for (let w = 0; w < win.end - win.start; w++) {
+      let idx = -1;
+      ticks.forEach((t, i) => { if (t.w <= w) idx = i; });
+      weekToTickArr[w] = idx;
+    }
+    let maxTowerH = 0;
+    raw.forEach((c) => { if (c.hasClass) maxTowerH = Math.max(maxTowerH, c.attended * UNIT_H + BASE_H); });
+
     const { longest, current } = computeStreaks(classDays);
     return {
       raw,
+      days: new Map(all.map((c) => [c.key, c])),
+      classDayKeys: all.filter((c) => c.hasClass).map((c) => c.key),
       stats: { total, busiest, longest, current, classDayCount: classDays.length },
       monthTicks: ticks,
       weekToTick: weekToTickArr,
-      totalWeeks: weeks,
+      totalWeeks: win.end - win.start,
       maxTowerH,
+      // For the year strip under the chart: each week's classes, the month marks, and the weeks in view.
+      yearWeeks: { totals: weekTotals, ticks: yearTicks, start: win.start, end: win.end },
     };
-  }, [byDate, year, offDays]);
+  }, [byDate, year, offDays, scope]);
 
   // Geometry pass: reruns on every frame of a camera move. Each <Tower> is memoized on its
   // point strings, so only towers whose geometry actually changed repaint.
@@ -641,15 +683,12 @@ export default function AttendanceSkylinePage() {
         // of the tower — computed once here instead of measured via the DOM.
         anchorX: (t0[0] + t1[0] + t2[0] + t3[0]) / 4,
         anchorY: Math.min(t0[1], t1[1], t2[1], t3[1]),
-        label: formatDate(cell.date),
+        dateKey: cell.key,
+        label: cell.label,
         classes: cell.classes,
         dayOff: off,
-        papers: off && off.papers.length ? off.papers : null,
-        sub: off
-          ? off.followsWeekday ? `${off.label} · runs ${off.followsWeekday}'s classes` : off.label
-          : cell.hasClass
-            ? `${cell.attended} class${cell.attended === 1 ? "" : "es"} attended${cell.absent ? ` · ${cell.absent} missed` : ""}`
-            : cell.isFuture ? "Upcoming" : "No classes scheduled",
+        papers: cell.papers,
+        sub: cell.sub,
         pointsTop: pts([t0, t1, t2, t3]),
         pointsRight: pts([p1, p2, t2, t1]),
         pointsLeft: pts([p2, p3, t3, t2]),
@@ -727,45 +766,31 @@ export default function AttendanceSkylinePage() {
     setHover(null);
   }
 
+  // Tower keys are positions in the window, so a new window or year makes an old tooltip point at the wrong day.
+  useEffect(() => { hoverKeyRef.current = null; setHover(null); }, [scope, year]);
+
   const activeTickIdx = hover ? weekToTick[hover.w] : -1;
   const activeDay = hover ? hover.d : -1;
 
-  const statTotal = (
-    <Stat
-      align="right"
-      label={`${year} total`}
-      value={stats.total.toLocaleString()}
-      unit="classes"
-      sub={`across ${stats.classDayCount} class day${stats.classDayCount === 1 ? "" : "s"}`}
-    />
-  );
-  const statBusiest = (
-    <Stat
-      align="right"
-      sage
-      label="Busiest day"
-      value={stats.busiest.attended}
-      unit="classes"
-      sub={stats.busiest.date ? formatDate(stats.busiest.date) : "—"}
-    />
-  );
-  const statLongest = (
-    <Stat
-      sage
-      label="Longest streak"
-      value={stats.longest.len}
-      unit="days"
-      sub={rangeLabel(stats.longest.start, stats.longest.end)}
-    />
-  );
-  const statCurrent = (
-    <Stat
-      label="Current streak"
-      value={stats.current.len}
-      unit="days"
-      sub={rangeLabel(stats.current.start, stats.current.end)}
-    />
-  );
+  // The Selected day folder: a tapped tower, else the busiest day. The arrows step through class days.
+  const defaultKey = stats.busiest.date ? toLocalKey(stats.busiest.date) : classDayKeys[classDayKeys.length - 1] || null;
+  const selectedDate = selectedKey && days.has(selectedKey) ? selectedKey : defaultKey;
+  const sel = selectedDate ? days.get(selectedDate) : null;
+  const prevKey = selectedDate ? neighbourDay(classDayKeys, selectedDate, -1) : null;
+  const nextKey = selectedDate ? neighbourDay(classDayKeys, selectedDate, 1) : null;
+
+  function handleClick(e) {
+    const g = e.target.closest && e.target.closest("[data-key]");
+    const cell = g ? cellByKey.get(g.getAttribute("data-key")) : null;
+    if (cell) setSelectedKey(cell.dateKey);
+  }
+
+  const threshold = (overview && overview.atRiskBelow) || 75;
+  const atRisk = overview && !overview.failed && (overview.subjects || []).length > 0 ? overview.subjects.filter((x) => x.isAtRisk) : null; // null: nothing to say yet
+  const weekMax = Math.max(1, ...yearWeeks.totals);
+  const weekCount = yearWeeks.totals.length;
+
+  const stat = (props) => <StatCell {...props} />;
 
   return (
     <PageShell>
@@ -813,7 +838,7 @@ export default function AttendanceSkylinePage() {
               <button
                 key={y}
                 type="button"
-                onClick={() => { setYear(y); setYearOpen(false); }}
+                onClick={() => { setYear(y); setSelectedKey(null); setYearOpen(false); }}
                 className={`w-full text-left px-3 py-1.5 text-xs font-semibold text-ink hover:bg-ink/5 transition-colors ${y === year ? "bg-ink/5" : ""}`}
               >
                 {y}
@@ -825,125 +850,255 @@ export default function AttendanceSkylinePage() {
         </div>
       </div>
 
-      {/* One card holds everything. The skyline runs corner to corner, which
-          leaves the top-right and bottom-left empty — the stats sit in that
-          negative space, exactly as in the reference. */}
-      <Panel className="relative">
-        <div className={`${viewKey === "iso" ? "hidden xl:flex" : "hidden"} flex-col gap-6 absolute top-7 right-7 z-10 items-end`}>
-          {statTotal}
-          {statBusiest}
-        </div>
-        <div className={`${viewKey === "iso" ? "hidden xl:flex" : "hidden"} flex-col gap-6 absolute bottom-7 left-7 z-10`}>
-          {statLongest}
-          {statCurrent}
-        </div>
+      {/* The hero: the skyline and its year strip on a soft peach card, the day you picked beside it. */}
+      <section
+        className="rounded-token-lg shadow-neu p-4 sm:p-6 grid gap-5 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_21rem]"
+        style={{ background: "linear-gradient(165deg, color-mix(in srgb, rgb(var(--brand)) 13%, rgb(var(--surface))), rgb(var(--surface)) 65%)" }}
+      >
+        <div className="min-w-0">
+          <div className="flex items-center justify-between gap-3 flex-wrap mb-2">
+            <div className="flex items-center gap-2 text-[11px] font-bold text-muted" aria-hidden="true">
+              Fewer
+              {[0, 1, 2, 3, 4].map((l) => (
+                <span key={l} className="w-3.5 h-3.5 rounded-[5px]" style={{ background: `rgb(${levelRgb(brand, l).join(",")})` }} />
+              ))}
+              More
+            </div>
+            <div role="radiogroup" aria-label="How much of the year to show" className="flex items-center gap-1 rounded-full bg-surface shadow-neu-sm p-1">
+              {[["term", "Term"], ["year", "Full year"]].map(([key, text]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={scope === key}
+                  onClick={() => setScope(key)}
+                  className={`rounded-full px-3 h-7 text-xs font-bold transition-colors ${scope === key ? "bg-grad-hero text-on-brand shadow-clay-brand" : "text-muted hover:text-ink"}`}
+                >
+                  {text}
+                </button>
+              ))}
+            </div>
+          </div>
 
-        <div className="overflow-x-auto" ref={wrapRef} onScroll={handlePointerLeave}>
-          <svg
-            width={width}
-            height={height}
-            viewBox={`0 0 ${width} ${height}`}
-            className="w-full min-w-[640px] h-auto md:w-auto md:min-w-0"
-            style={{ maxWidth: "none", cursor: "pointer" }}
-            role="img"
-            aria-label={`${VIEWS[viewKey].label} view of the attendance chart for ${year}`}
-            onPointerMove={handlePointerMove}
-            onPointerDown={(e) => { if (e.pointerType === "touch") handlePointerMove(e); }}
-            onPointerLeave={handlePointerLeave}
-          >
-            {/* Out-of-year padding cells (the partial weeks before Jan 1 / after
-                Dec 31 needed to keep the grid rectangular) were never added to
-                renderCells, so the slab starts and ends clean with no filler. */}
-            {renderCells.map((cell) => (
-              <Tower
-                key={cell.key}
-                dataKey={cell.key}
-                pointsTop={cell.pointsTop}
-                pointsRight={cell.pointsRight}
-                pointsLeft={cell.pointsLeft}
-                fillTop={cell.fillTop}
-                fillRight={cell.fillRight}
-                fillLeft={cell.fillLeft}
-                dashed={cell.dashed}
-                isHovered={hover ? hover.key === cell.key : false}
+          <div className="overflow-x-auto" ref={wrapRef} onScroll={handlePointerLeave}>
+            <svg
+              width={width}
+              height={height}
+              viewBox={`0 0 ${width} ${height}`}
+              className="w-full min-w-[560px] md:min-w-0 h-auto mx-auto block"
+              style={{ maxWidth: width * 2, cursor: "pointer" }}
+              role="img"
+              aria-label={`${VIEWS[viewKey].label} view of the attendance chart for ${year}`}
+              onPointerMove={handlePointerMove}
+              onPointerDown={(e) => { if (e.pointerType === "touch") handlePointerMove(e); }}
+              onPointerLeave={handlePointerLeave}
+              onClick={handleClick}
+            >
+              {/* Out-of-year padding cells (the partial weeks before Jan 1 / after
+                  Dec 31 needed to keep the grid rectangular) were never added to
+                  renderCells, so the slab starts and ends clean with no filler. */}
+              {renderCells.map((cell) => (
+                <Tower
+                  key={cell.key}
+                  dataKey={cell.key}
+                  pointsTop={cell.pointsTop}
+                  pointsRight={cell.pointsRight}
+                  pointsLeft={cell.pointsLeft}
+                  fillTop={cell.fillTop}
+                  fillRight={cell.fillRight}
+                  fillLeft={cell.fillLeft}
+                  dashed={cell.dashed}
+                  selected={cell.dateKey === selectedDate}
+                  isHovered={hover ? hover.key === cell.key : false}
+                />
+              ))}
+
+              {(() => {
+                // Two straight lines — one under the months, one under the days —
+                // that meet at a shared corner. Both use the SAME combined offset
+                // (outMonth*AXIS_GAP + outDay*AXIS_GAP), so their w=0/d=0
+                // endpoint is the exact same point, not just visually close.
+                const lineStyle = { stroke: "rgb(var(--ink) / 0.22)", strokeWidth: 1 };
+                const textStyle = { fill: "rgb(var(--muted))", fontSize: 10, fontWeight: 700, transition: "fill 150ms ease" };
+                const textActiveStyle = { fill: "rgb(var(--brand))", fontWeight: 800 };
+
+                const showDayLabels = axes.showDays;
+                const monthLineStart = at(axes.monthAnchor(0));
+                const monthLineEnd = at(axes.monthAnchor(totalWeeks));
+                const dayLineStart = at(axes.dayAnchor(0));
+                const dayLineEnd = at(axes.dayAnchor(DAYS));
+
+                return (
+                  <g>
+                    <line x1={monthLineStart[0]} y1={monthLineStart[1]} x2={monthLineEnd[0]} y2={monthLineEnd[1]} style={lineStyle} />
+                    {showDayLabels && <line x1={dayLineStart[0]} y1={dayLineStart[1]} x2={dayLineEnd[0]} y2={dayLineEnd[1]} style={lineStyle} />}
+
+                    {monthTicks.map(({ w, label }, idx) => {
+                      const lab = at(axes.monthLabel(w));
+                      const active = idx === activeTickIdx;
+                      return (
+                        <text key={`m-${w}`} x={lab[0]} y={lab[1]} textAnchor="middle" style={active ? { ...textStyle, ...textActiveStyle } : textStyle}>
+                          {label}
+                        </text>
+                      );
+                    })}
+
+                    {showDayLabels && DAY_LABELS.map((lbl, d) => {
+                      const lab = at(axes.dayLabel(d + 0.5));
+                      const active = d === activeDay;
+                      return (
+                        <text key={`d-${d}`} x={lab[0]} y={lab[1]} textAnchor="middle" style={active ? { ...textStyle, ...textActiveStyle } : textStyle}>
+                          {lbl}
+                        </text>
+                      );
+                    })}
+                  </g>
+                );
+              })()}
+            </svg>
+          </div>
+
+          <p className="md:hidden text-[11px] text-muted text-center mt-1">Swipe sideways to see the whole chart. Tap a tower for its day.</p>
+
+          {Object.keys(offDays).length > 0 && (
+            <p className="text-[11px] text-muted mt-3 flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-[3px] border border-dashed border-ink/45 shrink-0" aria-hidden="true" />
+              Dashed days are marked off — a holiday or a paper day. Point at one to see which.
+            </p>
+          )}
+
+          {/* The whole year at a glance: a bar per week, with the weeks shown above outlined. */}
+          <div className="mt-4" data-testid="year-strip">
+            <p className="text-[10px] font-black uppercase tracking-[0.08em] text-muted mb-2">
+              Whole year{scope === "term" ? " · the term in view is outlined" : ""}
+            </p>
+            <div className="relative h-12" role="img" aria-label={`Classes attended each week of ${year}`}>
+              {yearWeeks.totals.map((n, w) => (
+                <span
+                  key={w}
+                  className="absolute bottom-0 rounded-t-[3px]"
+                  style={{
+                    left: `${(w / weekCount) * 100}%`,
+                    width: `${(0.7 / weekCount) * 100}%`,
+                    height: n ? `${Math.max(12, (n / weekMax) * 100)}%` : "2px",
+                    background: n ? "rgb(var(--brand))" : "rgb(var(--ink) / 0.14)",
+                  }}
+                />
+              ))}
+              <span
+                className="absolute inset-y-0 rounded-lg border-2 border-brand bg-[rgb(var(--brand)/0.1)]"
+                style={{ left: `${(yearWeeks.start / weekCount) * 100}%`, width: `${((yearWeeks.end - yearWeeks.start) / weekCount) * 100}%` }}
+                data-testid="term-outline"
               />
-            ))}
+            </div>
+            <div className="relative h-4 mt-1" aria-hidden="true">
+              {yearWeeks.ticks.map((t, i) => (
+                <span key={t.w} className={`absolute text-[10px] font-bold text-muted ${i % 2 ? "hidden sm:block" : ""}`} style={{ left: `${(t.w / weekCount) * 100}%` }}>{t.label}</span>
+              ))}
+            </div>
+          </div>
 
-            {(() => {
-              // Two straight lines — one under the months, one under the days —
-              // that meet at a shared corner. Both use the SAME combined offset
-              // (outMonth*AXIS_GAP + outDay*AXIS_GAP), so their w=0/d=0
-              // endpoint is the exact same point, not just visually close.
-              const lineStyle = { stroke: "rgb(var(--ink) / 0.22)", strokeWidth: 1 };
-              const textStyle = { fill: "rgb(var(--muted))", fontSize: 10, fontWeight: 700, transition: "fill 150ms ease" };
-              const textActiveStyle = { fill: "rgb(var(--brand))", fontWeight: 800 };
-
-              const showDayLabels = axes.showDays;
-              const monthLineStart = at(axes.monthAnchor(0));
-              const monthLineEnd = at(axes.monthAnchor(totalWeeks));
-              const dayLineStart = at(axes.dayAnchor(0));
-              const dayLineEnd = at(axes.dayAnchor(DAYS));
-
-              return (
-                <g>
-                  <line x1={monthLineStart[0]} y1={monthLineStart[1]} x2={monthLineEnd[0]} y2={monthLineEnd[1]} style={lineStyle} />
-                  {showDayLabels && <line x1={dayLineStart[0]} y1={dayLineStart[1]} x2={dayLineEnd[0]} y2={dayLineEnd[1]} style={lineStyle} />}
-
-                  {monthTicks.map(({ w, label }, idx) => {
-                    const lab = at(axes.monthLabel(w));
-                    const active = idx === activeTickIdx;
-                    return (
-                      <text key={`m-${w}`} x={lab[0]} y={lab[1]} textAnchor="middle" style={active ? { ...textStyle, ...textActiveStyle } : textStyle}>
-                        {label}
-                      </text>
-                    );
-                  })}
-
-                  {showDayLabels && DAY_LABELS.map((lbl, d) => {
-                    const lab = at(axes.dayLabel(d + 0.5));
-                    const active = d === activeDay;
-                    return (
-                      <text key={`d-${d}`} x={lab[0]} y={lab[1]} textAnchor="middle" style={active ? { ...textStyle, ...textActiveStyle } : textStyle}>
-                        {lbl}
-                      </text>
-                    );
-                  })}
-                </g>
-              );
-            })()}
-          </svg>
+          {loading && <PanelLoading message="Loading attendance…" />}
+          {!loading && stats.classDayCount === 0 && (
+            <p className="text-sm text-muted text-center py-4">
+              No attendance recorded for {year}. Mark attendance on a subject page to build your skyline.
+            </p>
+          )}
         </div>
 
-        <p className="md:hidden text-[11px] text-muted text-center mt-1">Swipe sideways to see the whole year. Tap a tower for its day.</p>
+        <div className="grid gap-5 content-start min-w-0 md:grid-cols-2 xl:grid-cols-1">
+          <Folder tone="info" icon={<CalendarDays size={13} aria-hidden="true" />} label="Selected day" testId="selected-day">
+            {sel ? (
+              <>
+                <div aria-live="polite">
+                <p className="text-xl font-black text-ink leading-tight">{sel.date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</p>
+                <p className="text-xs font-bold text-ink/70 mt-0.5">
+                  {sel.sub}{selectedDate === defaultKey && stats.busiest.date ? ` · the busiest day of ${year}` : ""}
+                </p>
+                </div>
+                {sel.papers && sel.papers.length > 0 && (
+                  <ul className="mt-3 space-y-1" aria-label="Papers that day">
+                    {sel.papers.map((title, i) => (
+                      <li key={i} className="flex items-center gap-2 text-xs font-bold text-ink"><FileText size={13} aria-hidden="true" /> {title}</li>
+                    ))}
+                  </ul>
+                )}
+                {sel.classes.length > 0 && (
+                  <ul className="mt-3 divide-y divide-[rgb(var(--ink)/0.08)]" aria-label="Classes that day">
+                    {sel.classes.map((c, i) => {
+                      const st = classStatus(c.status);
+                      return (
+                        <li key={i} className="flex items-center gap-3 py-2">
+                          <span className="grid place-items-center w-8 h-8 rounded-full bg-[rgb(var(--ink)/0.07)] shrink-0"><st.Icon size={15} className={st.tone} aria-hidden="true" /></span>
+                          <span className="min-w-0">
+                            <span className="block text-sm font-black text-ink truncate">{c.name || c.code || "Class"}</span>
+                            <span className="block text-xs text-ink/70">{st.text}</span>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </>
+            ) : (
+              <p className="text-sm text-ink/70">No classes marked in {year} yet. Mark attendance on a subject page and the day shows up here.</p>
+            )}
+            <div className="mt-3 flex items-center gap-2">
+              <button type="button" aria-label="Previous class day" aria-disabled={!prevKey} onClick={() => prevKey && setSelectedKey(prevKey)}
+                className="grid place-items-center w-9 h-9 rounded-full bg-surface shadow-neu-sm text-ink aria-disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                <ChevronLeft size={16} aria-hidden="true" />
+              </button>
+              <button type="button" aria-label="Next class day" aria-disabled={!nextKey} onClick={() => nextKey && setSelectedKey(nextKey)}
+                className="grid place-items-center w-9 h-9 rounded-full bg-surface shadow-neu-sm text-ink aria-disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+              <p className="ml-auto text-[11px] text-ink/70 text-right">Tap any tower to look at its day</p>
+            </div>
+          </Folder>
 
-        {/* Below the chart on narrower screens, where there's no room to overlay. */}
-        <div className={`grid grid-cols-2 sm:grid-cols-4 gap-5 ${viewKey === "iso" ? "xl:hidden" : ""} mt-5 pt-5 border-t border-[rgb(var(--ink)/0.08)]`}>
-          {statTotal}
-          {statBusiest}
-          {statLongest}
-          {statCurrent}
+          {atRisk && (atRisk.length > 0 ? (
+            <Folder tone="coral" icon={<TriangleAlert size={13} aria-hidden="true" />} label="Needs attention" testId="needs-attention">
+              <ul className="space-y-3">
+                {atRisk.slice(0, 3).map((x) => {
+                  const n = classesToRecover(x, threshold);
+                  return (
+                    <li key={x.id} className="flex items-start gap-3">
+                      <TriangleAlert size={18} className="mt-0.5 shrink-0 text-brand-ink" aria-hidden="true" />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-black text-ink">{x.name}</span>
+                        <span className="block text-xs text-ink/80">
+                          {x.percentage}% is below the {threshold}% you need.
+                          {n ? ` Attend the next ${n} class${n === 1 ? "" : "es"} in a row to get back to ${threshold}%.` : ""}
+                        </span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              {atRisk.length > 3 && <p className="mt-2 text-xs font-bold text-ink/80">+{atRisk.length - 3} more below {threshold}%, see By subject.</p>}
+            </Folder>
+          ) : (
+            <Folder tone="sage" icon={<ShieldCheck size={13} aria-hidden="true" />} label="Needs attention" testId="needs-attention">
+              <p className="text-sm font-black text-ink">Every subject is at {threshold}% or more.</p>
+              <p className="text-xs text-ink/80 mt-0.5">Nothing to catch up on right now.</p>
+            </Folder>
+          ))}
         </div>
+      </section>
 
-        {Object.keys(offDays).length > 0 && (
-          <p className="text-[11px] text-muted mt-3 flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-[3px] border border-dashed border-ink/45 shrink-0" aria-hidden="true" />
-            Dashed days are marked off — a holiday or a paper day. Point at one to see which.
-          </p>
-        )}
+      <section className="mt-5 rounded-token-lg bg-surface shadow-neu p-5 sm:p-6 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5" aria-label="Attendance in numbers">
+        <div>{stat({ label: `Total ${year}`, value: stats.total.toLocaleString(), unit: "classes", sub: `across ${stats.classDayCount} class day${stats.classDayCount === 1 ? "" : "s"}`, tone: "text-brand-ink" })}</div>
+        <div className="lg:border-l lg:border-[rgb(var(--ink)/0.08)] lg:pl-6">{stat({ label: "Longest streak", value: stats.longest.len, unit: "days", sub: rangeLabel(stats.longest.start, stats.longest.end), tone: "text-success-ink" })}</div>
+        <div className="lg:border-l lg:border-[rgb(var(--ink)/0.08)] lg:pl-6">{stat({ label: "Current streak", value: stats.current.len, unit: "days", sub: rangeLabel(stats.current.start, stats.current.end), tone: "text-info-ink" })}</div>
+        <div className="lg:border-l lg:border-[rgb(var(--ink)/0.08)] lg:pl-6">{stat({ label: "Busiest day", value: stats.busiest.attended, unit: "classes", sub: stats.busiest.date ? formatDate(stats.busiest.date) : "—", tone: "text-warn-ink" })}</div>
+      </section>
 
-        {loading && <PanelLoading message="Loading attendance…" />}
-        {!loading && stats.classDayCount === 0 && (
-          <p className="text-sm text-muted text-center py-4">
-            No attendance recorded for {year}. Mark attendance on a subject page to build your skyline.
-          </p>
-        )}
-      </Panel>
+      <SubjectBreakdown byDate={byDate} year={year} overview={overview} />
 
-      <SubjectBreakdown byDate={byDate} year={year} />
-
-      <DaysOffPanel />
-
-      <MovedClassesPanel />
+      <div className="mt-5 grid gap-5 grid-cols-[minmax(0,1fr)] lg:grid-cols-2 items-start">
+        <DaysOffPanel />
+        <MovedClassesPanel />
+      </div>
 
       {hover && (
         <div

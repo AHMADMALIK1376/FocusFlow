@@ -52,7 +52,7 @@ async function renderPage() {
 
 test("on a phone the chart can scroll inside its card and says so", async () => {
   const { svg } = await renderPage();
-  expect(svg.getAttribute("class")).toContain("min-w-[640px]");
+  expect(svg.getAttribute("class")).toContain("min-w-[560px]");
   expect(screen.getByText(/swipe sideways/i)).toBeInTheDocument();
 });
 
