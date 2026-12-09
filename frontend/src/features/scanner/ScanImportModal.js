@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ImageUp, ClipboardPaste, ArrowLeft, ScanText, AlertTriangle } from "lucide-react";
+import { ImageUp, ClipboardPaste, ArrowLeft, ScanText, AlertTriangle, ShieldCheck } from "lucide-react";
 import { Button, Textarea, Field, Modal, SegmentedControl, Checkbox, Badge } from "../../components/ui";
 import { ocrPage } from "./ocr";
 import { rebuildRows } from "./tableLayout";
 import { subjectsScan } from "./kinds/subjects";
 import { examsScan } from "./kinds/exams";
 import { reconcile } from "./reconcile";
+import RoutinePopup, { PopupButton } from "../../components/routine/RoutinePopup";
+import { cx } from "../../components/ui/cx";
 
 // Kinds whose source is a multi-column portal table: read it by word position
 // first (a row's wrapped cells stay whole, column text never bleeds into its
@@ -94,7 +96,15 @@ function UnreadLines({ lines, title, open = false }) {
   );
 }
 
-export default function ScanImportModal({ open, onClose, kind, ctx, onDone }) {
+// Buttons in the folder look: the routine pop-ups' pill buttons (primary or plain).
+const FolderBtn = ({ variant = "ghost", className, ...props }) => <PopupButton kind={variant === "primary" ? "primary" : "ghost"} {...props} />;
+
+// look="folder": the folder-tab pop-up of the redesigned pages (Daily Routine, Subjects; see
+// docs/superpowers/specs/2026-12-10-routine-folders.md). It never scrolls inside: a long review grows the card
+// and the backdrop scrolls. `steps` lists how it works beside the drop zone. Without it, the older Modal look.
+export default function ScanImportModal({ open, onClose, kind, ctx, onDone, look, steps }) {
+  const folder = look === "folder";
+  const Btn = folder ? FolderBtn : Button;
   const [step, setStep] = useState("input"); // input | decide | review
   const [mode, setMode] = useState("image");
   const [file, setFile] = useState(null);
@@ -227,19 +237,22 @@ export default function ScanImportModal({ open, onClose, kind, ctx, onDone }) {
 
   const title = step === "input" ? kind.title : step === "decide" ? kind.decideTitle : kind.reviewTitle;
 
-  return (
-    <Modal
-      open={open}
-      onClose={busy ? undefined : onClose}
-      title={title}
-      maxWidthClassName={step === "review" ? "max-w-3xl" : "max-w-lg"}
-      noScrollbar
-      showClose={!busy}
-      className="p-5"
-    >
+  const body = (
+    <>
       {step === "input" && (
         <div className="space-y-4">
-          <p className="text-sm text-muted">{kind.intro}</p>
+          {!folder && <p className="text-sm text-muted">{kind.intro}</p>}
+          {folder ? (
+            <div role="group" aria-label="How to add it" className="flex rounded-full bg-surface-2 p-1">
+              {[["image", ImageUp, "Screenshot"], ["paste", ClipboardPaste, "Paste text"]].map(([v, Icon, label]) => (
+                <button key={v} type="button" aria-pressed={mode === v} onClick={() => { setMode(v); setError(""); }}
+                  className={cx("flex-1 inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                    mode === v ? "bg-surface text-brand-ink shadow-neu-sm" : "text-muted-ink hover:text-ink")}>
+                  <Icon size={14} aria-hidden="true" /> {label}
+                </button>
+              ))}
+            </div>
+          ) : (
           <SegmentedControl
             value={mode}
             onChange={(v) => { setMode(v); setError(""); }}
@@ -248,17 +261,32 @@ export default function ScanImportModal({ open, onClose, kind, ctx, onDone }) {
               { value: "paste", label: <span className="inline-flex items-center gap-1.5"><ClipboardPaste size={15} /> Paste text</span> },
             ]}
           />
+          )}
 
+          <div className={folder && steps ? "grid grid-cols-1 sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-4 sm:gap-5 items-start" : ""}>
+          <div>
           {mode === "image" ? (
             <div
               onClick={() => !busy && fileRef.current?.click()}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { e.preventDefault(); pickFile(e.dataTransfer.files?.[0]); }}
-              className="cursor-pointer rounded-token-lg border-2 border-dashed border-[rgb(var(--ink)/0.18)] hover:border-[rgb(var(--brand)/0.6)] p-4 text-center transition-colors"
+              role={folder ? "button" : undefined}
+              tabIndex={folder ? 0 : undefined}
+              aria-label={folder ? (preview ? "Choose a different screenshot" : "Choose a screenshot") : undefined}
+              onKeyDown={folder ? (e) => { if ((e.key === "Enter" || e.key === " ") && !busy) { e.preventDefault(); fileRef.current?.click(); } } : undefined}
+              className={folder
+                ? "cursor-pointer rounded-[20px] border-2 border-dashed border-[rgb(var(--brand)/0.35)] bg-[rgb(var(--brand)/0.05)] hover:border-[rgb(var(--brand)/0.65)] hover:bg-[rgb(var(--brand)/0.08)] p-4 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                : "cursor-pointer rounded-token-lg border-2 border-dashed border-[rgb(var(--ink)/0.18)] hover:border-[rgb(var(--brand)/0.6)] p-4 text-center transition-colors"}
             >
               <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => pickFile(e.target.files?.[0])} />
               {preview ? (
-                <img src={preview} alt="Screenshot to scan" className="max-h-56 mx-auto rounded-token-md" />
+                <img src={preview} alt="Screenshot to scan" className={cx("mx-auto rounded-token-md", folder ? "max-h-40" : "max-h-56")} />
+              ) : folder ? (
+                <div className="py-5">
+                  <span className="mx-auto mb-3 w-12 h-12 rounded-[16px] bg-surface shadow-neu-sm text-brand-ink flex items-center justify-center"><ImageUp size={22} aria-hidden="true" /></span>
+                  <p className="text-sm font-black text-ink">Tap to choose a screenshot</p>
+                  <p className="text-xs font-bold text-muted mt-1">or drag it here, or press Ctrl+V</p>
+                </div>
               ) : (
                 <div className="py-6">
                   <ImageUp size={30} className="mx-auto text-muted mb-2" />
@@ -270,13 +298,32 @@ export default function ScanImportModal({ open, onClose, kind, ctx, onDone }) {
           ) : (
             <Field label={kind.pasteLabel} hint={kind.pasteHint}>
               <Textarea
-                rows={8}
+                rows={folder ? 6 : 8}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder={kind.pastePlaceholder}
                 className="font-mono text-xs"
               />
             </Field>
+          )}
+
+          </div>
+          {folder && steps && (
+            <ol className="space-y-2.5" aria-label="How it works">
+              {steps.map((st, i) => (
+                <li key={st} className="flex gap-2.5 items-start rounded-[16px] bg-surface-2 px-3 py-2.5">
+                  <span className="w-6 h-6 shrink-0 rounded-full bg-brand text-on-brand text-[11px] font-black flex items-center justify-center">{i + 1}</span>
+                  <span className="text-xs font-bold text-ink leading-snug">{st}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          </div>
+
+          {folder && (
+            <p className="flex gap-2 items-start rounded-[16px] bg-[rgb(var(--success)/0.1)] px-3 py-2.5 text-xs font-bold text-ink">
+              <ShieldCheck size={15} className="shrink-0 mt-px text-success-ink" aria-hidden="true" /> {kind.privacyNote || kind.intro}
+            </p>
           )}
 
           {kind.InputExtras && <kind.InputExtras opts={opts} setOpts={setOpts} ctx={ctx} />}
@@ -293,10 +340,10 @@ export default function ScanImportModal({ open, onClose, kind, ctx, onDone }) {
           {error && <UnreadLines lines={unread} title="What the scanner read" open />}
 
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
-            <Button variant="primary" onClick={readInput} disabled={busy || (mode === "image" ? !file : !text.trim())} className="gap-1.5">
+            <Btn variant="ghost" onClick={onClose} disabled={busy}>Cancel</Btn>
+            <Btn variant="primary" onClick={readInput} disabled={busy || (mode === "image" ? !file : !text.trim())} className="gap-1.5">
               <ScanText size={16} /> {busy ? "Reading…" : "Scan"}
-            </Button>
+            </Btn>
           </div>
         </div>
       )}
@@ -315,10 +362,10 @@ export default function ScanImportModal({ open, onClose, kind, ctx, onDone }) {
             <p className="text-sm text-muted mt-1">{kind.replaceExplain}</p>
           </div>
           <div className="flex flex-wrap justify-between gap-2 pt-1">
-            <Button variant="ghost" onClick={() => setStep("input")} className="gap-1.5"><ArrowLeft size={16} /> Back</Button>
+            <Btn variant="ghost" onClick={() => setStep("input")} className="gap-1.5"><ArrowLeft size={16} /> Back</Btn>
             <div className="flex flex-wrap gap-2">
-              <Button variant="soft" onClick={() => { setReplace(false); setStep("review"); }}>No, keep both</Button>
-              <Button variant="primary" onClick={() => { setReplace(true); setStep("review"); }}>Yes, replace</Button>
+              <Btn variant="soft" onClick={() => { setReplace(false); setStep("review"); }}>No, keep both</Btn>
+              <Btn variant="primary" onClick={() => { setReplace(true); setStep("review"); }}>Yes, replace</Btn>
             </div>
           </div>
         </div>
@@ -326,7 +373,7 @@ export default function ScanImportModal({ open, onClose, kind, ctx, onDone }) {
 
       {step === "review" && (
         // Only the list scrolls; the summary and buttons stay inside the frame.
-        <div className="flex flex-col gap-3 max-h-[calc(85vh-6.5rem)]">
+        <div className={cx("flex flex-col gap-3", !folder && "max-h-[calc(85vh-6.5rem)]")}>
           <div className="shrink-0 space-y-2">
             <p className="text-sm text-muted">
               Found {count(items.length, kind.noun)}: <b className="text-ink">{tally.new} new</b> · <b className="text-ink">{tally.changed} to update</b> ·{" "}
@@ -350,7 +397,7 @@ export default function ScanImportModal({ open, onClose, kind, ctx, onDone }) {
             {kind.ReviewExtras && <kind.ReviewExtras opts={opts} setOpts={setOpts} ctx={ctx} datas={datas} updateAll={updateAll} />}
           </div>
 
-          <div className="space-y-2.5 overflow-y-auto min-h-0 flex-1 ff-modal-no-scrollbar -mx-1 px-1 pb-1">
+          <div className={cx("space-y-2.5", !folder && "overflow-y-auto min-h-0 flex-1 ff-modal-no-scrollbar -mx-1 px-1 pb-1")}>
             {items.map((r) => (
               <ReviewRow
                 key={r.i}
@@ -367,21 +414,45 @@ export default function ScanImportModal({ open, onClose, kind, ctx, onDone }) {
           {error && <p className="text-sm text-focus shrink-0">{error}</p>}
 
           <div className="flex justify-between gap-2 shrink-0 pt-3 border-t border-[rgb(var(--ink)/0.08)]">
-            <Button variant="ghost" onClick={() => { setStep("input"); setError(""); }} disabled={busy} className="gap-1.5">
+            <Btn variant="ghost" onClick={() => { setStep("input"); setError(""); }} disabled={busy} className="gap-1.5">
               <ArrowLeft size={16} /> Back
-            </Button>
+            </Btn>
             {actions.length ? (
-              <Button variant="primary" onClick={apply} disabled={busy}>{busy ? "Saving…" : actions.join(" · ")}</Button>
+              <Btn variant="primary" onClick={apply} disabled={busy}>{busy ? "Saving…" : actions.join(" · ")}</Btn>
             ) : tally.new + tally.changed > 0 ? (
-              <Button variant="primary" disabled>
+              <Btn variant="primary" disabled>
                 {items.some((r) => r.status !== "same" && r.include && !r.valid) ? "Fill in the missing details" : "Nothing selected"}
-              </Button>
+              </Btn>
             ) : (
-              <Button variant="primary" onClick={onClose} disabled={busy}>Nothing to change — close</Button>
+              <Btn variant="primary" onClick={onClose} disabled={busy}>Nothing to change — close</Btn>
             )}
           </div>
         </div>
       )}
+    </>
+  );
+
+  if (folder) {
+    const sub = step === "input" ? kind.folderSubtitle || "Read from a screenshot or pasted text." : step === "decide" ? "Most of this scan is new to your account." : "Tick what to save. Nothing changes until you press save.";
+    return (
+      <RoutinePopup open={open} onClose={() => { if (!busy) onClose(); }} tone="coral" icon={ScanText} eyebrow="Import"
+        title={title} subtitle={sub} width={step === "review" ? "max-w-3xl" : "max-w-[660px]"} testId="scan-import-popup">
+        <div className="pb-5">{body}</div>
+      </RoutinePopup>
+    );
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={busy ? undefined : onClose}
+      title={title}
+      maxWidthClassName={step === "review" ? "max-w-3xl" : "max-w-lg"}
+      noScrollbar
+      showClose={!busy}
+      className="p-5"
+    >
+      {body}
     </Modal>
   );
 }
