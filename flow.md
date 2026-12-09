@@ -325,6 +325,14 @@ Used by Subjects, Daily Routine, Exams, Grades and Assignments.
 5. The page applies `setDoneOn()` to its list and to `AppContext`. `routineToday()` then updates the navbar's done/total and the dashboard's Routine cube.
 | Tests | `*.test.js` beside each file above, plus fixtures in `features/scanner/__fixtures__/` and `features/subjects/__fixtures__/` |
 
+## Attendance page (`Pages/AttendanceSkylinePage.js`)
+1. On load it fetches every attendance day (`/subject-attendance/all`), the per-subject overview, holidays/paper periods and exams.
+2. The data pass walks the year week by week. It builds one entry per day (label, classes, days off), the stats, and per-week totals. `termWindow()` (`features/attendance/skylineRules.js`) picks the weeks to show in Term view and the weeks are shifted so the window starts at 0.
+3. The geometry pass turns those days into isometric towers for the current camera (Isometric / Skyline / Top glide).
+4. Hover shows the tooltip. A click or tap on a tower sets `selectedKey`; the Selected day folder reads that day, and `neighbourDay()` finds the previous and next class day for the arrows.
+5. "Needs attention" lists overview subjects with `isAtRisk`, using `classesToRecover()`.
+6. `DaysOffPanel` and `MovedClassesPanel` are folders; their + buttons toggle their own forms, Public holidays calls `importHolidays`.
+
 ## Responsive layout
 `Layout` shows `Sidebar` from `lg` and `MobileTabBar` (with the More sheet) below it. Pages sit in one column on phones and widen at `md`/`lg`/`xl`. Signed-out pages render a phone-only header and switch link (`md:hidden`) and the sliding two-panel card from `md`. Modals cap at 90dvh and scroll inside. Wide charts scroll inside their card.
 
