@@ -6,6 +6,17 @@ Update this file with every change.
 
 ---
 
+## 2026-12-10 — Daily Routine redesign (#41)
+
+- **What the owner asked:** rebuild Daily Routine and its pop-ups to the design he approved on the canvas (boards `RoutinePage.dc.html` and `RoutinePopups.dc.html`), with better pop-ups that never scroll. Plan: `docs/superpowers/specs/2026-12-10-routine-folders.md`.
+- **A day is a big coral folder** (counts, the donut, legend) beside a **timeline** (status, edit, a "Now" line, what is next) and a **consistency** card (the last 8 of that weekday per activity, and the streak). The whole-week rings stay.
+- **One pop-up shell for all three** (`components/routine/RoutinePopup.js`): folder tab, tinted header, two columns from `sm` and one on phones, drawn on `<body>` above the app bar (z 900) and the phone tab bar (z 1000). **No scrolling inside**: measured at 390, 820, 1100 and 1440 px wide. **Rejected:** `max-h` with an inner scroll (what the owner did not want).
+- **Add** suggests a colour not used yet and offers Morning / Afternoon / Evening and Every day / Weekdays / Weekend. **Remove** says in one sentence what will happen and opens on the day it was opened from.
+- **Colours moved to `features/routine/routinePlan.js`** with the other rules (tested), so the page and pop-ups share one allow-listed list.
+- **`alert()` is gone:** failures show as a toast (page) or a message in the pop-up.
+- **Dropped:** the page mascot in the header, as on Deep Flow.
+- **After an independent review:** (1) "Clear the whole week" counted only the open day's activities; it now shows the week's total. (2) Add, Save and Remove send once (a second Enter or click while the first is on its way does nothing). (3) Edit asks for a time like Add does (an empty time would have broken the page). (4) Tab stays inside a pop-up; the colours are one Tab stop with arrow keys; focus goes to Add activity when the thing that opened the pop-up was removed. (5) At 320 px the consistency row and the day circles now fit. On a screen under about 700 px tall, Add and Edit are taller than the screen, so the backdrop scrolls; the pop-up itself never does.
+
 ## 2026-12-10 — Deep Flow redesign (#39)
 
 - **What the owner asked:** rebuild Deep Flow to the design he approved on the canvas (board `FocusMode.dc.html`). Plan: `docs/superpowers/specs/2026-12-10-deep-flow-folders.md`.

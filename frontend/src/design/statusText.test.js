@@ -37,6 +37,8 @@ describe('status text', () => {
   it.each([
     ['components/routine/DeleteRoutinePopup.js'],
     ['components/routine/EditRoutinePopup.js'],
+    ['components/routine/AddRoutinePopup.js'],
+    ['components/routine/RoutinePopup.js'],
     ['components/subjects/AssignmentsPanel.js'],
     ['components/ui/Button.js'],
   ])('%s has no fixed white text on a status fill', (file) => {
@@ -46,10 +48,10 @@ describe('status text', () => {
   });
 
   it('the status fills use their own text tokens', () => {
-    const del = read('components/routine/DeleteRoutinePopup.js');
-    expect(del.match(/bg-focus text-on-focus/g)).toHaveLength(7);
-    expect(del).toContain('bg-warn text-on-warn');
-    expect(read('components/routine/EditRoutinePopup.js')).toContain('bg-focus text-on-focus');
+    // The routine pop-ups' shell: each solid fill (icon tile, day buttons, buttons) carries its own text token.
+    const shell = read('components/routine/RoutinePopup.js');
+    ['bg-brand text-on-brand', 'bg-info text-on-info', 'bg-focus text-on-focus'].forEach((pair) => expect(shell).toContain(pair));
+    expect(shell).not.toMatch(/text-white/);
     expect(read('components/subjects/AssignmentsPanel.js')).toContain('bg-success border-success text-on-success');
     expect(read('components/ui/Button.js')).toContain('bg-focus text-on-focus');
   });
