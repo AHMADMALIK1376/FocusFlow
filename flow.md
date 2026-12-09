@@ -25,6 +25,10 @@ Before React starts, the inline script in `public/index.html` paints the cached 
 - **v1 feature flags** (`config/featureFlags.js`, both sides): `/notes`, `/goals`, `/time` and `/budget` are wrapped in `<FeatureRoute feature="...">` (`components/common/FeatureRoute.js`). A disabled feature's route redirects to `/dashboard` instead of rendering the page — see "Feature flags" below.
 - **Any other address** (`*`) shows `components/common/ErrorBoundaryRoute.js`, the 404 page, built on `components/errors/ErrorScreen.js`. It uses only `useLocation`/`useNavigate`, because `useRouteError` needs a data router and the app uses `<BrowserRouter>`.
 
+### Subject page (folder cards, 9 Dec 2026)
+- `Pages/SubjectHubPage.js` loads the subject (`subjectAPI.get`) and calls each section's hook once: `useSubjectAttendance` (`features/subjects/`, `GET/POST/DELETE /api/subject-attendance/...`), `useKanban`, `useGrades`, `useExams`, `useDecks`. The results feed the four at-a-glance folders and are passed as props to `AttendancePanel` (`attendance`), `AssignmentsPanel` (`kanban`), `GradesPanel` (`gradesData`), `ExamsPanel` (`examsData`) and `FlashcardsPanel` (`decksData`); an action in a panel refreshes the page's copy, so the header updates too.
+- Next class, beads, the week strip, class length and the subject's folder colours come from `features/subjects/subjectHub.js`.
+
 ### Dashboard (folder cards, 9 Dec 2026)
 - `Pages/Home.js` reads `todaysClasses`, `attendanceSummary`, `timetable` (routines) and `tasks` (assignments) from `AppContext`, and fetches CGPA (`gradeAPI.getGpa`) and exams (`examAPI.getAll`) itself with `Promise.allSettled`, so one failing never blanks the other.
 - `todaysClasses` comes from `GET /api/dashboard/complete` (`dashboardController.getCompleteDashboard`), now with `subjectId`, `code` and `creditHours` per class.

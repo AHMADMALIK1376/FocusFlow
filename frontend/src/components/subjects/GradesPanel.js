@@ -1,16 +1,16 @@
 import React, { useState } from "react";
 import { Plus, Pencil, Award } from "lucide-react";
-import { Button, Input, Select, Field, Modal, EmptyState, DeleteButton, Badge } from "../ui";
-import { Panel } from "../dashboard/DashKit";
+import { Button, Input, Select, Field, Modal, DeleteButton, Badge } from "../ui";
+import { Folder } from "../dashboard/folder/Folder";
 import { PanelLoading, useFirstLoad } from "../common/LoadingSpinner";
-import { useGrades } from "../../features/grades/useGrades";
 import { subjectGrade } from "../../features/grades/gpa";
 
 const CATEGORIES = ["Quiz", "Assignment", "Midterm", "Final", "Project", "Other"];
 const EMPTY = { title: "", category: "Quiz", score: "", maxScore: "", weight: "", gradedDate: "" };
 
-export default function GradesPanel({ subjectId }) {
-  const { grades, loading, create, update, remove } = useGrades(subjectId);
+// One subject's grades, in a folder. The page owns the data (useGrades) so the header shows the same grade.
+export default function GradesPanel({ subjectId, gradesData }) {
+  const { grades, loading, create, update, remove } = gradesData;
   const firstLoad = useFirstLoad(loading);
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState(null);
@@ -20,7 +20,7 @@ export default function GradesPanel({ subjectId }) {
   const g = subjectGrade(grades);
   const setF = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
-  function openAdd() { setEditId(null); setForm(EMPTY); setOpen(true); }
+  function openAdd(category) { setEditId(null); setForm(category ? { ...EMPTY, category } : EMPTY); setOpen(true); }
   function openEdit(x) {
     setEditId(x.id);
     setForm({ title: x.title || "", category: x.category || "Other", score: x.score ?? "", maxScore: x.maxScore ?? "", weight: x.weight ?? "", gradedDate: x.gradedDate || "" });
@@ -51,27 +51,34 @@ export default function GradesPanel({ subjectId }) {
   }
 
   return (
-    <Panel
-      title="Grades"
+    <Folder
+      testId="grades-folder"
       tone="sun"
-      compact
-      right={
-        <div className="flex items-center gap-2">
-          {g ? (
-            <Badge tone={g.points >= 3 ? "success" : g.points >= 2 ? "info" : "focus"}>{g.percent}% · {g.letter}</Badge>
-          ) : (
-            <Badge tone="muted">—</Badge>
-          )}
-          <Button size="sm" variant="primary" onClick={openAdd} className="gap-1"><Plus size={14} /> Add</Button>
-        </div>
-      }
+      icon={<Award size={13} strokeWidth={2.4} />}
+      label="Grades"
+      badge={<button type="button" onClick={() => openAdd()} className="flex items-center gap-0.5 -my-1 min-h-6 rounded-full px-2 py-1 text-[10px] font-black text-warn-ink hover:bg-[rgb(var(--warn)/0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"><Plus size={11} strokeWidth={3} /> Add</button>}
     >
+      {g && (
+        <div className="flex items-center gap-2 mb-2">
+          <Badge tone={g.points >= 3 ? "success" : g.points >= 2 ? "info" : "focus"}>{g.percent}% · {g.letter}</Badge>
+          <span className="text-[11px] text-muted">from {grades.length} score{grades.length === 1 ? "" : "s"}</span>
+        </div>
+      )}
       {firstLoad ? (
         <PanelLoading message="Loading grades…" />
       ) : grades.length === 0 ? (
-        <EmptyState compact icon={Award} title="No grades yet" description="Add a quiz, assignment or exam score" />
+        <div>
+          <p className="text-sm font-black text-ink">No grades yet</p>
+          <p className="text-xs text-muted mt-0.5 mb-3">Add a quiz, assignment or exam score to see your grade for this subject.</p>
+          {/* Quick starts: each opens the form with that kind already picked */}
+          <div className="flex flex-wrap gap-1.5">
+            {["Quiz", "Assignment", "Midterm", "Final"].map((c) => (
+              <button key={c} type="button" onClick={() => openAdd(c)} className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-black text-warn-ink hover:bg-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">{c}</button>
+            ))}
+          </div>
+        </div>
       ) : (
-        <ul className="divide-y divide-[rgb(var(--ink)/0.07)] max-h-56 overflow-y-auto pr-1">
+        <ul className="divide-y divide-[rgb(var(--ink)/0.07)] max-h-64 overflow-y-auto pr-1">
           {grades.map((x) => {
             const pct = x.maxScore > 0 ? Math.round((x.score / x.maxScore) * 1000) / 10 : null;
             return (
@@ -115,6 +122,6 @@ export default function GradesPanel({ subjectId }) {
           </div>
         </div>
       </Modal>
-    </Panel>
+    </Folder>
   );
 }

@@ -14,6 +14,7 @@ export const FOLDER_TONES = {
   coral: { back: mix('--brand', 22), front: mix('--brand', 34), text: 'rgb(var(--ink))', accent: 'rgb(var(--brand-ink))' },
   info: { back: mix('--info', 16), front: mix('--info', 28), text: 'rgb(var(--ink))', accent: 'rgb(var(--info-ink))' },
   sage: { back: mix('--success', 14), front: mix('--success', 26), text: 'rgb(var(--ink))', accent: 'rgb(var(--success-ink))' },
+  sun: { back: mix('--warn', 26), front: mix('--warn', 14), text: 'rgb(var(--ink))', accent: 'rgb(var(--warn-ink))' },
   neutral: { back: mix('--shade', 50), front: 'rgb(var(--surface))', text: 'rgb(var(--ink))', accent: 'rgb(var(--brand-ink))' },
   brand: { back: mix('--brand', 58), front: 'rgb(var(--brand))', text: 'rgb(var(--on-brand))', accent: 'rgb(var(--on-brand))' },
   danger: { back: mix('--focus', 58), front: 'rgb(var(--focus))', text: 'rgb(var(--on-focus))', accent: 'rgb(var(--on-focus))' },
@@ -36,8 +37,16 @@ function Tab({ fill, width = 112, height = 16 }) {
 // A folder with somewhere to go gets a transparent button laid over the whole card (named by `actionLabel`),
 // rather than being a button itself: a button may only hold inline content, and a screen reader would
 // otherwise read the whole card as its name. Other props (hover / focus handlers) go on the root.
-export function Folder({ tone = 'coral', icon, label, badge, children, className, pocketClassName, onClick, actionLabel, testId, ...rest }) {
-  const t = toneOf(tone);
+// `colors` ({ back, front }) overrides the tone's panel and pocket, for a folder in a data colour (a subject's own).
+// Sizes: `sm` for a row of small number folders, `md` for cards, `lg` for a page's header folder.
+const SIZES = {
+  sm: { tabW: 96, tab: 14, back: 'top-[13px] rounded-[0_18px_18px_18px]', paper: 'top-[21px] left-2.5 right-2.5 h-[50px] py-1.5', pocket: 'mt-[44px] rounded-2xl' },
+  md: { tabW: 112, tab: 16, back: 'top-[15px] rounded-[0_20px_20px_20px]', paper: 'top-6 left-3 right-3 h-[60px] py-[7px]', pocket: 'mt-[52px] rounded-[18px]' },
+  lg: { tabW: 190, tab: 20, back: 'top-[19px] rounded-[0_26px_26px_26px]', paper: 'top-[30px] left-4 right-4 h-[70px] py-[9px] !px-3.5', pocket: 'mt-[62px] rounded-[22px]' },
+};
+export function Folder({ tone = 'coral', colors, size = 'md', icon, label, badge, children, className, pocketClassName, onClick, actionLabel, testId, ...rest }) {
+  const z = SIZES[size] || SIZES.md;
+  const t = colors ? { ...toneOf(tone), ...colors } : toneOf(tone);
   return (
     <div
       {...rest}
@@ -45,16 +54,16 @@ export function Folder({ tone = 'coral', icon, label, badge, children, className
       data-tone={tone}
       className={cx('group relative flex flex-col w-full text-left', className)}
     >
-      <Tab fill={t.back} />
-      <div aria-hidden="true" className="absolute top-[15px] inset-x-0 bottom-0 rounded-[0_20px_20px_20px]"
+      <Tab fill={t.back} width={z.tabW} height={z.tab} />
+      <div aria-hidden="true" className={cx('absolute inset-x-0 bottom-0', z.back)}
         style={{ background: t.back, transition: 'background var(--dur) ease' }} />
-      <div className="absolute top-6 left-3 right-3 h-[60px] rounded-[10px] bg-highlight px-2.5 py-[7px] flex items-start gap-1.5 transition-transform duration-300 ease-spring group-hover:-translate-y-1.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
+      <div className={cx('absolute rounded-[10px] bg-highlight px-2.5 flex items-start gap-1.5', z.paper, 'transition-transform duration-300 ease-spring group-hover:-translate-y-1.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0')}>
         {icon && <span className="shrink-0 mt-px" style={{ color: tone === 'brand' || tone === 'danger' ? t.back : t.accent }}>{icon}</span>}
         <span className="flex-1 min-w-0 truncate text-[10px] font-black uppercase tracking-[0.07em] text-ink">{label}</span>
         {badge}
       </div>
       <div
-        className={cx('relative mt-[52px] flex-1 rounded-[18px] px-4 py-3.5', pocketClassName)}
+        className={cx('relative flex-1 px-4 py-3.5', z.pocket, pocketClassName)}
         style={{
           background: t.front,
           color: t.text,

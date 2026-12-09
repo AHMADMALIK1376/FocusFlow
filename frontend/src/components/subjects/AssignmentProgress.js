@@ -14,15 +14,16 @@ export function assignmentStats(cards, now = today()) {
 }
 
 // A ring with the percentage submitted and a bar split into done / in progress / to do. Nothing for a subject with no assignments.
-export default function AssignmentProgress({ cards }) {
+// `compact`: a smaller ring, for the subject page where everything has to fit the window.
+export default function AssignmentProgress({ cards, compact }) {
   const s = assignmentStats(cards);
   if (s.total === 0) return null;
   const width = (n) => `${(n / s.total) * 100}%`;
   const extra = [`${s.todo} to do`, `${s.doing} in progress`, s.overdue ? `${s.overdue} overdue` : null].filter(Boolean).join(" · ");
   return (
-    <div data-testid="assignment-progress" className="flex items-center gap-4 mb-4">
-      <ProgressRing value={s.pct} size={84} stroke={8} className="shrink-0">
-        <span className="text-sm font-black text-ink">{s.pct}%</span>
+    <div data-testid="assignment-progress" className={`flex items-center gap-4 ${compact ? "mb-3" : "mb-4"}`}>
+      <ProgressRing value={s.pct} size={compact ? 60 : 84} stroke={compact ? 6 : 8} className="shrink-0">
+        <span className={`${compact ? "text-xs" : "text-sm"} font-black text-ink`}>{s.pct}%</span>
       </ProgressRing>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-black text-ink">{s.done} of {s.total} submitted</p>
