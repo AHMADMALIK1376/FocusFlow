@@ -26,7 +26,7 @@ const two = (n) => String(Math.max(0, n || 0)).padStart(2, "0");
 export default function DialTimer({
   hours, minutes, seconds, setHours, setMinutes, setSeconds,
   isActive, startTime, editable,
-  onPlayPause, onReset, className = "",
+  onPlayPause, onReset, className = "", controls = null,
 }) {
   const svgRef = useRef(null);
   const minInputRef = useRef(null);
@@ -167,17 +167,25 @@ export default function DialTimer({
             style={{ cursor: "grab" }} onPointerDown={startDrag} />
         )}
 
-        {/* play / pause button — icon only, no background circle */}
-        <g onClick={onPlayPause} style={{ cursor: "pointer" }}>
-          <circle cx={CENTER} cy={CENTER} r={R_PLAY} fill="transparent" />
+        {/* play / pause button: a filled coral disc, reachable by keyboard and named for what it will do */}
+        <g
+          role="button"
+          tabIndex={0}
+          aria-label={isActive ? "Pause" : startTime ? "Resume" : "Start"}
+          onClick={onPlayPause}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPlayPause(); } }}
+          className="focus:outline-none [&:focus-visible>circle:first-child]:stroke-[rgb(var(--ring))] [&:focus-visible>circle:first-child]:[stroke-width:3]"
+          style={{ cursor: "pointer" }}
+        >
+          <circle cx={CENTER} cy={CENTER} r={R_PLAY} fill="rgb(var(--brand))" stroke="transparent" />
           {isActive ? (
-            <g fill="rgb(var(--brand))" stroke="rgb(var(--brand))" strokeWidth="1" strokeLinejoin="round">
+            <g fill="rgb(var(--on-brand))">
               <rect x={CENTER - 9} y={CENTER - 11} width="6" height="22" rx="2.5" />
               <rect x={CENTER + 3} y={CENTER - 11} width="6" height="22" rx="2.5" />
             </g>
           ) : (
-            <path d={`M ${CENTER - 8} ${CENTER - 12} L ${CENTER + 13} ${CENTER} L ${CENTER - 8} ${CENTER + 12} Z`}
-              fill="rgb(var(--brand))" stroke="rgb(var(--brand))" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+            <path d={`M ${CENTER - 7} ${CENTER - 12} L ${CENTER + 14} ${CENTER} L ${CENTER - 7} ${CENTER + 12} Z`}
+              fill="rgb(var(--on-brand))" stroke="rgb(var(--on-brand))" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
           )}
         </g>
 
@@ -189,22 +197,23 @@ export default function DialTimer({
         </g>
       </svg>
 
-      {/* Bottom edit / reset controls */}
-      <div className="w-full flex items-center justify-between px-6">
+      {/* Bottom edit / reset controls; `controls` (e.g. quick lengths) sits between them */}
+      <div className="w-full flex items-center justify-between gap-2 px-2 sm:px-6">
         <button
           type="button"
           aria-label="Edit time"
           onClick={() => { if (editable) { setFocused("m"); minInputRef.current?.focus(); minInputRef.current?.select(); } }}
-          className="w-10 h-10 rounded-full flex items-center justify-center bg-grad-sage text-on-sage shadow-neu-sm hover:-translate-y-0.5 transition disabled:opacity-40"
+          className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center bg-grad-sage text-on-sage shadow-neu-sm hover:-translate-y-0.5 transition disabled:opacity-40"
           disabled={!editable}
         >
           <Pencil size={16} />
         </button>
+        {controls}
         <button
           type="button"
           aria-label={isActive || startTime ? "Stop and save" : "Reset"}
           onClick={onReset}
-          className="w-10 h-10 rounded-full flex items-center justify-center bg-grad-hero text-on-brand shadow-clay-brand hover:-translate-y-0.5 transition"
+          className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center bg-grad-hero text-on-brand shadow-clay-brand hover:-translate-y-0.5 transition"
         >
           <RotateCcw size={16} />
         </button>

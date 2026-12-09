@@ -9,7 +9,7 @@ import storage from '../storage/storageAdapter';
 import { useServerSync } from './useServerSync';
 import { AUTH_EVENT, getToken } from '../services/api';
 import { segmentFromAge } from './segment';
-import { migratePreferences, sanitizeSubjectsView } from './migrate';
+import { migratePreferences, sanitizeSubjectsView, sanitizeFocusGoal } from './migrate';
 import { DEFAULT_THEME, sanitizeTheme } from '../design/theme/theme';
 import { readDeviceTheme, writeDeviceTheme, pickShownTheme } from '../design/theme/deviceTheme';
 import {
@@ -232,6 +232,11 @@ export function PreferencesProvider({ children }) {
     setState((prev) => ({ ...prev, subjectsView: sanitizeSubjectsView(view) }));
   }, []);
 
+  // ── Deep Flow daily focus goal (minutes) ──────────────────────────────────
+  const setFocusGoal = useCallback((minutes) => {
+    setState((prev) => ({ ...prev, focusGoalMinutes: sanitizeFocusGoal(minutes) }));
+  }, []);
+
   // ── Reset ─────────────────────────────────────────────────────────────────
   const resetPreferences = useCallback(() => {
     storage.remove(KEY);
@@ -272,6 +277,9 @@ export function PreferencesProvider({ children }) {
       // Subjects page view
       subjectsView: sanitizeSubjectsView(state.subjectsView),
       setSubjectsView,
+      // Deep Flow daily goal
+      focusGoalMinutes: sanitizeFocusGoal(state.focusGoalMinutes),
+      setFocusGoal,
       // Reset
       resetPreferences,
     }),
@@ -299,6 +307,8 @@ export function PreferencesProvider({ children }) {
       previewTheme,
       state.subjectsView,
       setSubjectsView,
+      state.focusGoalMinutes,
+      setFocusGoal,
       resetPreferences,
     ]
   );

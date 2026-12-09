@@ -7,10 +7,10 @@ const SRC = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(SRC, rel), 'utf8');
 
 describe('status text', () => {
-  it('Focus mode status chips use ink text on the status tint', () => {
+  it('Focus mode status chips use the guarded -ink text on the status tint', () => {
     const src = read('Pages/FocusModePage.js');
-    expect(src).toContain("done ? 'bg-success/10 text-ink' : 'bg-focus/10 text-ink'");
-    expect(src).not.toMatch(/bg-(?:success|focus)\/10 text-(?:success|focus)/);
+    expect(src).toContain('ok ? "bg-[rgb(var(--success)/0.14)] text-success-ink" : "bg-[rgb(var(--focus)/0.12)] text-focus-ink"');
+    expect(src).not.toMatch(/(?:success|focus)\)?\/0?\.?1\d?\)?\]? text-(?:success|focus)["\s]/);
   });
 
   // Tinted badges: the tone's colour as text on its own tint is under 4.5:1, so they use the guarded -ink tokens.

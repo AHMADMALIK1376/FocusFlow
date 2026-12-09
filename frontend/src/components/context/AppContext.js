@@ -3,6 +3,7 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { assignmentAPI, routineAPI, dashboardAPI, focusAPI, subjectAttendanceAPI, getToken } from "../../services/api";
 import { routineToday } from "../../features/routine/routineDays";
+import { useFocusRun } from "../../features/focus/useFocusRun";
 
 const AppContext = createContext();
 
@@ -186,6 +187,9 @@ export const AppProvider = ({ children }) => {
     return () => clearInterval(interval);
   }, [isActive, hours, minutes, seconds]);
 
+  // ── The focus run (task, start, length, saving when it ends) around the clock ──
+  const focusRun = useFocusRun({ hours, minutes, seconds, isActive, setIsActive, setHours, setMinutes, setSeconds });
+
   // ── Derived values ───────────────────────────────────────────────
   const pendingCount = tasks.filter(t => !t.completed).length;
 
@@ -214,6 +218,7 @@ export const AppProvider = ({ children }) => {
       minutes, setMinutes,
       seconds, setSeconds,
       isActive, setIsActive,
+      ...focusRun,
       
       // Data
       tasks, setTasks,

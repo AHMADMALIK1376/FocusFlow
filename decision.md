@@ -6,6 +6,18 @@ Update this file with every change.
 
 ---
 
+## 2026-12-10 — Deep Flow redesign (#39)
+
+- **What the owner asked:** rebuild Deep Flow to the design he approved on the canvas (board `FocusMode.dc.html`). Plan: `docs/superpowers/specs/2026-12-10-deep-flow-folders.md`.
+- **The timer is a big coral folder** with a near-white pocket (task box, subject chips, the existing dial, 25 / 50 / 90 min presets); the right side shows four small folders (today, this week, streak, finished), the last 7 days as bars against the daily goal, and the roadmap grouped by day. The empty right-hand card is gone: the numbers read zero and the roadmap says how to start.
+- **Numbers are worked out from the saved sessions** (`features/focus/focusStats.js`); no backend change. A session counts on the local day it ended; the streak survives until today is over.
+- **Daily goal is a new preference** (`focusGoalMinutes`, default 2 h, 15 min to 12 h), optional like `subjectsView`, so no schema version bump and older devices simply ignore it. **Rejected:** a database column for one number.
+- **The play button became a proper button** (filled coral disc as designed, named Start / Pause / Resume, works with Enter and Space). `DialTimer` also takes `controls` for the presets between edit and reset.
+- **Pop-ups replaced:** "Please enter an activity name" and "Set a time first" are now a message under the task box; a failed save or clear says so there too.
+- **Dropped:** the page mascot in the header (the mascot now lives in the sidebar folder).
+- **After an independent review:** (1) the play button's keyboard ring used `--focus-ring`, which is not a token, so it never showed; it uses `--ring` now, and a new test (`design/cssVarsExist.test.js`) checks that every `rgb(var(--x))` in these files names a real token. (2) "Run again" used to drop the session from the list, which now also lowered the numbers; it no longer removes anything. (3) **The run now lives with the clock in AppContext** (`features/focus/useFocusRun.js`: task, start, length, saving): before, leaving Deep Flow mid-run lost the task and start, so stopping saved a wrong length (even a negative time for a 90-minute run), and a run that reached zero on another page was never saved at all. Now it is saved whichever page is open, and Deep Flow adds it to the roadmap. (4) The goal picker is a plain disclosure (closes on Escape or a tap outside) instead of an ARIA menu without arrow keys; the chips and presets are labelled groups; duplicate subject names are merged.
+- **Time zones:** session times come back as UTC ISO strings because the server runs in UTC and the columns are `TIMESTAMP` without zone; the page turns them into the student's local days. If the server's time zone ever changed, the stored times would shift.
+
 ## 2026-12-09 — Subject page redesign: folder cards (#37)
 
 - **What the owner asked:** rebuild the subject page to the design he approved on the canvas (board `SubjectHub.dc.html`). Plan: `docs/superpowers/specs/2026-12-09-subject-page-folders.md`.
