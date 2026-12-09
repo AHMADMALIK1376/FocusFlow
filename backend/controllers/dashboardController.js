@@ -62,7 +62,7 @@ exports.getCompleteDashboard = async (req, res) => {
 
         // Query 3: Today's classes, straight off the subject schedule.
         const classesResult = await connection.execute(
-            `SELECT s.name AS subject_name, s.color, ss.start_time, ss.end_time, ss.room, s.instructor
+            `SELECT s.subject_id, s.name AS subject_name, s.code, s.credit_hours, s.color, ss.start_time, ss.end_time, ss.room, s.instructor
              FROM SUBJECT_SCHEDULE ss
              JOIN SUBJECTS s ON s.subject_id = ss.subject_id
              WHERE s.user_id = :userId
@@ -73,7 +73,11 @@ exports.getCompleteDashboard = async (req, res) => {
         );
 
         const todaysClasses = classesResult.rows.map((cls) => ({
+            subjectId: cls.SUBJECT_ID,
             subject: cls.SUBJECT_NAME,
+            code: cls.CODE || null,
+            // DOUBLE PRECISION may come back as a string; blank or 0 means unknown
+            creditHours: Number(cls.CREDIT_HOURS) > 0 ? Number(cls.CREDIT_HOURS) : null,
             startTime: cls.START_TIME,
             endTime: cls.END_TIME,
             room: cls.ROOM,
