@@ -2,14 +2,14 @@ import React, { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import ViewSwitch from "./ViewSwitch";
 
-const Harness = ({ start = "cube", spy = () => {} }) => {
+const Harness = ({ start = "timetable", spy = () => {} }) => {
   const [v, setV] = useState(start);
   return <ViewSwitch value={v} onChange={(x) => { spy(x); setV(x); }} />;
 };
-const cube = () => screen.getByRole("radio", { name: /Cube/ });
+const cube = () => screen.getByRole("radio", { name: /Timetable/ });
 const table = () => screen.getByRole("radio", { name: /Table/ });
 
-it("is a radio group with Cube and Table, the chosen one checked", () => {
+it("is a radio group with Timetable and Table, the chosen one checked", () => {
   render(<Harness />);
   expect(screen.getByRole("radiogroup", { name: "Subjects view" })).toBeInTheDocument();
   expect(screen.getAllByRole("radio")).toHaveLength(2);

@@ -14,11 +14,12 @@ import { DEFAULT_THEME, sanitizeTheme } from '../design/theme/theme';
 
 export const SCHEMA_VERSION = 3;
 
-// Which view of the Subjects page the student chose: the Rubik's cube or the periodic table.
+// Which view of the Subjects page the student chose: the week's timetable or the periodic table.
 // An optional key added without a new schema version, so a device that has not updated yet
 // still reads the same saved object (an unknown key is simply ignored there).
-export const SUBJECTS_VIEWS = ['cube', 'table'];
-export const DEFAULT_SUBJECTS_VIEW = 'cube';
+// The cube was replaced by the timetable (Dec 2026); a saved 'cube' now opens the timetable.
+export const SUBJECTS_VIEWS = ['timetable', 'table'];
+export const DEFAULT_SUBJECTS_VIEW = 'timetable';
 export const sanitizeSubjectsView = (v) => (SUBJECTS_VIEWS.includes(v) ? v : DEFAULT_SUBJECTS_VIEW);
 
 // The student's daily focus goal on the Deep Flow page, in minutes. Optional like subjectsView

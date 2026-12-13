@@ -39,7 +39,7 @@ test("pointing at another subject shows its classes, and TBA when there is no te
   expect(screen.getByText("Mon 8:31–10:05 AM")).toBeInTheDocument();
   expect(screen.getByText("COMP LAB4")).toBeInTheDocument();
   expect(screen.getByText("TBA")).toBeInTheDocument();
-  expect(screen.getByText("Lab")).toBeInTheDocument();
+  expect(screen.getByText("LAB")).toBeInTheDocument();
 });
 
 test("a subject without class times says so", () => {
@@ -73,11 +73,21 @@ test("Open, Edit and Delete on the large element reach the handlers with the sho
   expect(h.onDelete).toHaveBeenCalledWith(SUBJECTS[0]);
 });
 
-test("labs have a dashed edge and credit hours are dots", () => {
+test("labs have a dashed edge, a dot per class a week, and the credits and attendance along the bottom", () => {
   draw();
   expect(screen.getByRole("button", { name: /CSC332L/ }).className).toContain("border-dashed");
   expect(screen.getByRole("button", { name: /CSC467/ }).className).not.toContain("border-dashed");
-  expect(screen.getByRole("button", { name: /CSC467/ }).querySelectorAll("i")).toHaveLength(3);
+  expect(screen.getByRole("button", { name: /CSC467/ }).querySelectorAll("i")).toHaveLength(2); // two classes a week
+  expect(screen.getByRole("button", { name: /CSC467/ })).toHaveTextContent("3 cr");
+});
+
+test("each tile carries its attendance, and the opened element its ring and count", () => {
+  render(<PeriodicTable subjects={SUBJECTS} attendance={{ s1: { attended: 5, total: 7, pct: 71.4 } }} {...handlers()} />);
+  expect(screen.getByRole("button", { name: /CSC467/ })).toHaveTextContent("71%");
+  expect(screen.getByRole("button", { name: /CS100/ })).toHaveTextContent("—");
+  const folder = screen.getByTestId("featured");
+  expect(folder).toHaveTextContent("OPEN · CSC467");
+  expect(folder).toHaveTextContent("5 of 7");
 });
 
 describe("the large element goes through the subjects in turn", () => {
@@ -103,9 +113,7 @@ test("draws nothing without subjects", () => {
   expect(container).toBeEmptyDOMElement();
 });
 
-test("the tinted large element does not use the theme's ink or muted classes for its text", () => {
+test("the opened element is a folder whose front is the plain card colour (only its back takes the subject's colour)", () => {
   const src = fs.readFileSync(path.join(__dirname, "PeriodicTable.js"), "utf8");
-  const from = src.indexOf('key="featured"');
-  const featured = src.slice(from, src.indexOf('title="Delete subject"', from));
-  expect(featured.match(/text-ink\/|text-muted|text-ink "/g) || []).toEqual([]);
+  expect(src).toContain('colors={{ back: pal.badgeBg, front: "rgb(var(--surface))" }}');
 });

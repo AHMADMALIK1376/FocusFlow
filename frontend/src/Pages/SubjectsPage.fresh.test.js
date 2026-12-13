@@ -1,4 +1,4 @@
-// After a subject is added or the timetable is imported, the new subject is a sticker AND the week card counts it.
+// After a subject is added or the timetable is imported, the new subject shows up in the timetable on its day.
 import React from "react";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import SubjectsPage from "./SubjectsPage";
@@ -29,23 +29,22 @@ jest.mock("../components/context/AppContext", () => ({ useApp: () => ({ refreshS
 beforeAll(() => { global.__mk = mockMade; });
 
 const page = () => render(<ToastProvider><SubjectsPage /></ToastProvider>);
-const weekText = () => within(screen.getByRole("region", { name: "Your week" })).getByText(/classes ·/).textContent;
+const dayHas = (day, re) => within(screen.getByTestId(`day-${day}`)).queryByRole("button", { name: re });
 
-test("adding a subject shows its sticker and the week card counts its class", async () => {
+test("adding a subject puts its class in the timetable", async () => {
   page();
-  expect(weekText()).toMatch(/^1 classes/);
+  expect(dayHas("Monday", /^CS100 Course CS100/)).toBeInTheDocument();
+  expect(dayHas("Tuesday", /^CS200/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: /Add subject/ }));
   fireEvent.change(screen.getByPlaceholderText("e.g. Data Structures"), { target: { value: "Course CS200" } });
   const save = screen.getAllByRole("button", { name: "Add subject" });
   fireEvent.click(save[save.length - 1]);
-  await waitFor(() => expect(within(screen.getByRole("group", { name: "Subject cube" })).getByRole("button", { name: /^Open CS200, Course/ })).toBeInTheDocument());
-  expect(weekText()).toMatch(/^2 classes/);
+  await waitFor(() => expect(dayHas("Tuesday", /^CS200 Course CS200/)).toBeInTheDocument());
 });
 
-test("after the timetable import the new subject is a sticker and counted in the week card", async () => {
+test("after the timetable import the new subject is in the timetable", async () => {
   page();
   fireEvent.click(screen.getByRole("button", { name: /Import timetable/ }));
   fireEvent.click(screen.getByText("fake import"));
-  await waitFor(() => expect(within(screen.getByRole("group", { name: "Subject cube" })).getByRole("button", { name: /^Open CS300, Course/ })).toBeInTheDocument());
-  expect(weekText()).toMatch(/^2 classes/);
+  await waitFor(() => expect(dayHas("Friday", /^CS300 Course CS300/)).toBeInTheDocument());
 });
