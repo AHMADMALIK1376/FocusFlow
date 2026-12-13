@@ -196,3 +196,11 @@ test("it is a folder with a + button and the Public holidays button side by side
   fireEvent.click(plus);
   expect(screen.queryByLabelText("From")).toBeNull();
 });
+
+test("only the folder's back is coloured, and the list scrolls inside it", async () => {
+  render(<DaysOffPanel />);
+  await screen.findByText("Nothing marked");
+  const folder = screen.getByTestId("days-off-folder");
+  expect(folder).toHaveAttribute("data-tone", "sun");
+  expect(folder).toHaveClass("hover-scroll-host");
+});

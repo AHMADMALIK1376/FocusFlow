@@ -91,7 +91,7 @@ test("Needs attention names the subject and how many classes win it back", async
   await renderPage();
   const box = screen.getByTestId("needs-attention");
   expect(within(box).getByText("Calculus")).toBeInTheDocument();
-  expect(within(box).getByText(/71% is below the 75% you need\. Attend the next 1 class in a row to get back to 75%\./)).toBeInTheDocument();
+  expect(within(box).getByText(/71% now, below the 75% you need\. Attend the next 1 in a row to get back to 75%\./)).toBeInTheDocument();
   expect(within(box).queryByText("Physics")).toBeNull();
 });
 

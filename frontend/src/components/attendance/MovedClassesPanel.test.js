@@ -143,3 +143,11 @@ test("it is a folder with a + button that opens and closes the form", async () =
   fireEvent.click(plus);
   expect(screen.queryByLabelText(/which class/i)).toBeNull();
 });
+
+test("it is a blue folder whose list scrolls inside it", async () => {
+  render(<MovedClassesPanel />);
+  await screen.findByText("Nothing moved");
+  const folder = screen.getByTestId("moved-classes-folder");
+  expect(folder).toHaveAttribute("data-tone", "info");
+  expect(folder).toHaveClass("hover-scroll-host");
+});

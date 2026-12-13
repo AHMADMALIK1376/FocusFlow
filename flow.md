@@ -332,6 +332,7 @@ Used by Subjects, Daily Routine, Exams, Grades and Assignments.
 4. Hover shows the tooltip. A click or tap on a tower sets `selectedKey`; the Selected day folder reads that day, and `neighbourDay()` finds the previous and next class day for the arrows.
 5. "Needs attention" lists overview subjects with `isAtRisk`, using `classesToRecover()`.
 6. `DaysOffPanel` and `MovedClassesPanel` are folders; their + buttons toggle their own forms, Public holidays calls `importHolidays`.
+7. `SubjectBreakdown` sorts the overview's subjects, draws each row's beads from `subjectBeads()`, and caps the list at `VISIBLE_SUBJECTS` rows. Hover or focus on a row sets `pop`; `popPlacement()` puts `SubjectPop` below the row (above it when there is no room) as a fixed card, so the scrolling list does not clip it. Scrolling the list closes it.
 
 ## Responsive layout
 `Layout` shows `Sidebar` from `lg` and `MobileTabBar` (with the More sheet) below it. Pages sit in one column on phones and widen at `md`/`lg`/`xl`. Signed-out pages render a phone-only header and switch link (`md:hidden`) and the sliding two-panel card from `md`. Modals cap at 90dvh and scroll inside. Wide charts scroll inside their card.

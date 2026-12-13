@@ -6,6 +6,13 @@ Update this file with every change.
 
 ---
 
+## 2026-12-13 — Attendance: fits one screen, By subject with a pop-up (canvas B2 / B3)
+- **Smaller hero:** the skyline is capped at 380 px tall, the year strip is shorter and shares its line with the dashed-days note, Selected day and the numbers strip are tighter, so the skyline card and the numbers fit in one laptop screen (checked at 1440 x 900). Rejected: scaling the whole page down (text gets small).
+- **By subject beside Days off and Moved classes:** a two-column row from `lg` (the folders stacked in a 22 rem column), stacked on smaller screens.
+- **Five subjects, then scroll inside the card:** the list is five rows tall; more scroll inside it. The scroller is hidden until the pointer is on the card and fades in (`.hover-scroll` in `index.css`: the thumb is drawn in `currentColor`, which can be faded; scrollbars themselves cannot). A soft fade at the bottom hints there is more. Same for Days off (3 rows) and Moved classes (2 rows).
+- **Only the percentage on a row;** the numbers moved into a pop-up shown on hover or keyboard focus: percentage, attended and missed, classes left (LMS), and each missed date. Rows are buttons with the numbers in their accessible name. Beads became pictures only (no per-bead tooltip): the row's pop-up lists the missed dates, which was what the bead tooltips were used for.
+- **Folders coloured at the back only:** Days off yellow (`sun`), Moved classes blue (`info`); the pocket stays the card colour (`colors={{ front: surface }}`). The descriptions moved into a tooltip; the header shows a count instead.
+
 ## 2026-12-10 — Attendance redesign: skyline hero (#44)
 - **Layout B from the canvas:** the 3D skyline on a peach card with a Selected day folder and a Needs attention folder beside it; one stats strip; By subject; Days off and Moved classes as folders. Why: the page looked bare because most of the year is empty tiles and the stats floated in the corners. Rejected: A (stat folders on top) and C (insights rail), the owner chose B.
 - **Term / Full year switch, Term by default:** Term keeps only the weeks that have classes plus a week either side (`termWindow`, never under 8 weeks), so the towers are big. Why: classes run Sep to Dec. Rejected: always the whole year (tiny towers), a manual date range (more UI for the same result). A year strip under the chart outlines the weeks in view.

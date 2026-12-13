@@ -304,7 +304,7 @@ function StatCell({ label, value, unit, sub, tone }) {
     <div className="min-w-0">
       <p className="text-[10px] font-black uppercase tracking-[0.08em] text-muted">{label}</p>
       <p className="mt-1 flex items-baseline gap-1.5">
-        <span className={`text-4xl font-black leading-none tabular-nums ${tone}`}>{value}</span>
+        <span className={`text-3xl font-black leading-none tabular-nums ${tone}`}>{value}</span>
         <span className="text-sm font-bold text-ink">{unit}</span>
       </p>
       <p className="mt-1 text-xs text-muted truncate">{sub}</p>
@@ -375,35 +375,97 @@ export function beadKind(status) {
   if (status === "Cancelled") return "notHeld";
   return "excused";
 }
-const BEAD_TEXT = { attended: "Attended", late: "Attended (late)", missed: "Missed", excused: "Excused", notHeld: "Not held" };
-
-function Bead({ kind, palette, label, onEnter, onLeave }) {
-  const base = "w-3.5 h-3.5 rounded-full shrink-0 transition-transform hover:scale-125 focus:scale-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
+// A bead is a picture only: the row it sits in is what you point at or tab to.
+function Bead({ kind, palette }) {
   const filled = kind === "attended" || kind === "late";
   return (
-    <button
-      type="button"
-      aria-label={label}
-      onMouseEnter={onEnter}
-      onFocus={onEnter}
-      onMouseLeave={onLeave}
-      onBlur={onLeave}
-      className={`${base} ${kind === "late" ? "ring-2 ring-warn" : ""} ${kind === "missed" ? "border-2 border-dashed border-focus-ink bg-transparent" : ""} ${kind === "excused" || kind === "notHeld" ? "border-2 border-dotted border-ink/30 bg-transparent" : ""}`}
+    <span
+      data-testid="bead"
+      data-kind={kind}
+      className={`w-3 h-3 rounded-full shrink-0 ${kind === "late" ? "ring-2 ring-warn" : ""} ${kind === "missed" ? "border-2 border-dashed border-focus-ink" : ""} ${kind === "excused" || kind === "notHeld" ? "border-2 border-dotted border-ink/30" : ""}`}
       style={filled ? {
         background: palette.mid,
-        boxShadow: `inset 0 2px 2px rgb(var(--surface) / 0.55), inset 0 -2px 2px rgb(var(--ink) / 0.12), 0 1px 2px rgb(var(--ink) / 0.18)`,
+        boxShadow: `inset 0 2px 2px rgb(var(--surface) / 0.55), inset 0 -2px 2px rgb(var(--ink) / 0.12)`,
       } : undefined}
     />
   );
 }
 
-// Per-subject attendance as a bead string (one bead per class, in date order), with the same
-// attended / missed / % numbers as the attendance report sent after each "Did you attend?".
-// The page already loads the overview for its "Needs attention" folder and passes it in (null while it
-// loads); on its own the component fetches it.
+// How many subjects show before the list scrolls inside the card (each row is ROW_H tall).
+export const VISIBLE_SUBJECTS = 5;
+const ROW_H = 68;
+const pctTone = (s) => (s.percentage == null ? "text-muted" : s.isAtRisk ? "text-focus-ink" : s.percentage >= 90 ? "text-success-ink" : "text-ink");
+
+// The card that pops up beside a subject: its percentage, attended and missed, and each missed date.
+function SubjectPop({ s, missed, at }) {
+  const attended = (s.present || 0) + (s.late || 0);
+  return (
+    <div
+      id="subject-pop"
+      role="tooltip"
+      className="fixed z-[9999] pointer-events-none max-h-[70vh] overflow-hidden rounded-2xl bg-surface shadow-lg border border-ink/10 px-4 py-3 subject-pop"
+      style={at}
+    >
+      <p className="text-xs font-black text-ink truncate">{s.name}</p>
+      <p className="mt-1 flex items-baseline gap-2.5">
+        <span className={`text-3xl font-black leading-none tabular-nums ${pctTone(s)}`}>{s.percentage == null ? "—" : `${s.percentage}%`}</span>
+        <span className="text-xs font-bold text-muted">{attended} attended · {s.absent || 0} missed</span>
+      </p>
+      {s.classesTotal > 0 && (
+        <p className="mt-1 text-[11px] text-muted">
+          {s.classesLeft} of {s.classesTotal} classes left{s.lastClassDate ? ` · last ${formatDate(new Date(`${s.lastClassDate}T00:00:00`))}` : ""}
+        </p>
+      )}
+      {missed.length > 0 ? (
+        <>
+          <p className="mt-3 mb-1.5 text-[10px] font-black uppercase tracking-[0.08em] text-muted">Missed on</p>
+          <div className="flex flex-wrap gap-1.5">
+            {missed.map((d) => (
+              <span key={d} className="rounded-full bg-[rgb(var(--focus)/0.12)] text-focus-ink px-2 py-0.5 text-[11px] font-bold">
+                {new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
+              </span>
+            ))}
+          </div>
+        </>
+      ) : (
+        s.percentage != null && <p className="mt-2 text-xs font-bold text-success-ink">No classes missed.</p>
+      )}
+    </div>
+  );
+}
+
+// Below the row, right-aligned to it; above it (growing upwards) when there is no room underneath.
+// Kept inside the screen on both sides, so a narrow phone does not cut it off.
+export const POP_W = 288;
+export function popPlacement(rect, viewH, viewW, popH = 210) {
+  const w = Math.min(POP_W, viewW - 16);
+  const right = Math.min(Math.max(8, viewW - rect.right), viewW - w - 8);
+  return rect.bottom + 6 + popH <= viewH
+    ? { top: rect.bottom + 6, right, width: w }
+    : { bottom: Math.max(8, viewH - rect.top + 6), right, width: w };
+}
+
+// Per-subject attendance: one bead per class (newest on the right) and the percentage. Five subjects
+// show; more scroll inside the card, with a scroller that fades in while the pointer is on it.
+// Pointing at or tabbing to a subject pops up its numbers and the dates it was missed.
+// The page passes in the overview it already loaded (null while it loads); on its own the component fetches it.
 export function SubjectBreakdown({ byDate, year, overview }) {
   const [own, setOwn] = useState(null);
-  const [tip, setTip] = useState(null); // { x, y, title, text }
+  const [pop, setPop] = useState(null); // { id, at }
+  // Whether the row's card was already open when the finger or button went down. A tap also fires
+  // mouseenter and focus (which open it) before click, so click must not judge by the state it finds.
+  const openAtPress = useRef(null);
+  // A fixed card would float away from its row when the page scrolls; close it instead.
+  useEffect(() => {
+    if (!pop) return undefined;
+    const close = () => setPop(null);
+    window.addEventListener("scroll", close, { capture: true, passive: true });
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, { capture: true });
+      window.removeEventListener("resize", close);
+    };
+  }, [pop]);
   useEffect(() => {
     if (overview !== undefined) return undefined;
     let alive = true;
@@ -414,82 +476,84 @@ export function SubjectBreakdown({ byDate, year, overview }) {
   const beadMap = useMemo(() => subjectBeads(byDate, year), [byDate, year]);
   if (!data) return null;
   const rows = (data.subjects || []).slice().sort((a, b) => a.name.localeCompare(b.name));
-  const show = (e, title, text) => {
+  const scrolls = rows.length > VISIBLE_SUBJECTS;
+  const open = (e, id) => {
     const r = e.currentTarget.getBoundingClientRect();
-    setTip({ x: r.left + r.width / 2, y: r.top, title, text });
+    setPop({ id, at: popPlacement(r, window.innerHeight, document.documentElement.clientWidth || window.innerWidth) });
   };
+  const popped = pop && rows.find((s) => s.id === pop.id);
   return (
-    <Panel className="mt-5">
-      <div className="flex items-baseline justify-between gap-3 mb-1">
-        <h2 className="text-base font-black text-ink uppercase tracking-wider">By subject</h2>
+    <Panel className="group/scroll min-w-0 hover-scroll-host">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-black text-ink">By subject</h2>
         <span className="text-sm text-muted">
           Overall <b className="text-ink">{data.overallPercentage == null ? "—" : `${data.overallPercentage}%`}</b>
         </span>
       </div>
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted mb-3" aria-hidden="true">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted mt-1 mb-2" aria-hidden="true">
         <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-brand" /> attended</span>
         <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-brand ring-2 ring-warn" /> late</span>
         <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full border-2 border-dashed border-focus-ink" /> missed</span>
         <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full border-2 border-dotted border-ink/30" /> excused or not held</span>
-        <span>· one bead per class in {year}, oldest first</span>
+        <span>· point at a subject for its missed days</span>
       </p>
       {rows.length === 0 ? (
         <p className="text-sm text-muted">Add subjects to track attendance per course.</p>
       ) : (
-        <div className="divide-y divide-[rgb(var(--ink)/0.07)]">
-          {rows.map((s) => {
-            const attended = (s.present || 0) + (s.late || 0);
-            const pct = s.percentage;
-            const palette = subjectPalette(s.color);
-            const all = beadsFor(beadMap, s);
-            const hidden = Math.max(0, all.length - MAX_BEADS);
-            const beads = hidden ? all.slice(hidden) : all;
-            return (
-              <div key={s.id} data-testid="bead-row" className="py-3 grid grid-cols-[1fr_auto] sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_7rem] items-center gap-x-4 gap-y-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: s.color || "rgb(var(--brand))" }} />
-                  <span className="text-sm font-bold text-ink truncate" title={s.name}>{s.name}</span>
-                </div>
-                <div className="col-span-2 sm:col-span-1 sm:order-2 flex flex-wrap items-center gap-1.5 min-w-0" role="group" aria-label={`${s.name} classes`}>
-                  {hidden > 0 && <span className="text-[10px] text-muted mr-1">+{hidden} earlier</span>}
-                  {beads.length === 0 && <span className="text-xs text-muted">No classes marked in {year}</span>}
-                  {beads.map((b, i) => {
-                    const kind = beadKind(b.status);
-                    const when = formatDate(new Date(`${b.date}T00:00:00`));
-                    return (
-                      <Bead
-                        key={`${b.date}-${i}`}
-                        kind={kind}
-                        palette={palette}
-                        label={`${when}: ${BEAD_TEXT[kind]}`}
-                        onEnter={(e) => show(e, when, BEAD_TEXT[kind])}
-                        onLeave={() => setTip(null)}
-                      />
-                    );
-                  })}
-                </div>
-                <div className="text-right sm:order-3">
-                  <span className={`block text-sm font-black ${pct == null ? "text-muted" : s.isAtRisk ? "text-focus" : "text-ink"}`}>
-                    {pct == null ? "No classes yet" : <span className="inline-flex items-center gap-1">{s.isAtRisk && <TriangleAlert size={14} />}{pct}%</span>}
-                  </span>
-                  {pct != null && <span className="block text-[11px] text-muted">{attended} attended · {s.absent || 0} missed</span>}
-                  {s.classesTotal > 0 && (
-                    <span className="block text-[11px] text-muted">
-                      {s.classesLeft} of {s.classesTotal} classes left{s.lastClassDate ? ` · last ${formatDate(new Date(`${s.lastClassDate}T00:00:00`))}` : ""}
+        <div className="relative">
+          <ul
+            className="hover-scroll divide-y divide-[rgb(var(--ink)/0.07)] overflow-y-auto overscroll-contain -mx-2 px-2"
+            style={{ maxHeight: VISIBLE_SUBJECTS * ROW_H }}
+            onScroll={() => setPop(null)}
+            data-testid="subject-list"
+          >
+            {rows.map((s) => {
+              const palette = subjectPalette(s.color);
+              const all = beadsFor(beadMap, s);
+              const beads = all.length > MAX_BEADS ? all.slice(all.length - MAX_BEADS) : all;
+              const attended = (s.present || 0) + (s.late || 0);
+              return (
+                <li key={s.id} data-testid="bead-row" style={{ height: ROW_H }} className="flex">
+                  <button
+                    type="button"
+                    aria-label={s.percentage == null ? `${s.name}, no classes yet` : `${s.name}, ${s.percentage}%, ${attended} attended, ${s.absent || 0} missed`}
+                    aria-describedby={popped && popped.id === s.id ? "subject-pop" : undefined}
+                    onMouseEnter={(e) => open(e, s.id)}
+                    onFocus={(e) => open(e, s.id)}
+                    onMouseLeave={() => setPop(null)}
+                    onBlur={() => setPop(null)}
+                    onPointerDown={() => { openAtPress.current = Boolean(popped && popped.id === s.id); }}
+                    onClick={(e) => {
+                      const wasOpen = openAtPress.current ?? Boolean(popped && popped.id === s.id);
+                      openAtPress.current = null;
+                      if (wasOpen) setPop(null); else open(e, s.id);
+                    }}
+                    onKeyDown={(e) => { if (e.key === "Escape") setPop(null); }}
+                    className="w-full px-2 rounded-xl grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_4rem] items-center gap-x-4 text-left transition-colors hover:bg-[rgb(var(--brand)/0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-sm font-black text-ink truncate">{s.name}</span>
+                      {s.code && <span className="block text-[11px] font-bold tracking-wide text-muted truncate">{s.code}</span>}
                     </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+                    <span className="hidden sm:flex justify-end gap-1.5 overflow-hidden min-w-0" aria-hidden="true">
+                      {beads.length === 0
+                        ? <span className="text-xs text-muted whitespace-nowrap">No classes marked in {year}</span>
+                        : beads.map((b, i) => <Bead key={`${b.date}-${i}`} kind={beadKind(b.status)} palette={palette} />)}
+                    </span>
+                    <span className={`text-right text-2xl font-black tabular-nums ${pctTone(s)}`}>
+                      {s.percentage == null ? <span className="text-xs font-bold">No classes yet</span> : `${s.percentage}%`}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {scrolls && (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-b from-transparent to-[rgb(var(--surface))] transition-opacity duration-300 group-hover/scroll:opacity-0 group-focus-within/scroll:opacity-0" />
+          )}
         </div>
       )}
-      {tip && (
-        <div role="tooltip" className="fixed z-[9999] pointer-events-none rounded-lg bg-surface text-ink shadow-neu-sm border border-ink/10 px-2 py-1 text-[11px] leading-snug whitespace-nowrap"
-          style={{ left: tip.x, top: tip.y, transform: "translate(-50%, -100%) translateY(-6px)" }}>
-          <b>{tip.title}</b> · {tip.text}
-        </div>
-      )}
+      {popped && <SubjectPop s={popped} at={pop.at} missed={beadsFor(beadMap, popped).filter((b) => beadKind(b.status) === "missed").map((b) => b.date)} />}
     </Panel>
   );
 }
@@ -794,7 +858,7 @@ export default function AttendanceSkylinePage() {
 
   return (
     <PageShell>
-      <div className="flex items-start justify-between gap-4 flex-wrap mb-5">
+      <div className="flex items-start justify-between gap-4 flex-wrap mb-4">
         <div className="min-w-0">
           <h1 className="text-3xl font-black text-ink tracking-tight">Attendance skyline</h1>
           <p className="text-muted mt-1 text-sm">
@@ -852,7 +916,7 @@ export default function AttendanceSkylinePage() {
 
       {/* The hero: the skyline and its year strip on a soft peach card, the day you picked beside it. */}
       <section
-        className="rounded-token-lg shadow-neu p-4 sm:p-6 grid gap-5 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_21rem]"
+        className="rounded-token-lg shadow-neu p-4 sm:px-5 sm:py-4 grid gap-4 grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_19rem]"
         style={{ background: "linear-gradient(165deg, color-mix(in srgb, rgb(var(--brand)) 13%, rgb(var(--surface))), rgb(var(--surface)) 65%)" }}
       >
         <div className="min-w-0">
@@ -886,7 +950,7 @@ export default function AttendanceSkylinePage() {
               height={height}
               viewBox={`0 0 ${width} ${height}`}
               className="w-full min-w-[560px] md:min-w-0 h-auto mx-auto block"
-              style={{ maxWidth: width * 2, cursor: "pointer" }}
+              style={{ maxWidth: width * 2, maxHeight: 380, cursor: "pointer" }}
               role="img"
               aria-label={`${VIEWS[viewKey].label} view of the attendance chart for ${year}`}
               onPointerMove={handlePointerMove}
@@ -960,19 +1024,20 @@ export default function AttendanceSkylinePage() {
 
           <p className="md:hidden text-[11px] text-muted text-center mt-1">Swipe sideways to see the whole chart. Tap a tower for its day.</p>
 
-          {Object.keys(offDays).length > 0 && (
-            <p className="text-[11px] text-muted mt-3 flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-[3px] border border-dashed border-ink/45 shrink-0" aria-hidden="true" />
-              Dashed days are marked off — a holiday or a paper day. Point at one to see which.
-            </p>
-          )}
-
           {/* The whole year at a glance: a bar per week, with the weeks shown above outlined. */}
-          <div className="mt-4" data-testid="year-strip">
-            <p className="text-[10px] font-black uppercase tracking-[0.08em] text-muted mb-2">
-              Whole year{scope === "term" ? " · the term in view is outlined" : ""}
-            </p>
-            <div className="relative h-12" role="img" aria-label={`Classes attended each week of ${year}`}>
+          <div className="mt-2" data-testid="year-strip">
+            <div className="flex items-center justify-between gap-3 flex-wrap mb-1.5">
+              <p className="text-[10px] font-black uppercase tracking-[0.08em] text-muted">
+                Whole year{scope === "term" ? " · the term in view is outlined" : ""}
+              </p>
+              {Object.keys(offDays).length > 0 && (
+                <p className="text-[11px] text-muted flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-[3px] border border-dashed border-ink/45 shrink-0" aria-hidden="true" />
+                  Dashed days are marked off. Point at one to see which.
+                </p>
+              )}
+            </div>
+            <div className="relative h-8" role="img" aria-label={`Classes attended each week of ${year}`}>
               {yearWeeks.totals.map((n, w) => (
                 <span
                   key={w}
@@ -1011,7 +1076,7 @@ export default function AttendanceSkylinePage() {
             {sel ? (
               <>
                 <div aria-live="polite">
-                <p className="text-xl font-black text-ink leading-tight">{sel.date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</p>
+                <p className="text-lg font-black text-ink leading-tight">{sel.date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</p>
                 <p className="text-xs font-bold text-ink/70 mt-0.5">
                   {sel.sub}{selectedDate === defaultKey && stats.busiest.date ? ` · the busiest day of ${year}` : ""}
                 </p>
@@ -1024,12 +1089,12 @@ export default function AttendanceSkylinePage() {
                   </ul>
                 )}
                 {sel.classes.length > 0 && (
-                  <ul className="mt-3 divide-y divide-[rgb(var(--ink)/0.08)]" aria-label="Classes that day">
+                  <ul className="mt-2 divide-y divide-[rgb(var(--ink)/0.08)]" aria-label="Classes that day">
                     {sel.classes.map((c, i) => {
                       const st = classStatus(c.status);
                       return (
-                        <li key={i} className="flex items-center gap-3 py-2">
-                          <span className="grid place-items-center w-8 h-8 rounded-full bg-[rgb(var(--ink)/0.07)] shrink-0"><st.Icon size={15} className={st.tone} aria-hidden="true" /></span>
+                        <li key={i} className="flex items-center gap-2.5 py-1.5">
+                          <span className="grid place-items-center w-7 h-7 rounded-full bg-[rgb(var(--ink)/0.07)] shrink-0"><st.Icon size={15} className={st.tone} aria-hidden="true" /></span>
                           <span className="min-w-0">
                             <span className="block text-sm font-black text-ink truncate">{c.name || c.code || "Class"}</span>
                             <span className="block text-xs text-ink/70">{st.text}</span>
@@ -1043,13 +1108,13 @@ export default function AttendanceSkylinePage() {
             ) : (
               <p className="text-sm text-ink/70">No classes marked in {year} yet. Mark attendance on a subject page and the day shows up here.</p>
             )}
-            <div className="mt-3 flex items-center gap-2">
+            <div className="mt-2 flex items-center gap-2">
               <button type="button" aria-label="Previous class day" aria-disabled={!prevKey} onClick={() => prevKey && setSelectedKey(prevKey)}
-                className="grid place-items-center w-9 h-9 rounded-full bg-surface shadow-neu-sm text-ink aria-disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                className="grid place-items-center w-8 h-8 rounded-full bg-surface shadow-neu-sm text-ink aria-disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                 <ChevronLeft size={16} aria-hidden="true" />
               </button>
               <button type="button" aria-label="Next class day" aria-disabled={!nextKey} onClick={() => nextKey && setSelectedKey(nextKey)}
-                className="grid place-items-center w-9 h-9 rounded-full bg-surface shadow-neu-sm text-ink aria-disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                className="grid place-items-center w-8 h-8 rounded-full bg-surface shadow-neu-sm text-ink aria-disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                 <ChevronRight size={16} aria-hidden="true" />
               </button>
               <p className="ml-auto text-[11px] text-ink/70 text-right">Tap any tower to look at its day</p>
@@ -1058,17 +1123,17 @@ export default function AttendanceSkylinePage() {
 
           {atRisk && (atRisk.length > 0 ? (
             <Folder tone="coral" icon={<TriangleAlert size={13} aria-hidden="true" />} label="Needs attention" testId="needs-attention">
-              <ul className="space-y-3">
+              <ul className="space-y-2.5">
                 {atRisk.slice(0, 3).map((x) => {
                   const n = classesToRecover(x, threshold);
                   return (
                     <li key={x.id} className="flex items-start gap-3">
-                      <TriangleAlert size={18} className="mt-0.5 shrink-0 text-brand-ink" aria-hidden="true" />
+                      <TriangleAlert size={16} className="mt-0.5 shrink-0 text-brand-ink" aria-hidden="true" />
                       <span className="min-w-0">
                         <span className="block text-sm font-black text-ink">{x.name}</span>
                         <span className="block text-xs text-ink/80">
-                          {x.percentage}% is below the {threshold}% you need.
-                          {n ? ` Attend the next ${n} class${n === 1 ? "" : "es"} in a row to get back to ${threshold}%.` : ""}
+                          {x.percentage}% now, below the {threshold}% you need.
+                          {n ? ` Attend the next ${n} in a row to get back to ${threshold}%.` : ""}
                         </span>
                       </span>
                     </li>
@@ -1086,18 +1151,20 @@ export default function AttendanceSkylinePage() {
         </div>
       </section>
 
-      <section className="mt-5 rounded-token-lg bg-surface shadow-neu p-5 sm:p-6 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5" aria-label="Attendance in numbers">
+      <section className="mt-4 rounded-token-lg bg-surface shadow-neu px-5 py-4 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4" aria-label="Attendance in numbers">
         <div>{stat({ label: `Total ${year}`, value: stats.total.toLocaleString(), unit: "classes", sub: `across ${stats.classDayCount} class day${stats.classDayCount === 1 ? "" : "s"}`, tone: "text-brand-ink" })}</div>
         <div className="lg:border-l lg:border-[rgb(var(--ink)/0.08)] lg:pl-6">{stat({ label: "Longest streak", value: stats.longest.len, unit: "days", sub: rangeLabel(stats.longest.start, stats.longest.end), tone: "text-success-ink" })}</div>
         <div className="lg:border-l lg:border-[rgb(var(--ink)/0.08)] lg:pl-6">{stat({ label: "Current streak", value: stats.current.len, unit: "days", sub: rangeLabel(stats.current.start, stats.current.end), tone: "text-info-ink" })}</div>
         <div className="lg:border-l lg:border-[rgb(var(--ink)/0.08)] lg:pl-6">{stat({ label: "Busiest day", value: stats.busiest.attended, unit: "classes", sub: stats.busiest.date ? formatDate(stats.busiest.date) : "—", tone: "text-warn-ink" })}</div>
       </section>
 
-      <SubjectBreakdown byDate={byDate} year={year} overview={overview} />
-
-      <div className="mt-5 grid gap-5 grid-cols-[minmax(0,1fr)] lg:grid-cols-2 items-start">
-        <DaysOffPanel />
-        <MovedClassesPanel />
+      {/* By subject on the left; days off and moved classes stacked on its right. */}
+      <div className="mt-5 grid gap-5 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_22rem] items-start">
+        <SubjectBreakdown byDate={byDate} year={year} overview={overview} />
+        <div className="grid gap-4 grid-cols-[minmax(0,1fr)] min-w-0">
+          <DaysOffPanel />
+          <MovedClassesPanel />
+        </div>
       </div>
 
       {hover && (

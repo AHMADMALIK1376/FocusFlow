@@ -5,9 +5,13 @@ import React, { useState, useEffect, useCallback } from "react";
 import { CalendarSync, Plus, TriangleAlert } from "lucide-react";
 import { Button, Input, Select, Badge, EmptyState, DeleteButton } from "../ui";
 import Folder from "../dashboard/folder/Folder";
+
 import { PanelLoading, useFirstLoad } from "../common/LoadingSpinner";
 import { classMoveAPI, subjectAPI } from "../../services/api";
 import { todayKey, spanLabel } from "./DaysOffPanel";
+
+// Only the folder's back is coloured; the pocket with the text stays the plain card colour.
+const PLAIN_FRONT = { front: "rgb(var(--surface))" };
 
 // "Compiler Construction · Tuesday 13:15" — enough to tell two slots of one subject apart.
 export function slotLabel(subjectName, slot) {
@@ -92,9 +96,11 @@ export default function MovedClassesPanel() {
   const calledOff = form.outcome === "off";
 
   return (
-    <Folder tone="neutral" icon={<CalendarSync size={13} aria-hidden="true" />} label="Moved classes" testId="moved-classes-folder" className="self-start">
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <p className="text-xs text-muted min-w-0">One class on one date: a teacher taking it another day, or calling it off that week.</p>
+    <Folder tone="info" colors={PLAIN_FRONT} icon={<CalendarSync size={13} aria-hidden="true" />} label="Moved classes" testId="moved-classes-folder" className="self-start hover-scroll-host" style={{ "--scroll-bar": "var(--info-ink)" }}>
+      <div className="flex items-center justify-between gap-3 mb-2">
+        <p className="text-xs font-bold text-info-ink min-w-0" title="One class on one date: a teacher taking it another day, or calling it off that week">
+          {items.length === 0 ? "A class on another day" : `${items.length} moved`}
+        </p>
         <Button size="sm" variant="soft" onClick={() => setOpen((o) => !o)} className="w-9 !px-0 shrink-0" disabled={slots.length === 0} aria-label="Move a class" aria-expanded={open} title="Move a class">
           <Plus size={16} />
         </Button>
@@ -175,7 +181,8 @@ export default function MovedClassesPanel() {
           description="If a teacher takes a class on another day, record it here and the reminders follow it"
         />
       ) : (
-        <ul className="divide-y divide-[rgb(var(--ink)/0.07)] max-h-56 overflow-y-auto pr-1">
+        <div className="relative">
+        <ul className="hover-scroll divide-y divide-[rgb(var(--ink)/0.07)] overflow-y-auto overscroll-contain pr-2 -mr-2" style={{ maxHeight: "7.5rem" }}>
           {items.map((m) => (
             <li key={m.id} className="flex items-center gap-3 py-2.5">
               <CalendarSync size={14} className="shrink-0 text-brand-ink" aria-hidden="true" />
@@ -192,6 +199,10 @@ export default function MovedClassesPanel() {
             </li>
           ))}
         </ul>
+        {items.length > 2 && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-b from-transparent to-[rgb(var(--surface))] transition-opacity duration-300 group-hover:opacity-0 group-focus-within:opacity-0" />
+        )}
+        </div>
       )}
     </Folder>
   );
