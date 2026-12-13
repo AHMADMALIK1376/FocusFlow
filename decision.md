@@ -6,6 +6,14 @@ Update this file with every change.
 
 ---
 
+## 2026-12-13 — Subjects page: timetable folders replace the cube; the periodic table opens subjects as folders
+- **Timetable instead of the Rubik's cube** (canvas board SubjectsT3, picked from three): a folder per weekday (Saturday and Sunday only when something is on them), classes stacked in time order with "free 1h 20m" lines between them (gaps of 15 minutes or more). Today's folder has a coral back; the class on now is ringed and tagged NOW. Why: the owner wanted the whole week visible; the cube showed one face at a time. Rejected: a calendar grid and day lanes (boards T1, T2).
+- **Pop-up on hover or keyboard focus** (`SubjectPop`): type, code, name, every class time, rooms, teacher, credits, an attendance ring, "5 of 7 attended" and the classes needed to get back to 75%. Information only (pointer-events off, so it never blocks the pointer); clicking the class opens the subject. Escape, leaving, scrolling or resizing closes it. Rejected: buttons inside the pop-up (hard to reach with the mouse, and the class itself is the link).
+- **Periodic table kept and sharpened** (board SubjectsP1): tiles now show theory or lab, a dot per class a week (was credit hours), credits and an attendance bar. The large element is a `Folder` whose back takes the subject's colour and whose front is the plain card colour, with a ring, weekly times with rooms, and Open / Edit / Delete. Grid is 3 / 4 / 6 columns (was 4 / 6 / 8) so the extra lines fit.
+- **One header for both views:** title, the three buttons under it, the switch and mascot on the right. The "Your week" card is removed from both views (the timetable shows the week). Deleted, as nothing else used them: `RubikCube`, `cubeFaces`, `cubeMotion`, `rubikModel`, `MascotCorner`, `WeekBeads` and their tests.
+- **Preference:** `subjectsView` is now `'timetable' | 'table'`, default `'timetable'`. A saved `'cube'` reads as the timetable through the existing sanitizer, so no schema version change.
+- No backend change.
+
 ## 2026-12-13 — Dashboard attendance card becomes a small 3D skyline (canvas DashSkyline B)
 - **The heatmap grid is replaced by the term's towers in 3D** (same projection idea and colours as the Attendance page), with the year's four numbers beside it and an "Open the full skyline" link. Why: the owner wanted the dashboard card to match the Attendance page. Rejected: A, the whole year as a low skyline (towers too small to read).
 - **Same card size:** the chart area is fixed at the old grid's height (`CHART_H` = 160 px), header and legend rows unchanged. Measured in a browser: 748 x 292 on a laptop, the same as before.

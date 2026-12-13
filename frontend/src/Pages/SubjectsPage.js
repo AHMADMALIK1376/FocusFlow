@@ -8,10 +8,8 @@ import { useSubjects } from "../features/subjects/useSubjects";
 import { useApp } from "../components/context/AppContext";
 import TimetableImportModal from "../features/subjects/TimetableImportModal";
 import { useSubjectStats } from "../features/subjects/useSubjectStats";
-import RubikCube from "../components/subjects/RubikCube";
-import MascotCorner from "../components/subjects/MascotCorner";
 import PeriodicTable from "../components/subjects/PeriodicTable";
-import WeekBeads from "../components/subjects/WeekBeads";
+import WeekFolders from "../components/subjects/WeekFolders";
 import PageMascot from "../components/common/PageMascot";
 import ViewSwitch from "../components/subjects/ViewSwitch";
 import { useSubjectsView } from "../preferences/useSubjectsView";
@@ -52,7 +50,7 @@ export default function SubjectsPage() {
 
   const [view, setView] = useSubjectsView();
   const { stats } = useSubjectStats(subjects);
-  // attendance per subject for the cube's detail card
+  // attendance per subject, for the timetable's pop-ups and the table's tiles
   const attendance = useMemo(() => Object.fromEntries(stats.subjects.map((s) => [s.id, s.attendance])), [stats]);
 
   const term = mostCommon(subjects.map((s) => s.term).filter(Boolean));
@@ -110,38 +108,30 @@ export default function SubjectsPage() {
     await refreshSubjectData();
   }
 
-  // The switch only makes sense with subjects to show. It sits under the week graph in both views. The table view keeps
-  // its original look (page mascot, tube graph); its buttons go after the grid so they move down as subjects are added.
+  // The switch only makes sense with subjects to show. Both views share one header: the title with the three
+  // buttons under it, and the mascot and the Timetable / Table switch on the right.
   const hasSubjects = !firstLoad && !error && subjects.length > 0;
-  const table = hasSubjects && view === "table";
-  const subtitle = `Your courses this term${term ? ` (${term})` : ""} — schedule, grades, attendance and more in one place.`;
-  const switcher = hasSubjects && <ViewSwitch value={view} onChange={setView} />;
-  const actions = (
-    <div data-testid="table-actions" className="mt-5 flex flex-wrap items-center justify-center gap-2 min-w-0 max-w-full">
-      <Button variant="soft" size="sm" onClick={() => navigate("/subjects/progress")} className="gap-1.5"><Orbit size={16} /> Progress graph</Button>
-      <Button variant="primary" size="sm" onClick={() => setImportOpen(true)} className="gap-1.5"><ScanText size={16} /> Import timetable</Button>
-      <Button variant="primary" size="sm" onClick={openAdd} className="gap-1.5"><Plus size={16} /> Add subject</Button>
-    </div>
-  );
+  const subtitle = `Your courses this term${term ? ` (${term})` : ""}: schedule, grades, attendance and more in one place.`;
+  const openSubject = (x) => navigate(`/subjects/${x.id}`);
 
   return (
     <PageShell>
-      {table ? (
-        <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
-          <div data-testid="subjects-header" className="min-w-0 w-full lg:w-auto lg:flex-1">
-            <PageHeader mascot={false} title="Subjects" subtitle={subtitle} />
-            <div data-testid="title-mascot" className="-mt-2"><PageMascot size={160} /></div>
-          </div>
-          <div data-testid="week-slot" className="w-full lg:w-[17rem] min-w-0 flex flex-col items-center lg:items-end gap-3">
-            <WeekBeads subjects={subjects} />
-            {switcher}
-          </div>
-        </div>
-      ) : (
-        <div data-testid="subjects-header" className="min-w-0 w-full">
+      <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
+        <div data-testid="subjects-header" className="min-w-0 flex-1 basis-80">
           <PageHeader mascot={false} title="Subjects" subtitle={subtitle} />
+          {hasSubjects && (
+            <div data-testid="subject-actions" className="-mt-2 flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+              <Button variant="soft" size="sm" onClick={() => navigate("/subjects/progress")} className="gap-1.5"><Orbit size={16} /> Progress graph</Button>
+              <Button variant="primary" size="sm" onClick={() => setImportOpen(true)} className="gap-1.5"><ScanText size={16} /> Import timetable</Button>
+              <Button variant="primary" size="sm" onClick={openAdd} className="gap-1.5"><Plus size={16} /> Add subject</Button>
+            </div>
+          )}
         </div>
-      )}
+        <div className="flex items-end gap-3 ml-auto">
+          {hasSubjects && <ViewSwitch value={view} onChange={setView} />}
+          <PageMascot />
+        </div>
+      </div>
 
       {firstLoad ? (
         <PageLoading message="Loading subjects…" />
@@ -155,33 +145,10 @@ export default function SubjectsPage() {
             <Button variant="primary" onClick={openAdd} className="gap-1.5"><Plus size={16} /> Add subject</Button>
           </div>
         </Panel>
-      ) : table ? (
-        <>
-          <PeriodicTable subjects={subjects} onOpen={(x) => navigate(`/subjects/${x.id}`)} onEdit={openEdit} onDelete={onDelete} />
-          {actions}
-        </>
+      ) : view === "table" ? (
+        <PeriodicTable subjects={subjects} attendance={attendance} onOpen={openSubject} onEdit={openEdit} onDelete={onDelete} />
       ) : (
-        // Phones: mascot, cube with its buttons and card, then the week. Wide screens: mascot | cube | week.
-        <div className="grid grid-cols-1 gap-4 lg:gap-6 lg:grid-cols-[15rem_minmax(0,1fr)_15rem] xl:grid-cols-[17rem_minmax(0,1fr)_18rem] lg:items-center">
-          <MascotCorner subjects={subjects} className="lg:self-start" />
-          <RubikCube
-            subjects={subjects}
-            attendance={attendance}
-            onOpen={(x) => navigate(`/subjects/${x.id}`)}
-            onEdit={openEdit}
-            onDelete={onDelete}
-          >
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
-              <Button variant="soft" size="sm" onClick={() => navigate("/subjects/progress")} className="gap-1.5"><Orbit size={16} /> Progress graph</Button>
-              <Button variant="primary" size="sm" onClick={() => setImportOpen(true)} className="gap-1.5"><ScanText size={16} /> Import timetable</Button>
-              <Button variant="primary" size="sm" onClick={openAdd} className="gap-1.5"><Plus size={16} /> Add subject</Button>
-            </div>
-          </RubikCube>
-          <div data-testid="week-slot" className="min-w-0 flex flex-col items-center lg:items-end lg:self-start gap-3">
-            <WeekBeads subjects={subjects} />
-            {switcher}
-          </div>
-        </div>
+        <WeekFolders subjects={subjects} attendance={attendance} onOpen={openSubject} />
       )}
 
       {archived.length > 0 && (

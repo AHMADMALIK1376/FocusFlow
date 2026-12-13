@@ -1,11 +1,11 @@
 import React, { useRef } from "react";
-import { Box, LayoutGrid } from "lucide-react";
+import { CalendarDays, LayoutGrid } from "lucide-react";
 
-// The Cube / Table switch on the Subjects page: a small pill with two radio buttons. Arrow keys move the choice
+// The Timetable / Table switch on the Subjects page: a small pill with two radio buttons. Arrow keys move the choice
 // (and the focus) like any radio group; only the chosen one is in the tab order.
 
 export const VIEW_OPTIONS = [
-  { id: "cube", label: "Cube", Icon: Box },
+  { id: "timetable", label: "Timetable", Icon: CalendarDays },
   { id: "table", label: "Table", Icon: LayoutGrid },
 ];
 

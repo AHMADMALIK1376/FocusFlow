@@ -325,6 +325,12 @@ Used by Subjects, Daily Routine, Exams, Grades and Assignments.
 5. The page applies `setDoneOn()` to its list and to `AppContext`. `routineToday()` then updates the navbar's done/total and the dashboard's Routine cube.
 | Tests | `*.test.js` beside each file above, plus fixtures in `features/scanner/__fixtures__/` and `features/subjects/__fixtures__/` |
 
+## Subjects page (`Pages/SubjectsPage.js`)
+1. `useSubjects` loads the subjects; `useSubjectStats` gives each one's attendance (`{ attended, total, pct }`).
+2. `useSubjectsView` picks the view (saved in the preferences): `WeekFolders` or `PeriodicTable`.
+3. `WeekFolders` calls `weekPlan(subjects, now)` (`features/subjects/weekPlan.js`) for each day's classes, free gaps, today and the class on now, and draws a `Folder` per day. Hover or focus on a class sets the pop-up; `popBeside()` places `SubjectPop` beside it; click navigates to `/subjects/:id`.
+4. `PeriodicTable` draws a tile per subject and one opened in a `Folder` (pointed at, or each in turn); its buttons open, edit or delete.
+
 ## Dashboard attendance card (`components/dashboard/AttendanceHeatmap.js`)
 1. Loads every attendance day (`/subject-attendance/all`).
 2. `buildSkyline(byDate, year)` walks the year, picks the term weeks with `termWindow()`, and returns each day's tower faces (sorted back to front), the month and weekday labels, the viewBox, and the numbers (`computeStreaks()`).
