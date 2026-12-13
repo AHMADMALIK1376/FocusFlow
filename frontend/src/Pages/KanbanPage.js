@@ -1,54 +1,151 @@
 import React, { useMemo, useState } from "react";
 import {
-  DndContext, closestCenter, PointerSensor, useSensor, useSensors,
+  DndContext, DragOverlay, closestCorners, pointerWithin, PointerSensor, KeyboardSensor, useSensor, useSensors, useDroppable,
 } from "@dnd-kit/core";
 import {
-  SortableContext, useSortable, verticalListSortingStrategy,
+  SortableContext, useSortable, verticalListSortingStrategy, sortableKeyboardCoordinates,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { FolderKanban, CheckCircle2, Loader, CircleDashed, Plus, GripVertical, ScanText, Pencil, X } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell, LabelList } from "recharts";
-import { Card, Button, Input, ProgressRing, cx, useToast } from "../components/ui";
-import { StatTile } from "../components/dashboard/DashKit";
+import { Plus, GripVertical, ScanText, Pencil, X, ListTodo, Loader, CheckCircle2, Check } from "lucide-react";
+import { Card, Button, Input, cx, useToast } from "../components/ui";
 import { PageLoading, useFirstLoad } from "../components/common/LoadingSpinner";
-import ChartBox from "../components/charts/ChartBox";
-import { useChartColors, hexToRgba, CHART_TOOLTIP } from "../components/charts/chartColors";
+import Folder from "../components/dashboard/folder/Folder";
+import { subjectPalette } from "../components/subjects/subjectPalette";
 import { useKanban } from "../features/kanban/useKanban";
-import { cardsByColumn } from "../features/kanban/kanbanLogic";
+import { cardsByColumn, dropTarget } from "../features/kanban/kanbanLogic";
+import { dueInfo, isOverdue } from "../features/kanban/dueInfo";
 import { useSubjects } from "../features/subjects/useSubjects";
 import ScanImportModal from "../features/scanner/ScanImportModal";
 import { assignmentsScan } from "../features/scanner/kinds/assignments";
 import PageMascot from "../components/common/PageMascot";
 import AttachmentLinks from "../features/lms/AttachmentLinks";
 
-const COLUMN_DOT = { "col-todo": "bg-warn", "col-doing": "bg-info", "col-done": "bg-success" };
+// Each column is a folder: its back takes the column's colour, its front stays the plain card colour.
+const COLUMN = {
+  "col-todo": { tone: "coral", Icon: ListTodo, note: "What's left", bar: "--brand-ink" },
+  "col-doing": { tone: "info", Icon: Loader, note: "What you're working on", bar: "--info-ink" },
+  "col-done": { tone: "sage", Icon: CheckCircle2, note: "Finished", bar: "--success-ink" },
+};
+const PLAIN_FRONT = { front: "rgb(var(--surface))" };
+const DUE_TONE = {
+  overdue: "bg-[rgb(var(--focus)/0.12)] text-focus-ink",
+  soon: "bg-[rgb(var(--warn)/0.16)] text-warn-ink",
+  later: "bg-[rgb(var(--ink)/0.06)] text-muted",
+  done: "bg-[rgb(var(--ink)/0.06)] text-muted",
+};
+// About five cards show; a longer column scrolls inside its folder (the scroller fades in on hover).
+export const LIST_MAX = "28rem";
 
-function SortableCard({ card, onEdit, onRemove }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: card.id });
-  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 };
+// Only cards you can see count as drop targets: a card scrolled out of its folder's list is ignored, so a
+// drop near the bottom of a long folder (or on its "Add a task" box) cannot land beside a hidden card.
+// Under the pointer first, then the nearest.
+export function visibleOnly(containers) {
+  return containers.filter((c) => {
+    const node = c.node && c.node.current;
+    const list = node && node.closest && node.closest("[data-scroll-list]");
+    if (!list || list === node) return true;
+    const r = node.getBoundingClientRect();
+    const l = list.getBoundingClientRect();
+    return r.bottom > l.top && r.top < l.bottom;
+  });
+}
+function collision(args) {
+  const droppableContainers = visibleOnly(args.droppableContainers);
+  const hits = pointerWithin({ ...args, droppableContainers });
+  return hits.length ? hits : closestCorners({ ...args, droppableContainers });
+}
+
+function TaskCard({ card, subject, done, onEdit, onRemove, overlay = false, dragHandle }) {
+  const pal = subject ? subjectPalette(subject.color) : null;
+  const due = dueInfo(card.dueDate, done);
   return (
-    <div ref={setNodeRef} style={style} className="bg-surface rounded-token-md shadow-neu-sm p-3 mb-2 group">
+    <div
+      data-testid={overlay ? undefined : "task-card"}
+      className={cx("relative bg-surface rounded-2xl shadow-neu-sm py-2.5 pr-2.5 pl-4 group", overlay && "rotate-[-2deg] shadow-lg")}
+    >
+      <span aria-hidden="true" className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r" style={{ background: pal ? pal.mid : "rgb(var(--ink) / 0.15)" }} />
       <div className="flex items-start gap-2">
-        <button className="text-muted/60 hover:text-muted cursor-grab active:cursor-grabbing py-0.5" {...attributes} {...listeners} aria-label="Drag">
-          <GripVertical size={15} />
-        </button>
+        <span
+          aria-hidden="true"
+          className={cx("mt-0.5 w-4 h-4 rounded-full shrink-0 grid place-items-center", done ? "bg-success text-on-brand" : "border-2 border-ink/25")}
+        >
+          {done && <Check size={10} strokeWidth={3.5} />}
+        </span>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-bold text-ink break-words">{card.title}</p>
-          {card.note && <p className="text-xs text-muted mt-0.5 break-words whitespace-pre-line">{card.note}</p>}
-          <AttachmentLinks files={card.files} />
-          {(card.subjectName || card.dueDate) && (
-            <div className="flex items-center gap-2 mt-1.5">
-              {card.subjectName && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand/10 text-brand">{card.subjectName}</span>}
-              {card.dueDate && <span className="text-[10px] text-muted">Due {card.dueDate}</span>}
+          <p className={cx("text-sm font-black break-words", done ? "text-muted line-through" : "text-ink")}>{card.title}</p>
+          {card.note && <p className="text-xs text-muted mt-0.5 break-words whitespace-pre-line line-clamp-2">{card.note}</p>}
+          {!overlay && <AttachmentLinks files={card.files} />}
+          {(card.subjectName || due) && (
+            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+              {card.subjectName && (
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-full" style={pal ? { background: pal.cardBg, color: pal.deep } : undefined}>
+                  {card.subjectName}
+                </span>
+              )}
+              {due && <span data-tone={due.tone} className={cx("text-[10px] font-black px-2 py-0.5 rounded-full", DUE_TONE[due.tone])}>{due.text}</span>}
             </div>
           )}
         </div>
-        <div className="flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
-          <button onClick={() => onEdit(card)} className="text-muted hover:text-ink p-1" aria-label="Edit"><Pencil size={14} /></button>
-          <button onClick={() => onRemove(card.id)} className="text-muted hover:text-focus p-1" aria-label="Delete"><X size={15} /></button>
-        </div>
+        {!overlay && <div className="flex flex-col items-center gap-0.5">
+          {dragHandle}
+          <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
+            <button type="button" onClick={() => onEdit(card)} className="text-muted hover:text-ink p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring" aria-label={`Edit ${card.title}`}><Pencil size={13} /></button>
+            <button type="button" onClick={() => onRemove(card.id)} className="text-muted hover:text-focus p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring" aria-label={`Delete ${card.title}`}><X size={14} /></button>
+          </div>
+        </div>}
       </div>
     </div>
+  );
+}
+
+function SortableCard(props) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: props.card.id });
+  const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.35 : 1 };
+  const handle = (
+    <button type="button" className="text-muted/60 hover:text-muted cursor-grab active:cursor-grabbing p-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring" {...attributes} {...listeners} aria-label={`Drag ${props.card.title}`}>
+      <GripVertical size={15} />
+    </button>
+  );
+  return <li ref={setNodeRef} style={style}><TaskCard {...props} dragHandle={handle} /></li>;
+}
+
+// The list part of a column, so a task can be dropped on an empty column too.
+function ColumnDrop({ id, children, empty }) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+  return (
+    // Room under the cards is the column's own, so "drop below the last card" is a clear target.
+    <div ref={setNodeRef} className={cx("rounded-2xl transition-colors pb-6", isOver && "bg-[rgb(var(--brand)/0.06)]", empty && "min-h-[5rem]")}>
+      {children}
+    </div>
+  );
+}
+
+// "Total 12 tasks · To do 3 left · ..." and a done bar, in one strip.
+function Summary({ total, todo, doing, done, overdue }) {
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const Stat = ({ label, value, unit, tone }) => (
+    <div className="min-w-0">
+      <p className="text-[10px] font-black uppercase tracking-[0.08em] text-muted">{label}</p>
+      <p className="mt-0.5 flex items-baseline gap-1.5"><span className={`text-3xl font-black leading-none tabular-nums ${tone}`}>{value}</span><span className="text-xs font-bold text-ink">{unit}</span></p>
+    </div>
+  );
+  return (
+    <section aria-label="Assignments in numbers" className="rounded-token-lg bg-surface shadow-neu px-5 py-4 mb-4 flex flex-wrap items-center gap-x-8 gap-y-4">
+      <Stat label="Total" value={total} unit="tasks" tone="text-brand-ink" />
+      <Stat label="To do" value={todo} unit="left" tone="text-warn-ink" />
+      <Stat label="In progress" value={doing} unit="running" tone="text-info-ink" />
+      <Stat label="Done" value={done} unit="ended" tone="text-success-ink" />
+      <div className="flex-1 min-w-[14rem]">
+        <div className="flex justify-between text-[11px] font-black text-ink"><span>{done} of {total} done</span><span>{pct}%</span></div>
+        <div className="h-3 rounded-full bg-[rgb(var(--ink)/0.06)] overflow-hidden mt-1.5" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Tasks done">
+          <div className="h-full rounded-full bg-success transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="mt-1.5 flex flex-wrap gap-x-3 text-[10px] font-bold text-muted">
+          <span>Done {done}</span><span>In progress {doing}</span><span>To do {todo}</span>
+          {overdue > 0 && <span className="text-focus-ink">{overdue} overdue</span>}
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -59,7 +156,8 @@ export default function KanbanPage() {
   const { toast } = useToast();
   const [scanOpen, setScanOpen] = useState(false);
   const scanCtx = useMemo(() => ({ subjects, cards: state.cards }), [subjects, state.cards]);
-  const { brand, accent } = useChartColors();
+  const [filter, setFilter] = useState("all"); // a subject id, or "all"
+  const [dragId, setDragId] = useState(null);
 
   const [newCardText, setNewCardText] = useState({});
   const [editCard, setEditCard] = useState(null);
@@ -70,31 +168,35 @@ export default function KanbanPage() {
   const [createCol, setCreateCol] = useState("col-todo");
   const [createSubject, setCreateSubject] = useState("");
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   const todo = cardsByColumn(state, "col-todo");
   const doing = cardsByColumn(state, "col-doing");
   const done = cardsByColumn(state, "col-done");
   const total = state.cards.length;
-  const pct = total ? Math.round((done.length / total) * 100) : 0;
-
-  const statusData = [
-    { name: "To Do", value: todo.length, fill: hexToRgba(brand, 0.4) },
-    { name: "In Progress", value: doing.length, fill: accent },
-    { name: "Done", value: done.length, fill: brand },
-  ];
+  const overdue = todo.concat(doing).filter((c) => isOverdue(c, false)).length;
+  const subjectById = useMemo(() => new Map(subjects.map((x) => [x.id, x])), [subjects]);
+  // Filter chips: only the subjects that have tasks, by course code (the full name on hover) so they fit one row.
+  const chips = useMemo(() => {
+    const seen = new Map();
+    state.cards.forEach((c) => {
+      if (!c.subjectId || seen.has(c.subjectId)) return;
+      const sub = subjectById.get(c.subjectId) || {};
+      const name = c.subjectName || sub.name || "Subject";
+      seen.set(c.subjectId, [sub.code || name, name]);
+    });
+    return [...seen.entries()].map(([id, [label, name]]) => [id, label, name]);
+  }, [state.cards, subjectById]);
+  const shown = (cards) => (filter === "all" ? cards : cards.filter((c) => c.subjectId === filter));
+  const dragCard = dragId ? state.cards.find((c) => c.id === dragId) : null;
 
   function handleDragEnd(event) {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    for (const col of state.columns) {
-      const cards = cardsByColumn(state, col.id);
-      if (cards.some((c) => c.id === over.id)) {
-        const toIndex = cards.findIndex((c) => c.id === over.id);
-        moveCard(active.id, col.id, toIndex);
-        return;
-      }
-    }
+    setDragId(null);
+    const to = dropTarget(state, event.active.id, event.over && event.over.id);
+    if (to) moveCard(event.active.id, to.columnId, to.index);
   }
 
   function addCard(colId) {
@@ -133,7 +235,7 @@ export default function KanbanPage() {
       <header className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
           <h1 className="text-3xl md:text-4xl font-black text-ink tracking-tight">Assignments</h1>
-          <p className="text-muted mt-1">Plan assignments across your subjects — drag between columns.</p>
+          <p className="text-muted mt-1">Plan assignments across your subjects; drag a task to move it.</p>
         </div>
         <div className="flex flex-wrap items-end justify-end gap-3 ml-auto max-w-full">
           <div className="flex flex-wrap gap-2">
@@ -148,91 +250,113 @@ export default function KanbanPage() {
         </div>
       </header>
 
-      {/* Stat tiles */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-        <StatTile tone="coral" icon={<FolderKanban size={18} />} label="Total tasks" value={total} sub="Across the board" />
-        <StatTile tone="plain" icon={<CheckCircle2 size={18} />} label="Ended" value={done.length} sub="Completed" />
-        <StatTile tone="sage" icon={<Loader size={18} />} label="Running" value={doing.length} sub="In progress" />
-        <StatTile tone="plain" icon={<CircleDashed size={18} />} label="Pending" value={todo.length} sub="Still to do" />
-      </div>
+      <Summary total={total} todo={todo.length} doing={doing.length} done={done.length} overdue={overdue} />
 
-      {/* Analytics + progress */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
-        <section className="lg:col-span-2 bg-surface rounded-token-lg shadow-neu p-6">
-          <h3 className="text-sm font-black uppercase tracking-wider text-ink">Project analytics</h3>
-          <p className="text-xs text-muted mt-0.5 mb-2">Tasks by status</p>
-          <ChartBox height={230}>
-            {(cw) => (
-              <BarChart width={cw} height={230} data={statusData} margin={{ top: 18, right: 8, left: -18, bottom: 0 }}>
-                <CartesianGrid vertical={false} strokeDasharray="3 4" stroke={hexToRgba(brand, 0.1)} />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} dy={4} tick={{ fontSize: 12, fontWeight: 700, fill: "rgb(var(--chart-axis))" }} />
-                <YAxis axisLine={false} tickLine={false} width={28} allowDecimals={false} tick={{ fontSize: 11, fill: "rgb(var(--chart-axis))" }} />
-                <Tooltip cursor={{ fill: hexToRgba(brand, 0.05) }} contentStyle={CHART_TOOLTIP} />
-                <Bar dataKey="value" radius={[8, 8, 0, 0]} maxBarSize={64}>
-                  {statusData.map((d, i) => <Cell key={i} fill={d.fill} />)}
-                  <LabelList dataKey="value" position="top" style={{ fontSize: 13, fontWeight: 800, fill: "rgb(var(--chart-label))" }} />
-                </Bar>
-              </BarChart>
-            )}
-          </ChartBox>
-        </section>
+      {chips.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 mb-5">
+          <div role="group" aria-label="Show tasks for" className="flex flex-wrap gap-1.5">
+            {[["all", "All subjects", "All subjects"], ...chips].map(([id, label, name]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={filter === id}
+                title={name}
+                onClick={() => setFilter(id)}
+                className={cx(
+                  "h-8 px-3 rounded-full text-xs font-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring max-w-[14rem] truncate",
+                  filter === id ? "bg-ink text-surface" : "bg-surface text-ink shadow-neu-sm hover:bg-surface-2",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="ml-auto text-[11px] font-bold text-muted hidden md:block">Drag a task between folders to move it</p>
+        </div>
+      )}
 
-        <section className="bg-surface rounded-token-lg shadow-neu p-6 flex flex-col items-center">
-          <h3 className="text-sm font-black uppercase tracking-wider text-ink self-start mb-3">Progress</h3>
-          <ProgressRing value={pct} size={190} stroke={15} marks={["0", "25", "50", "75"]}>
-            <div className="text-center">
-              <p className="text-3xl font-black text-ink leading-none">{pct}%</p>
-              <p className="text-[10px] uppercase tracking-widest text-muted">complete</p>
-            </div>
-          </ProgressRing>
-          <p className="text-sm text-muted mt-4 font-medium">{done.length} of {total} tasks done</p>
-        </section>
-      </div>
-
-      {/* Board */}
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* Board: a folder per column */}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={collision}
+        onDragStart={(e) => setDragId(e.active.id)}
+        onDragCancel={() => setDragId(null)}
+        onDragEnd={handleDragEnd}
+      >
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-start">
           {state.columns.map((col) => {
-            const cards = cardsByColumn(state, col.id);
+            const all = cardsByColumn(state, col.id);
+            const cards = shown(all);
+            const meta = COLUMN[col.id] || COLUMN["col-todo"];
+            const isDone = col.id === "col-done";
             return (
-              <div key={col.id} className="bg-surface-2 rounded-token-lg p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <span className={cx("w-2.5 h-2.5 rounded-full", COLUMN_DOT[col.id] || "bg-brand")} />
-                    <h3 className="text-sm font-black uppercase tracking-wider text-ink">{col.title}</h3>
-                  </div>
-                  <span className="text-xs font-bold bg-surface rounded-token-sm px-2 py-0.5 text-muted shadow-neu-sm">{cards.length}</span>
-                </div>
-
+              <Folder
+                key={col.id}
+                tone={meta.tone}
+                colors={PLAIN_FRONT}
+                icon={<meta.Icon size={13} aria-hidden="true" />}
+                label={`${col.title.toUpperCase()} · ${all.length}`}
+                testId={`column-${col.id}`}
+                className="min-w-0 hover-scroll-host"
+                style={{ "--scroll-bar": `var(${meta.bar})` }}
+              >
+                <p className="text-[11px] font-bold text-muted mb-2">{meta.note}</p>
                 <SortableContext items={cards.map((c) => c.id)} strategy={verticalListSortingStrategy}>
-                  {cards.length === 0 ? (
-                    <div className="text-center py-6 text-muted text-sm">No cards</div>
-                  ) : (
-                    cards.map((card) => (
-                      <SortableCard
-                        key={card.id}
-                        card={card}
-                        onEdit={startEdit}
-                        onRemove={(id) => removeCard(id)}
-                      />
-                    ))
-                  )}
+                  <ColumnDrop id={col.id} empty={cards.length === 0}>
+                    {cards.length === 0 ? (
+                      <p className="rounded-2xl bg-[rgb(var(--ink)/0.03)] px-3 py-5 text-center text-xs font-bold text-muted">
+                        {filter !== "all" && all.length ? "Nothing for this subject here." : col.id === "col-doing" ? "Nothing running. Drag a task here when you start it." : "No tasks"}
+                      </p>
+                    ) : (
+                      <div className="relative">
+                      <ul
+                        data-testid={`list-${col.id}`}
+                        data-scroll-list=""
+                        className="hover-scroll grid gap-2 overflow-y-auto overscroll-contain pr-2 -mr-2 py-0.5"
+                        style={{ maxHeight: LIST_MAX }}
+                        aria-label={`${col.title} tasks`}
+                      >
+                        {cards.map((card) => (
+                          <SortableCard
+                            key={card.id}
+                            card={card}
+                            subject={subjectById.get(card.subjectId)}
+                            done={isDone}
+                            onEdit={startEdit}
+                            onRemove={(id) => removeCard(id)}
+                          />
+                        ))}
+                      </ul>
+                      {cards.length > 4 && (
+                        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-b from-transparent to-[rgb(var(--surface))] transition-opacity duration-300 group-hover:opacity-0 group-focus-within:opacity-0" />
+                      )}
+                      </div>
+                    )}
+                  </ColumnDrop>
                 </SortableContext>
 
-                <div className="flex gap-1.5 mt-2">
+                <div className="flex gap-1.5 mt-2.5">
                   <Input
                     value={newCardText[col.id] || ""}
                     onChange={(e) => setNewCardText((prev) => ({ ...prev, [col.id]: e.target.value }))}
-                    placeholder="+ Add card…"
+                    placeholder="+ Add a task"
+                    aria-label={`Add a task to ${col.title}`}
                     onKeyDown={(e) => e.key === "Enter" && addCard(col.id)}
                     className="py-2 px-3 text-sm"
                   />
-                  <Button size="sm" variant="primary" onClick={() => addCard(col.id)}>+</Button>
+                  <Button size="sm" variant="primary" onClick={() => addCard(col.id)} aria-label={`Add to ${col.title}`}><Plus size={15} /></Button>
                 </div>
-              </div>
+              </Folder>
             );
           })}
         </div>
+        <DragOverlay>
+          {dragCard ? (
+            <div aria-hidden="true">
+            <TaskCard card={dragCard} subject={subjectById.get(dragCard.subjectId)} done={dragCard.columnId === "col-done"} onEdit={() => {}} onRemove={() => {}} overlay />
+            </div>
+          ) : null}
+        </DragOverlay>
       </DndContext>
 
       {/* Create modal */}

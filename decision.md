@@ -6,6 +6,14 @@ Update this file with every change.
 
 ---
 
+## 2026-12-14 — Assignments page: a folder per column (canvas board AssignA)
+- **Columns are folders** (To do coral, In progress blue, Done green backs; plain fronts). Each list shows about five cards (`LIST_MAX` 28rem) and scrolls inside its folder past that, with the fade-in scroller (`.hover-scroll`) and a fade at the bottom, so a long Done list no longer stretches the page. Rejected: "show N more" links (the owner asked for a scroller).
+- **One summary strip** replaces the four stat tiles, the "Project analytics" bar chart and the progress gauge, which all showed the same three numbers: total / to do / in progress / done, a done bar with %, and how many open tasks are overdue.
+- **Cards:** a subject-coloured edge and subject chip (the subject's palette), a tick circle (filled when done, title struck through), and a due chip from `dueInfo()` (red overdue, amber within 3 days, plain later or once done). Rejected: re-sorting columns by due date (it would fight the manual drag order).
+- **Subject filter chips** by course code (full name on hover and as the accessible name), only for subjects that have tasks. Counts in the folder labels stay the whole column's.
+- **Drag fixes:** a task can now be dropped on an empty column (columns are drop targets; `dropTarget()` in `kanbanLogic.js`), the dragged card is drawn in a `DragOverlay` so the scrolling list cannot clip it, and the keyboard can drag too (KeyboardSensor).
+- No backend change.
+
 ## 2026-12-14 — Subjects table fits one screen
 - On screens 1280 px and wider the periodic table has 8 columns (was 6) and the opened subject spans 4 of them, with a slightly smaller tile and title inside it, so the tiles are about 130-150 px instead of 250 px. Measured with 11 subjects: the table ends at 704-736 px on 1280 x 800, 1366 x 768, 1440 x 900 and 1540 x 860 screens, so nothing needs scrolling. Tablets and phones still scroll (not avoidable with this many subjects). The timetable is unchanged.
 

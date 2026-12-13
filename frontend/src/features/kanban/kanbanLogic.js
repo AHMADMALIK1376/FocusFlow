@@ -16,6 +16,21 @@ export function cardsByColumn(state, columnId) {
   return [...state.cards.filter(c => c.columnId === columnId)].sort((a, b) => a.order - b.order);
 }
 
+// Where a dragged card lands: dropped on a card, it takes that card's place; dropped on a column (an empty
+// one, or the space below its cards), it goes last. null when nothing should move.
+export function dropTarget(state, activeId, overId) {
+  if (!overId || activeId === overId) return null;
+  if (state.columns.some((c) => c.id === overId)) {
+    return { columnId: overId, index: cardsByColumn(state, overId).filter((c) => c.id !== activeId).length };
+  }
+  for (const column of state.columns) {
+    const cards = cardsByColumn(state, column.id);
+    const index = cards.findIndex((c) => c.id === overId);
+    if (index !== -1) return { columnId: column.id, index };
+  }
+  return null;
+}
+
 export function moveCard(state, id, toColumnId, toIndex) {
   // Remove card from current position, place at toIndex in toColumn
   const card = state.cards.find(c => c.id === id);
