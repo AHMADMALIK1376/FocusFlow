@@ -71,8 +71,11 @@ describe("the card", () => {
   test("keeps the old heatmap's height and shows the numbers beside the chart", async () => {
     const { container } = render(<AttendanceHeatmap />);
     await screen.findByRole("img", { name: /8 classes attended/ });
-    const area = container.querySelector(`[style*="height: ${CHART_H}px"]`);
-    expect(area).not.toBeNull();
+    const area = screen.getByTestId("skyline-area");
+    expect(area.style.height).toBe(`${CHART_H}px`);
+    // the row itself is pinned, so a wide card cannot grow the chart past it
+    expect(area.style.gridTemplateRows).toBe(`${CHART_H}px`);
+    expect(area).toHaveClass("overflow-hidden");
     expect(CHART_H).toBe(160);
     expect(screen.getByText("8")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /8 classes attended on 5 class days/ })).toBeInTheDocument();

@@ -230,7 +230,13 @@ export default function AttendanceHeatmap() {
         </div>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_17rem] lg:grid-cols-[minmax(0,1fr)_20rem]" style={{ height: CHART_H }}>
+      {/* The one row is pinned to CHART_H (an auto row would grow to the chart's natural height on a wide
+          card and push it over the legend); the chart then scales down to fit inside it. */}
+      <div
+        data-testid="skyline-area"
+        className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_17rem] lg:grid-cols-[minmax(0,1fr)_20rem] overflow-hidden"
+        style={{ height: CHART_H, gridTemplateRows: `${CHART_H}px` }}
+      >
         {/* The chart doubles as the link to the full skyline. */}
         <div
           role="link"
@@ -238,12 +244,12 @@ export default function AttendanceHeatmap() {
           aria-label="Open the 3D attendance skyline"
           onClick={open}
           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}
-          className="min-w-0 h-full cursor-pointer rounded-token-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="relative min-w-0 min-h-0 h-full overflow-hidden cursor-pointer rounded-token-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           <svg
             viewBox={sky.viewBox}
             preserveAspectRatio="xMidYMid meet"
-            className="w-full h-full block"
+            className="absolute inset-0 w-full h-full block"
             role="img"
             aria-label={`Attendance skyline for ${year}: ${stats.total} classes attended on ${stats.classDayCount} class days`}
             onPointerMove={onMove}
@@ -269,7 +275,7 @@ export default function AttendanceHeatmap() {
           </svg>
         </div>
 
-        <div className="hidden md:grid grid-cols-2 gap-x-5 gap-y-3 content-center pl-5 border-l border-[rgb(var(--ink)/0.08)] min-w-0">
+        <div className="hidden md:grid grid-cols-2 gap-x-5 gap-y-2.5 content-center min-h-0 overflow-hidden pl-5 border-l border-[rgb(var(--ink)/0.08)] min-w-0">
           <Stat label={`Total ${year}`} value={stats.total} unit="classes" tone="text-brand-ink" />
           <Stat label="Busiest day" value={stats.busiest.attended} unit="classes" tone="text-warn-ink" />
           <Stat label="Longest streak" value={stats.longest.len} unit="days" tone="text-success-ink" />
