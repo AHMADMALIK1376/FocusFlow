@@ -143,11 +143,11 @@ export default function Home() {
             <div className="flex min-[420px]:col-span-2 md:col-span-1"><CgpaFolder cgpa={cgpa} /></div>
           </div>
 
-          {/* Attendance heatmap — GitHub-contribution style */}
+          {/* Attendance skyline: the term in 3D, the same towers as the Attendance page */}
           <section className="rounded-token-lg bg-surface shadow-neu p-4 sm:p-5 min-w-0">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-sm font-black uppercase tracking-wider text-ink">
-                <InlineEdit value={lbl("activity", "Attendance heatmap")} onSave={(v) => setLbl("activity", v)} />
+                <InlineEdit value={lbl("activity", "Attendance skyline")} onSave={(v) => setLbl("activity", v)} />
               </h3>
             </div>
             <AttendanceHeatmap />
