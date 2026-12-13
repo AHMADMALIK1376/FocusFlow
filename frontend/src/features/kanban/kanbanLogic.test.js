@@ -81,3 +81,28 @@ describe('kanbanLogic', () => {
     });
   });
 });
+
+describe("dropTarget", () => {
+  const { dropTarget } = require("./kanbanLogic");
+  const st = {
+    columns: [{ id: "col-todo" }, { id: "col-doing" }, { id: "col-done" }],
+    cards: [
+      { id: "a", columnId: "col-todo", order: 0 }, { id: "b", columnId: "col-todo", order: 1 },
+      { id: "c", columnId: "col-done", order: 0 },
+    ],
+  };
+  test("on a card: that card's column and place", () => {
+    expect(dropTarget(st, "a", "c")).toEqual({ columnId: "col-done", index: 0 });
+    expect(dropTarget(st, "a", "b")).toEqual({ columnId: "col-todo", index: 1 });
+  });
+  test("on an empty column: first and only; on a column with cards: last", () => {
+    expect(dropTarget(st, "a", "col-doing")).toEqual({ columnId: "col-doing", index: 0 });
+    expect(dropTarget(st, "a", "col-done")).toEqual({ columnId: "col-done", index: 1 });
+    expect(dropTarget(st, "a", "col-todo")).toEqual({ columnId: "col-todo", index: 1 }); // its own column, to the end
+  });
+  test("nothing to do on itself, on nothing, or on something unknown", () => {
+    expect(dropTarget(st, "a", "a")).toBeNull();
+    expect(dropTarget(st, "a", null)).toBeNull();
+    expect(dropTarget(st, "a", "zzz")).toBeNull();
+  });
+});

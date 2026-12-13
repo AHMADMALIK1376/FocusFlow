@@ -325,6 +325,12 @@ Used by Subjects, Daily Routine, Exams, Grades and Assignments.
 5. The page applies `setDoneOn()` to its list and to `AppContext`. `routineToday()` then updates the navbar's done/total and the dashboard's Routine cube.
 | Tests | `*.test.js` beside each file above, plus fixtures in `features/scanner/__fixtures__/` and `features/subjects/__fixtures__/` |
 
+## Assignments page (`Pages/KanbanPage.js`)
+1. `useKanban` loads the cards (`/assignments`); `cardsByColumn` orders each column.
+2. The summary counts the columns and the overdue open tasks (`isOverdue`).
+3. Each column is a `Folder`; its cards (filtered by the subject chips) sit in a list capped at `LIST_MAX`. `dueInfo()` picks each due chip.
+4. Dragging: `onDragStart` remembers the card for the `DragOverlay`; `onDragEnd` asks `dropTarget()` where it lands and calls `moveCard` (PUT `/assignments/:id/move`).
+
 ## Subjects page (`Pages/SubjectsPage.js`)
 1. `useSubjects` loads the subjects; `useSubjectStats` gives each one's attendance (`{ attended, total, pct }`).
 2. `useSubjectsView` picks the view (saved in the preferences): `WeekFolders` or `PeriodicTable`.
