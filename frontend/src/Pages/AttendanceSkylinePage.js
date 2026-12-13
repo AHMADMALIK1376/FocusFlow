@@ -26,7 +26,8 @@ import DaysOffPanel from "../components/attendance/DaysOffPanel";
 import MovedClassesPanel from "../components/attendance/MovedClassesPanel";
 import { subjectPalette } from "../components/subjects/subjectPalette";
 import Folder from "../components/dashboard/folder/Folder";
-import { termWindow, classesToRecover, neighbourDay } from "../features/attendance/skylineRules";
+import { termWindow, classesToRecover, neighbourDay, computeStreaks } from "../features/attendance/skylineRules";
+import { EMPTY_RGB, FACE_TOP, FACE_RIGHT, FACE_LEFT, levelForCount, levelRgb, faceFill, useTokenRgb } from "../features/attendance/skylinePaint";
 
 const DAYS = 7;
 
@@ -47,13 +48,6 @@ const BASE_H = 3.5;   // every tile is a thin slab, so empty days still read as 
 const TILE = 0.7;     // shrink each tile inside its cell to leave clear gaps
 const PAD = 28;
 
-// Faces are the same colour at different brightness — that shading is what sells
-// the 3D. Top catches the most light, the two visible sides progressively less.
-const FACE_TOP = 1;
-const FACE_RIGHT = 0.92;
-const FACE_LEFT = 0.84;
-
-const EMPTY_RGB = [236, 228, 214]; // cream clay
 const RISE_PX = 6; // how far a tower lifts off the slab on hover
 // Each face is stroked in its OWN colour with round joins → soft, rounded
 // clay towers (no outlines at all).
@@ -156,13 +150,6 @@ function useAnimatedView(key) {
   return view;
 }
 
-function levelForCount(n) {
-  if (!n) return 0;
-  if (n === 1) return 1;
-  if (n === 2) return 2;
-  if (n === 3) return 3;
-  return 4;
-}
 
 function toLocalKey(d) {
   const y = d.getFullYear();
@@ -206,34 +193,6 @@ function rangeLabel(a, b) {
   return a.getTime() === b.getTime() ? shortDate(a) : `${shortDate(a)} – ${shortDate(b)}`;
 }
 
-// Mix the brand colour toward white for the lower intensity bands, so the ramp
-// tracks whatever palette the user picked instead of being hard-coded.
-function levelRgb(brand, level) {
-  if (level === 0) return EMPTY_RGB;
-  const t = [0.3, 0.5, 0.75, 1][level - 1];
-  return brand.map((c) => Math.round(255 + (c - 255) * t));
-}
-
-function faceFill(rgb, k) {
-  return `rgb(${rgb.map((c) => Math.round(c * k)).join(",")})`;
-}
-
-// Read a colour token off the document so the chart follows the palette picker.
-function useTokenRgb(name, fallback) {
-  const [rgb, setRgb] = useState(fallback);
-  useEffect(() => {
-    const read = () => {
-      const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-      const parts = raw.split(/\s+/).map(Number);
-      if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) setRgb(parts);
-    };
-    read();
-    const obs = new MutationObserver(read);
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-scheme", "class", "style"] });
-    return () => obs.disconnect();
-  }, [name]);
-  return rgb;
-}
 const useBrandRgb = () => useTokenRgb("--brand", [45, 71, 89]);
 // Days off are tinted with the third colour of the palette, so a holiday never reads as
 // the plain empty tile of a day that simply had nothing on it.
@@ -273,30 +232,6 @@ export function daysOff(overrides = [], exams = []) {
 
 // Streaks are counted over days that actually had classes — weekends and
 // holidays shouldn't break a run the student had no way to attend.
-function computeStreaks(classDays) {
-  let longest = { len: 0, start: null, end: null };
-  let run = 0;
-  let runStart = null;
-
-  classDays.forEach((d) => {
-    if (d.attended > 0) {
-      if (run === 0) runStart = d.date;
-      run += 1;
-      if (run > longest.len) longest = { len: run, start: runStart, end: d.date };
-    } else {
-      run = 0;
-    }
-  });
-
-  const current = { len: 0, start: null, end: null };
-  for (let i = classDays.length - 1; i >= 0; i--) {
-    if (classDays[i].attended <= 0) break;
-    current.len += 1;
-    current.start = classDays[i].date;
-    if (!current.end) current.end = classDays[i].date;
-  }
-  return { longest, current };
-}
 
 // One figure of the stats strip: a small label, the big number with its unit, and a line under it.
 function StatCell({ label, value, unit, sub, tone }) {

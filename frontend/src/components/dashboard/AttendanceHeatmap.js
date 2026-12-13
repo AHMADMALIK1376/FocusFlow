@@ -1,71 +1,138 @@
-// GitHub-contribution-style heatmap of the student's attendance across all
-// subjects (SUBJECT_ATTENDANCE), replacing the old "tasks per day" chart.
-// Intensity is driven by how many classes were attended that day (like commit
-// count on GitHub) — 0 attended renders blank, more attended is darker.
+// The dashboard's attendance card: the term's class days as a small 3D skyline (the same
+// towers as the Attendance page), with the year's numbers beside it. It keeps the size of the
+// heatmap it replaced: the chart area is exactly as tall as the old grid was.
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useAccountYears } from '../../features/account/useAccountYears';
+import { useAccountYears } from "../../features/account/useAccountYears";
 import { useNavigate } from "react-router-dom";
-import { ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { subjectAttendanceAPI } from "../../services/api";
+import { termWindow, computeStreaks } from "../../features/attendance/skylineRules";
+import { EMPTY_RGB, FACE_TOP, FACE_RIGHT, FACE_LEFT, levelForCount, levelRgb, faceFill, useTokenRgb } from "../../features/attendance/skylinePaint";
 
 const DAYS = 7;
 const DAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
-const CELL_PX = 16;
-const GAP_PX = 4;
-const CELL = "w-4 h-4";
+// The old heatmap's grid: a month row (16 + 4) and seven 16px rows with 4px gaps, plus 4px under it.
+export const CHART_H = 20 + 7 * 16 + 6 * 4 + 4;
+// One week and one day step on screen, and the tile size inside its cell.
+const WEEK = [23, 6.2];
+const DAY = [-14, 7.2];
+const TILE = 0.72;
+const BASE_H = 3;
+const MAX_TOWER = 58; // the tallest tower never grows past this, however busy the day
+const PAD = 6;
 
-function intensityClass(level) {
-  if (level === 0) return "bg-[rgb(var(--ink)/0.06)]";
-  if (level === 1) return "bg-brand/25";
-  if (level === 2) return "bg-brand/50";
-  if (level === 3) return "bg-brand/75";
-  return "bg-brand";
-}
-
-// Count-based, like GitHub's contribution count (not a percentage).
-function levelForCount(n) {
-  if (!n) return 0;
-  if (n === 1) return 1;
-  if (n === 2) return 2;
-  if (n === 3) return 3;
-  return 4;
-}
-
-// Local (not UTC) YYYY-MM-DD — matches the backend's TO_CHAR(class_date, ...) key.
 function toLocalKey(d) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
-
 function formatDate(d) {
   return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 }
 
-// ── Two counter-travelling swells ───────────────────────────────────────────
-// Every cell runs the same keyframe; only its PHASE differs, which is what makes
-// a wave read as travelling rather than blinking. One animation per element can
-// only carry one phase, so each cell paints two stacked layers (::before and
-// ::after) — wave A rolling left → right, wave B rolling back right → left.
-//
-// A NEGATIVE animation-delay starts a layer mid-cycle, so swells are already on
-// screen at load instead of ramping in from an empty grid. Larger advance =
-// further through the cycle = peaks sooner.
-const WAVE_DURATION = 7;      // seconds for one full pass
-const WAVE_COL_STEP = 0.105;  // → ~67 columns per cycle: one lone swell, big gap behind it
-const WAVE_ROW_STEP = 0.1;    // per-row phase → leans the crest into a diagonal
-const WAVE_B_OFFSET = 3.5;    // half a cycle — starts the two swells far apart
+// The term's towers as polygons, ready to draw back to front, plus the labels and the
+// viewBox that fits them. Pure, so it can be tested without a browser.
+export function buildSkyline(byDate, year, today = new Date()) {
+  const now = new Date(today);
+  now.setHours(0, 0, 0, 0);
+  const jan1 = new Date(year, 0, 1);
+  const firstSunday = new Date(jan1);
+  firstSunday.setDate(jan1.getDate() - jan1.getDay());
+  const dec31 = new Date(year, 11, 31);
+  const lastSaturday = new Date(dec31);
+  lastSaturday.setDate(dec31.getDate() + (6 - dec31.getDay()));
+  const totalWeeks = Math.round((lastSaturday - firstSunday) / (7 * 86400000)) + 1;
 
-// Wave A — cells further RIGHT peak LATER, so the crest rolls left → right.
-function delayA(w, d, cols) {
-  return `${(-((cols - w) * WAVE_COL_STEP + d * WAVE_ROW_STEP)).toFixed(3)}s`;
+  const cells = [];
+  const weekHasClass = new Array(totalWeeks).fill(false);
+  const classDays = [];
+  let total = 0;
+  let busiest = { attended: 0, date: null };
+  for (let w = 0; w < totalWeeks; w++) {
+    for (let d = 0; d < DAYS; d++) {
+      const date = new Date(firstSunday);
+      date.setDate(firstSunday.getDate() + w * 7 + d);
+      if (date.getFullYear() !== year) continue;
+      const rec = date > now ? null : byDate[toLocalKey(date)];
+      const attended = rec ? (rec.present || 0) + (rec.late || 0) : 0;
+      if (rec) {
+        weekHasClass[w] = true;
+        classDays.push({ date, attended });
+        total += attended;
+        if (attended > busiest.attended) busiest = { attended, date };
+      }
+      cells.push({ w, d, date, key: toLocalKey(date), attended, hasClass: Boolean(rec) });
+    }
+  }
+
+  const win = termWindow(weekHasClass);
+  const shown = cells.filter((c) => c.w >= win.start && c.w < win.end);
+  const maxN = Math.max(1, ...shown.map((c) => c.attended));
+  const unit = Math.min(15, (MAX_TOWER - BASE_H) / maxN);
+  const at = (w, d) => [w * WEEK[0] + d * DAY[0], w * WEEK[1] + d * DAY[1]];
+  const m = (1 - TILE) / 2;
+  const xs = [];
+  const ys = [];
+  const tallest = maxN * unit + BASE_H;
+  const towers = shown.map((c) => {
+    const w = c.w - win.start;
+    const h = c.attended * unit + BASE_H;
+    const [x0, y0] = at(w + m, c.d + m);
+    const a = [WEEK[0] * TILE, WEEK[1] * TILE];
+    const b = [DAY[0] * TILE, DAY[1] * TILE];
+    const p00 = [x0, y0];
+    const p10 = [x0 + a[0], y0 + a[1]];
+    const p01 = [x0 + b[0], y0 + b[1]];
+    const p11 = [x0 + a[0] + b[0], y0 + a[1] + b[1]];
+    const up = (p) => [p[0], p[1] - h];
+    const pts = (list) => list.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+    [up(p00), up(p10), up(p11), up(p01), p10, p11, p01].forEach(([x, y]) => { xs.push(x); ys.push(y); });
+    return {
+      ...c,
+      order: w + c.d,
+      level: c.hasClass ? levelForCount(c.attended) : 0,
+      top: pts([up(p00), up(p10), up(p11), up(p01)]),
+      right: pts([p10, p11, up(p11), up(p10)]),
+      left: pts([p01, p11, up(p11), up(p01)]),
+    };
+  }).sort((p, q) => p.order - q.order || p.w - q.w);
+
+  // Months along the back edge, weekdays down the left edge.
+  const months = [];
+  for (let w = win.start; w < win.end; w++) {
+    const ws = new Date(firstSunday);
+    ws.setDate(firstSunday.getDate() + w * 7);
+    if (ws.getDate() <= 7 && ws.getFullYear() === year) {
+      // Lifted above the tallest tower, like a wall behind the skyline, so no tower covers a month.
+      const [x, y] = at(w - win.start, -0.6);
+      months.push({ x: x + 10, y: y - 8 - tallest * 0.55, label: ws.toLocaleString("default", { month: "short" }) });
+      xs.push(x); ys.push(y - 20 - tallest * 0.55);
+    }
+  }
+  const days = DAY_LABELS.map((label, i) => {
+    const [x, y] = at(-0.8, i + 0.62);
+    xs.push(x - 14);
+    return { x: x - 2, y: y + 3, label };
+  });
+  const minX = Math.min(...xs) - PAD;
+  const minY = Math.min(...ys) - PAD;
+  const viewBox = `${minX.toFixed(1)} ${minY.toFixed(1)} ${(Math.max(...xs) - minX + PAD).toFixed(1)} ${(Math.max(...ys) - minY + PAD).toFixed(1)}`;
+
+  // Named by the first and last class days.
+  const mon = (d) => d.toLocaleString("default", { month: "short" });
+  const range = classDays.length ? `${mon(classDays[0].date)} to ${mon(classDays[classDays.length - 1].date)}` : "";
+
+  return { towers, months, days, viewBox, range, stats: { total, busiest, ...computeStreaks(classDays), classDayCount: classDays.length } };
 }
 
-// Wave B — cells further RIGHT peak SOONER, so this crest travels back
-// right → left, toward wave A.
-function delayB(w, d) {
-  return `${(-(w * WAVE_COL_STEP + d * WAVE_ROW_STEP + WAVE_B_OFFSET)).toFixed(3)}s`;
+function Stat({ label, value, unit, tone }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[10px] font-black uppercase tracking-[0.08em] text-muted truncate">{label}</p>
+      <p className="mt-0.5 flex items-baseline gap-1.5">
+        <span className={`text-[28px] font-black leading-none tabular-nums ${tone}`}>{value}</span>
+        <span className="text-xs font-bold text-ink">{unit}</span>
+      </p>
+    </div>
+  );
 }
 
 export default function AttendanceHeatmap() {
@@ -73,10 +140,9 @@ export default function AttendanceHeatmap() {
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [hover, setHover] = useState(null);
   const [yearOpen, setYearOpen] = useState(false);
-  const [revealed, setRevealed] = useState(false);
-  const scrollRef = useRef(null);
   const yearRef = useRef(null);
   const navigate = useNavigate();
+  const brand = useTokenRgb("--brand", [45, 71, 89]);
 
   useEffect(() => {
     function onClickOutside(e) {
@@ -99,61 +165,44 @@ export default function AttendanceHeatmap() {
     return () => { alive = false; };
   }, []);
 
+  // A tooltip fixed to the screen would drift away from its tower when the page scrolls.
+  useEffect(() => {
+    if (!hover) return undefined;
+    const hide = () => setHover(null);
+    window.addEventListener("scroll", hide, { capture: true, passive: true });
+    return () => window.removeEventListener("scroll", hide, { capture: true });
+  }, [hover]);
+
   const years = useAccountYears(); // only years since the account was created
+  const sky = useMemo(() => buildSkyline(byDate, year), [byDate, year]);
+  const byKey = useMemo(() => new Map(sky.towers.map((t) => [t.key, t])), [sky]);
+  const { stats } = sky;
+  const hasAny = stats.classDayCount > 0;
 
-  const { weeks, monthLabels, hasAnyRecords } = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const jan1 = new Date(year, 0, 1);
-    const dec31 = new Date(year, 11, 31);
-    const firstSunday = new Date(jan1);
-    firstSunday.setDate(jan1.getDate() - jan1.getDay());
-    const lastSaturday = new Date(dec31);
-    lastSaturday.setDate(dec31.getDate() + (6 - dec31.getDay()));
-    const totalWeeks = Math.round((lastSaturday - firstSunday) / (7 * 86400000)) + 1;
-
-    const cols = [];
-    const labels = [];
-    for (let w = 0; w < totalWeeks; w++) {
-      const weekStart = new Date(firstSunday);
-      weekStart.setDate(firstSunday.getDate() + w * 7);
-      if (weekStart.getDate() <= 7 && weekStart.getFullYear() === year) {
-        labels.push({ week: w, label: weekStart.toLocaleString("default", { month: "short" }) });
-      }
-      const col = [];
-      for (let d = 0; d < DAYS; d++) {
-        const date = new Date(weekStart);
-        date.setDate(weekStart.getDate() + d);
-        const inYear = date.getFullYear() === year;
-        const key = toLocalKey(date);
-        const isFuture = date > today;
-        const rec = (!inYear || isFuture) ? null : byDate[key];
-        const attended = rec ? rec.present + rec.late : 0;
-        col.push({ key, date, attended, inYear, level: (!inYear || isFuture) ? 0 : levelForCount(attended) });
-      }
-      cols.push(col);
-    }
-    return { weeks: cols, monthLabels: labels, hasAnyRecords: Object.keys(byDate).length > 0 };
-  }, [byDate, year]);
-
-  function onEnter(e, cell) {
-    const rect = e.currentTarget.getBoundingClientRect();
+  function onMove(e) {
+    const g = e.target.closest && e.target.closest("[data-key]");
+    const t = g ? byKey.get(g.getAttribute("data-key")) : null;
+    if (!t) { setHover(null); return; }
+    if (hover && hover.key === t.key) return;
+    const r = g.getBoundingClientRect();
     setHover({
-      x: rect.left + rect.width / 2,
-      y: rect.top,
-      label: formatDate(cell.date),
-      sub: `${cell.attended} class${cell.attended === 1 ? "" : "es"} attended`,
+      key: t.key,
+      x: r.left + r.width / 2,
+      y: r.top,
+      label: formatDate(t.date),
+      sub: t.hasClass ? `${t.attended} class${t.attended === 1 ? "" : "es"} attended` : "No classes",
     });
   }
-  function onLeave() { setHover(null); }
+
+  const open = () => navigate("/attendance");
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-2">
-        <p className="text-xs text-muted font-medium">
-          {!revealed ? "Hover to reveal your attendance" : (hasAnyRecords ? "Click to open the 3D skyline" : "Mark attendance on a subject page to see it here")}
+      <div className="flex items-center justify-between gap-3 mb-2">
+        <p className="text-xs text-muted font-medium min-w-0 truncate">
+          {hasAny ? "This term in 3D. Point at a tower for its day; click to open the full skyline." : "Mark attendance on a subject page to see it here"}
         </p>
-        <div className="relative" ref={yearRef}>
+        <div className="relative shrink-0" ref={yearRef}>
           <button
             type="button"
             onClick={() => setYearOpen((o) => !o)}
@@ -171,7 +220,7 @@ export default function AttendanceHeatmap() {
               <button
                 key={y}
                 type="button"
-                onClick={() => { setYear(y); setYearOpen(false); }}
+                onClick={() => { setYear(y); setYearOpen(false); setHover(null); }}
                 className={`w-full text-left px-3 py-1.5 text-xs font-semibold text-ink hover:bg-ink/5 transition-colors ${y === year ? "bg-ink/5" : ""}`}
               >
                 {y}
@@ -181,64 +230,56 @@ export default function AttendanceHeatmap() {
         </div>
       </div>
 
-      {/* The grid area doubles as the link to the 3D view. The year dropdown sits
-          in the header above, so it never competes with this click target. */}
-      <div
-        ref={scrollRef}
-        role="link"
-        tabIndex={0}
-        aria-label="Open the 3D attendance skyline"
-        onClick={() => navigate("/attendance")}
-        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate("/attendance"); } }}
-        className="attendance-scroll overflow-x-auto pb-1 cursor-pointer rounded-token-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-        onMouseEnter={() => setRevealed(true)}
-        onMouseLeave={() => { setRevealed(false); setHover(null); }}
-      >
-        {/* Month labels */}
-        <div className="relative h-4 mb-1" style={{ marginLeft: CELL_PX + 8, width: weeks.length * (CELL_PX + GAP_PX) }}>
-          {monthLabels.map(({ week, label }) => (
-            <span
-              key={label + week}
-              className="absolute text-[10px] text-muted font-bold"
-              style={{ left: week * (CELL_PX + GAP_PX) }}
-            >
-              {label}
-            </span>
-          ))}
+      <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_17rem] lg:grid-cols-[minmax(0,1fr)_20rem]" style={{ height: CHART_H }}>
+        {/* The chart doubles as the link to the full skyline. */}
+        <div
+          role="link"
+          tabIndex={0}
+          aria-label="Open the 3D attendance skyline"
+          onClick={open}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}
+          className="min-w-0 h-full cursor-pointer rounded-token-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        >
+          <svg
+            viewBox={sky.viewBox}
+            preserveAspectRatio="xMidYMid meet"
+            className="w-full h-full block"
+            role="img"
+            aria-label={`Attendance skyline for ${year}: ${stats.total} classes attended on ${stats.classDayCount} class days`}
+            onPointerMove={onMove}
+            onPointerLeave={() => setHover(null)}
+          >
+            {sky.towers.map((t) => {
+              const rgb = t.hasClass ? levelRgb(brand, t.level) : EMPTY_RGB;
+              const on = hover && hover.key === t.key;
+              return (
+                <g key={t.key} data-key={t.key}>
+                  {[[t.right, FACE_RIGHT], [t.left, FACE_LEFT], [t.top, FACE_TOP]].map(([pts, k], i) => (
+                    <polygon key={i} points={pts} fill={faceFill(rgb, k)} stroke={on ? "rgb(var(--ink))" : faceFill(rgb, k)} strokeWidth={on ? 1.4 : 1} strokeLinejoin="round" />
+                  ))}
+                </g>
+              );
+            })}
+            {sky.months.map((mo) => (
+              <text key={mo.label + mo.x} x={mo.x} y={mo.y} style={{ fill: "rgb(var(--muted))", fontSize: 10, fontWeight: 800 }}>{mo.label}</text>
+            ))}
+            {sky.days.map((d, i) => (
+              <text key={i} x={d.x} y={d.y} textAnchor="end" style={{ fill: "rgb(var(--muted))", fontSize: 9, fontWeight: 800 }}>{d.label}</text>
+            ))}
+          </svg>
         </div>
 
-        <div className="flex items-start" style={{ gap: 8 }}>
-          {/* Day-of-week labels — sticky so they stay put while the grid scrolls */}
-          <div className="flex flex-col sticky left-0 bg-surface z-10" style={{ gap: GAP_PX }}>
-            {DAY_LABELS.map((lbl, i) => (
-              <span key={i} className={`${CELL} text-[9px] leading-none text-muted font-bold flex items-center justify-center`}>
-                {lbl}
-              </span>
-            ))}
-          </div>
-
-          {/* Grid columns (one per week, full year) */}
-          <div className="flex" style={{ gap: GAP_PX }}>
-            {weeks.map((col, w) => (
-              <div key={w} className="flex flex-col" style={{ gap: GAP_PX }}>
-                {col.map((cell, d) => (
-                  <div
-                    key={cell.key}
-                    onMouseEnter={revealed && cell.inYear ? (e) => onEnter(e, cell) : undefined}
-                    onMouseLeave={revealed && cell.inYear ? onLeave : undefined}
-                    className={`${CELL} rounded-sm transition-colors duration-150 ${
-                      !cell.inYear ? "invisible" : revealed ? intensityClass(cell.level) : "ff-wave-cell"
-                    }`}
-                    style={!revealed && cell.inYear ? { "--wa": delayA(w, d, weeks.length), "--wb": delayB(w, d) } : undefined}
-                  />
-                ))}
-              </div>
-            ))}
-          </div>
+        <div className="hidden md:grid grid-cols-2 gap-x-5 gap-y-3 content-center pl-5 border-l border-[rgb(var(--ink)/0.08)] min-w-0">
+          <Stat label={`Total ${year}`} value={stats.total} unit="classes" tone="text-brand-ink" />
+          <Stat label="Busiest day" value={stats.busiest.attended} unit="classes" tone="text-warn-ink" />
+          <Stat label="Longest streak" value={stats.longest.len} unit="days" tone="text-success-ink" />
+          <Stat label="Current streak" value={stats.current.len} unit="days" tone="text-info-ink" />
+          <button type="button" onClick={open} className="col-span-2 justify-self-start inline-flex items-center gap-1.5 text-xs font-black text-brand-ink hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+            Open the full skyline <ArrowRight size={13} aria-hidden="true" />
+          </button>
         </div>
       </div>
 
-      {/* Custom tooltip — fixed to the viewport so it escapes the scroll clip */}
       {hover && (
         <div
           className="fixed z-[9999] pointer-events-none bg-surface text-ink rounded-md shadow-lg border border-ink/10 px-2.5 py-1.5 whitespace-nowrap"
@@ -249,56 +290,16 @@ export default function AttendanceHeatmap() {
         </div>
       )}
 
-      <div className="flex items-center justify-end gap-1 mt-3">
-        <span className="text-[10px] text-muted font-bold">Less</span>
-        {[0, 1, 2, 3, 4].map((lvl) => (
-          <span key={lvl} className={`${CELL} rounded-sm ${intensityClass(lvl)}`} />
-        ))}
-        <span className="text-[10px] text-muted font-bold">More</span>
+      <div className="flex items-center justify-between gap-3 mt-3">
+        <span className="text-[10px] text-muted font-bold">{hasAny ? sky.range : ""}</span>
+        <div className="flex items-center gap-1" aria-hidden="true">
+          <span className="text-[10px] text-muted font-bold">Less</span>
+          {[0, 1, 2, 3, 4].map((lvl) => (
+            <span key={lvl} className="w-4 h-4 rounded-sm" style={{ background: `rgb(${levelRgb(brand, lvl).join(",")})` }} />
+          ))}
+          <span className="text-[10px] text-muted font-bold">More</span>
+        </div>
       </div>
-
-      <style>{`
-        .attendance-scroll { scrollbar-width: thin; scrollbar-color: transparent transparent; }
-        .attendance-scroll::-webkit-scrollbar { height: 6px; }
-        .attendance-scroll::-webkit-scrollbar-track { background: transparent; }
-        .attendance-scroll::-webkit-scrollbar-thumb { background-color: transparent; border-radius: 4px; transition: background-color 0.3s ease; }
-        .attendance-scroll:hover::-webkit-scrollbar-thumb { background-color: rgb(var(--ink) / 0.25); }
-        .attendance-scroll:hover { scrollbar-color: rgb(var(--ink) / 0.25) transparent; }
-        /* The cell itself stays dim so the grid is always readable; the two swell
-           layers ride on top of it. Each is a BIG wave — bright across ~30% of the
-           cycle (~20 columns wide) with the other ~70% (~47 columns) empty behind
-           it, so a swell crosses alone with a long gap before the next.
-           Timing is linear on purpose — an eased curve would make the crest speed
-           up and slow down within each cycle and the wave would read as pulsing
-           rather than travelling. The wave shape lives in the keyframe stops. */
-        .ff-wave-cell { position: relative; background-color: rgb(var(--ink) / 0.06); }
-        .ff-wave-cell::before,
-        .ff-wave-cell::after {
-          content: "";
-          position: absolute;
-          inset: 0;
-          border-radius: inherit;
-          background-color: rgb(var(--brand));
-          opacity: 0;
-          animation: ff-swell ${WAVE_DURATION}s linear infinite;
-        }
-        .ff-wave-cell::before { animation-delay: var(--wa); }
-        .ff-wave-cell::after  { animation-delay: var(--wb); }
-        @keyframes ff-swell {
-          0%   { opacity: 0;    transform: translateY(0)      scale(0.88); }
-          35%  { opacity: 0.10; transform: translateY(-0.3px) scale(0.96); }
-          42%  { opacity: 0.38; transform: translateY(-1.3px) scale(1.07); }
-          48%  { opacity: 0.75; transform: translateY(-2.5px) scale(1.17); }
-          50%  { opacity: 0.95; transform: translateY(-3px)   scale(1.21); }
-          52%  { opacity: 0.75; transform: translateY(-2.5px) scale(1.17); }
-          58%  { opacity: 0.38; transform: translateY(-1.3px) scale(1.07); }
-          65%  { opacity: 0.10; transform: translateY(-0.3px) scale(0.96); }
-          100% { opacity: 0;    transform: translateY(0)      scale(0.88); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .ff-wave-cell::before, .ff-wave-cell::after { animation: none; opacity: 0.22; }
-        }
-      `}</style>
     </div>
   );
 }

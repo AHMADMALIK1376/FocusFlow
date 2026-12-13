@@ -325,6 +325,11 @@ Used by Subjects, Daily Routine, Exams, Grades and Assignments.
 5. The page applies `setDoneOn()` to its list and to `AppContext`. `routineToday()` then updates the navbar's done/total and the dashboard's Routine cube.
 | Tests | `*.test.js` beside each file above, plus fixtures in `features/scanner/__fixtures__/` and `features/subjects/__fixtures__/` |
 
+## Dashboard attendance card (`components/dashboard/AttendanceHeatmap.js`)
+1. Loads every attendance day (`/subject-attendance/all`).
+2. `buildSkyline(byDate, year)` walks the year, picks the term weeks with `termWindow()`, and returns each day's tower faces (sorted back to front), the month and weekday labels, the viewBox, and the numbers (`computeStreaks()`).
+3. The SVG scales into a box as tall as the old heatmap grid. Hovering a tower shows its day; clicking the chart or the link opens `/attendance`.
+
 ## Attendance page (`Pages/AttendanceSkylinePage.js`)
 1. On load it fetches every attendance day (`/subject-attendance/all`), the per-subject overview, holidays/paper periods and exams.
 2. The data pass walks the year week by week. It builds one entry per day (label, classes, days off), the stats, and per-week totals. `termWindow()` (`features/attendance/skylineRules.js`) picks the weeks to show in Term view and the weeks are shifted so the window starts at 0.

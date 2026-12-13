@@ -6,6 +6,14 @@ Update this file with every change.
 
 ---
 
+## 2026-12-13 — Dashboard attendance card becomes a small 3D skyline (canvas DashSkyline B)
+- **The heatmap grid is replaced by the term's towers in 3D** (same projection idea and colours as the Attendance page), with the year's four numbers beside it and an "Open the full skyline" link. Why: the owner wanted the dashboard card to match the Attendance page. Rejected: A, the whole year as a low skyline (towers too small to read).
+- **Same card size:** the chart area is fixed at the old grid's height (`CHART_H` = 160 px), header and legend rows unchanged. Measured in a browser: 748 x 292 on a laptop, the same as before.
+- **The weeks shown:** `termWindow()` (weeks with classes plus one either side); the busiest tower is capped at 58 px so a heavy day never overflows.
+- **Shared helpers:** tower colours moved to `features/attendance/skylinePaint.js` and `computeStreaks` to `skylineRules.js`, so the dashboard does not import the whole Attendance page (which is lazy-loaded).
+- **Dropped:** the "hover to reveal" wave animation. On phones the numbers are hidden (no room); the chart and legend stay.
+- The default card title is now "Attendance skyline" (a renamed title is kept).
+
 ## 2026-12-13 — Attendance: fits one screen, By subject with a pop-up (canvas B2 / B3)
 - **Smaller hero:** the skyline is capped at 380 px tall, the year strip is shorter and shares its line with the dashed-days note, Selected day and the numbers strip are tighter, so the skyline card and the numbers fit in one laptop screen (checked at 1440 x 900). Rejected: scaling the whole page down (text gets small).
 - **By subject beside Days off and Moved classes:** a two-column row from `lg` (the folders stacked in a 22 rem column), stacked on smaller screens.

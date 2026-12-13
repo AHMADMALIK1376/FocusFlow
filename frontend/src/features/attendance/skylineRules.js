@@ -36,3 +36,30 @@ export function neighbourDay(sortedKeys, current, dir) {
   for (let i = sortedKeys.length - 1; i >= 0; i--) if (sortedKeys[i] < current) return sortedKeys[i];
   return null;
 }
+
+// Longest and current run of class days attended (a class day with nothing attended breaks it).
+// `classDays` is [{ date, attended }] in date order. Each run is { len, start, end }.
+export function computeStreaks(classDays) {
+  let longest = { len: 0, start: null, end: null };
+  let run = 0;
+  let runStart = null;
+
+  classDays.forEach((d) => {
+    if (d.attended > 0) {
+      if (run === 0) runStart = d.date;
+      run += 1;
+      if (run > longest.len) longest = { len: run, start: runStart, end: d.date };
+    } else {
+      run = 0;
+    }
+  });
+
+  const current = { len: 0, start: null, end: null };
+  for (let i = classDays.length - 1; i >= 0; i--) {
+    if (classDays[i].attended <= 0) break;
+    current.len += 1;
+    current.start = classDays[i].date;
+    if (!current.end) current.end = classDays[i].date;
+  }
+  return { longest, current };
+}
