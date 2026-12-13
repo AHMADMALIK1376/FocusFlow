@@ -6,6 +6,9 @@ Update this file with every change.
 
 ---
 
+## 2026-12-14 — Subjects table fits one screen
+- On screens 1280 px and wider the periodic table has 8 columns (was 6) and the opened subject spans 4 of them, with a slightly smaller tile and title inside it, so the tiles are about 130-150 px instead of 250 px. Measured with 11 subjects: the table ends at 704-736 px on 1280 x 800, 1366 x 768, 1440 x 900 and 1540 x 860 screens, so nothing needs scrolling. Tablets and phones still scroll (not avoidable with this many subjects). The timetable is unchanged.
+
 ## 2026-12-14 — Fix: dashboard skyline overflowed its card on wide screens
 - The chart sat in a grid row that was `auto`, so on a wide card (about 900 px, e.g. a 1660 px screen) the row grew to the chart's natural height (214 px) and the chart ran over the legend and out of the card. The row is now pinned to `CHART_H` (`grid-template-rows`), the chart box is `overflow-hidden` and the SVG fills it absolutely, so it scales down to fit. Checked at 1660, 1440, 1280, 1024 and 390 px: 160 px every time, nothing outside the card.
 

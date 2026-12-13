@@ -117,3 +117,9 @@ test("the opened element is a folder whose front is the plain card colour (only 
   const src = fs.readFileSync(path.join(__dirname, "PeriodicTable.js"), "utf8");
   expect(src).toContain('colors={{ back: pal.badgeBg, front: "rgb(var(--surface))" }}');
 });
+
+test("eight columns on wide screens, with the opened subject four wide, so the table fits one screen", () => {
+  draw();
+  expect(screen.getByTestId("periodic-grid")).toHaveClass("xl:grid-cols-8");
+  expect(screen.getByTestId("featured")).toHaveClass("xl:col-span-4", "md:row-span-2");
+});

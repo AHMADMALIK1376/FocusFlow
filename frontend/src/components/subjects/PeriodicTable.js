@@ -90,10 +90,10 @@ export default function PeriodicTable({ subjects, attendance = {}, onOpen, onEdi
       icon={<Type size={13} aria-hidden="true" />}
       label={`OPEN · ${symbolOf(s)}`}
       testId="featured"
-      className="order-first md:order-none col-span-3 sm:col-span-4 md:col-span-3 md:row-span-2 min-w-0"
+      className="order-first md:order-none col-span-3 sm:col-span-4 md:col-span-3 xl:col-span-4 md:row-span-2 min-w-0"
     >
       <div aria-live="polite">
-      <div key={s.id} className="grid gap-4 grid-cols-[6.5rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] animate-in fade-in duration-300">
+      <div key={s.id} className="grid gap-4 grid-cols-[6.5rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] xl:grid-cols-[6rem_minmax(0,1fr)_auto] xl:gap-3.5 animate-in fade-in duration-300">
         <div
           className={`relative aspect-square rounded-2xl flex items-center justify-center ${isLab(s) ? "border-2 border-dashed" : ""}`}
           style={{ background: pal.cardBg, color: pal.deep, borderColor: isLab(s) ? pal.mid : undefined }}
@@ -111,7 +111,7 @@ export default function PeriodicTable({ subjects, attendance = {}, onOpen, onEdi
             <span className="rounded-full px-2 py-0.5 text-[10px] font-black tracking-wide" style={{ background: pal.cardBg, color: pal.deep }}>{isLab(s) ? "LAB" : "THEORY"}</span>
             <span className="rounded-full px-2 py-0.5 text-[10px] font-black tracking-wide bg-[rgb(var(--ink)/0.06)] text-muted">{Number(s.creditHours) || 0} CR{s.term ? ` · ${s.term}` : ""}</span>
           </p>
-          <h3 className="font-black text-lg leading-tight mt-1.5 text-ink">{s.name}</h3>
+          <h3 className="font-black text-lg xl:text-base leading-tight mt-1.5 text-ink">{s.name}</h3>
           <ul className="mt-2 space-y-1 text-xs font-bold text-ink">
             <li className="flex items-center gap-2"><User size={13} className="shrink-0" style={{ color: pal.deep }} aria-hidden="true" />{s.instructor || "TBA"}</li>
             <li className="flex items-center gap-2"><Award size={13} className="shrink-0" style={{ color: pal.deep }} aria-hidden="true" />{s.creditHours || 0} credit hour{Number(s.creditHours) === 1 ? "" : "s"}{s.targetGrade ? ` · Target ${s.targetGrade}` : ""}</li>
@@ -221,7 +221,8 @@ export default function PeriodicTable({ subjects, attendance = {}, onOpen, onEdi
         ))}
       </ul>
 
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 sm:gap-3">{items}</div>
+      {/* Eight columns on wide screens so the whole table, opened subject included, fits on one screen. */}
+      <div data-testid="periodic-grid" className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 gap-2.5 sm:gap-3">{items}</div>
       <p className="mt-3 text-xs text-muted">Point at a subject to open it above. Dots are classes a week, the bar is attendance; dashed edges are labs.</p>
     </div>
   );
