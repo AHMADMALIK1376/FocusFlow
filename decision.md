@@ -6,6 +6,9 @@ Update this file with every change.
 
 ---
 
+## 2026-12-14 — Fix: dashboard skyline overflowed its card on wide screens
+- The chart sat in a grid row that was `auto`, so on a wide card (about 900 px, e.g. a 1660 px screen) the row grew to the chart's natural height (214 px) and the chart ran over the legend and out of the card. The row is now pinned to `CHART_H` (`grid-template-rows`), the chart box is `overflow-hidden` and the SVG fills it absolutely, so it scales down to fit. Checked at 1660, 1440, 1280, 1024 and 390 px: 160 px every time, nothing outside the card.
+
 ## 2026-12-13 — Subjects page: timetable folders replace the cube; the periodic table opens subjects as folders
 - **Timetable instead of the Rubik's cube** (canvas board SubjectsT3, picked from three): a folder per weekday (Saturday and Sunday only when something is on them), classes stacked in time order with "free 1h 20m" lines between them (gaps of 15 minutes or more). Today's folder has a coral back; the class on now is ringed and tagged NOW. Why: the owner wanted the whole week visible; the cube showed one face at a time. Rejected: a calendar grid and day lanes (boards T1, T2).
 - **Pop-up on hover or keyboard focus** (`SubjectPop`): type, code, name, every class time, rooms, teacher, credits, an attendance ring, "5 of 7 attended" and the classes needed to get back to 75%. Information only (pointer-events off, so it never blocks the pointer); clicking the class opens the subject. Escape, leaving, scrolling or resizing closes it. Rejected: buttons inside the pop-up (hard to reach with the mouse, and the class itself is the link).
