@@ -6,6 +6,14 @@ Update this file with every change.
 
 ---
 
+## 2026-12-14 — Exams & Deadlines: skyline hero, a folder per time, and a Folders / Calendar switch (canvas ExamsA + ExamsB)
+- **Layout A** with B's calendar as a second view, as the owner asked. One summary strip (upcoming, this week, overdue, done) replaces the four stat tiles. The existing 3D `DeadlineSkyline` sits on a peach hero with a **Coming up** folder beside it.
+- **Coming up** (`NextUpFolder`): a live days / hours / minutes countdown to the next exam, quiz or test that has not started (`nextUp()`), or the next open deadline when no exam is ahead; plus a line for anything else due today. Updates every 30 seconds.
+- **Folders view:** Overdue (red back), Today (coral), This week (amber), Later (blue), Done (green, full width); plain fronts; empty buckets are hidden. Each list shows about five items and scrolls inside its folder (`.hover-scroll`). Items (`ExamItem`) keep the tick box, edit and delete, and add a subject-coloured edge, a type tag in the skyline's type colour, and a countdown tinted red / coral / amber.
+- **Calendar view** (`ExamCalendar`): a month, Monday first (`monthWeeks()`), each item on its day in its type colour, today outlined, Today / previous / next month. Hover or focus pops up the details; click opens it for editing. On narrow screens the calendar scrolls sideways (40rem minimum) rather than squashing seven columns. The choice of view is not saved between visits (it starts on Folders).
+- `ViewSwitch` (Subjects) now takes `options` and `label`, so both pages share it.
+- No backend change.
+
 ## 2026-12-14 — Assignments page: a folder per column (canvas board AssignA)
 - **Columns are folders** (To do coral, In progress blue, Done green backs; plain fronts). Each list shows about five cards (`LIST_MAX` 28rem) and scrolls inside its folder past that, with the fade-in scroller (`.hover-scroll`) and a fade at the bottom, so a long Done list no longer stretches the page. Rejected: "show N more" links (the owner asked for a scroller).
 - **One summary strip** replaces the four stat tiles, the "Project analytics" bar chart and the progress gauge, which all showed the same three numbers: total / to do / in progress / done, a done bar with %, and how many open tasks are overdue.
