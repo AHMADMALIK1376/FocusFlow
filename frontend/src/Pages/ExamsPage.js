@@ -1,27 +1,55 @@
 import React, { useMemo, useState } from "react";
-import { Plus, Pencil, AlarmClock, CalendarClock, CalendarX, CheckCircle2, ScanText } from "lucide-react";
-import { Button, Input, Textarea, Select, Field, Modal, EmptyState, DeleteButton, Badge, Checkbox, useToast } from "../components/ui";
-import { PageShell, PageHeader, StatTile, Panel } from "../components/dashboard/DashKit";
+import { Plus, CalendarClock, ScanText, FolderOpen, CalendarDays, AlertTriangle, Sun, CalendarRange, CalendarCheck2, CheckCircle2 } from "lucide-react";
+import { Button, Input, Textarea, Select, Field, Modal, EmptyState, useToast } from "../components/ui";
+import { PageShell, PageHeader, Panel } from "../components/dashboard/DashKit";
+import Folder from "../components/dashboard/folder/Folder";
+import ViewSwitch from "../components/subjects/ViewSwitch";
+import ExamItem from "../components/exams/ExamItem";
+import ExamCalendar from "../components/exams/ExamCalendar";
+import NextUpFolder from "../components/exams/NextUpFolder";
 import { PageLoading, useFirstLoad } from "../components/common/LoadingSpinner";
 import { useExams } from "../features/exams/useExams";
 import { useSubjects } from "../features/subjects/useSubjects";
-import { groupExams, countdownLabel } from "../features/exams/examsLogic";
+import { groupExams } from "../features/exams/examsLogic";
 import DeadlineSkyline from "../components/charts/DeadlineSkyline";
 import ScanImportModal from "../features/scanner/ScanImportModal";
 import { examsScan } from "../features/scanner/kinds/exams";
-import { fmt12 } from "../features/schedule/todayClasses";
 
 const TYPES = ["Exam", "Quiz", "Test", "Presentation", "Viva", "Practical", "Assignment", "Project", "Submission", "Deadline"];
 const TIMED = ["Exam", "Quiz", "Test"]; // things you sit → have a length; marks asked afterwards
 const EMPTY = { title: "", type: "Exam", subjectId: "", date: "", time: "", duration: "", location: "", notes: "" };
 const fieldCls = "!py-2.5 !px-4 text-sm";
+// A folder per time bucket: the back takes the bucket's colour, the front stays the plain card colour.
 const SECTIONS = [
-  { key: "overdue", label: "Overdue", tone: "focus" },
-  { key: "today", label: "Today", tone: "brand" },
-  { key: "week", label: "This week", tone: "info" },
-  { key: "later", label: "Later", tone: "muted" },
-  { key: "done", label: "Done", tone: "success" },
+  { key: "overdue", label: "Overdue", tone: "danger", Icon: AlertTriangle, bar: "--focus-ink" },
+  { key: "today", label: "Today", tone: "coral", Icon: Sun, bar: "--brand-ink" },
+  { key: "week", label: "This week", tone: "sun", Icon: CalendarRange, bar: "--warn-ink" },
+  { key: "later", label: "Later", tone: "info", Icon: CalendarCheck2, bar: "--info-ink" },
 ];
+const PLAIN_FRONT = { front: "rgb(var(--surface))" };
+// About five items show in a folder; more scroll inside it (the scroller fades in on hover).
+export const LIST_MAX = "26rem";
+const VIEWS = [
+  { id: "folders", label: "Folders", Icon: FolderOpen },
+  { id: "calendar", label: "Calendar", Icon: CalendarDays },
+];
+
+function Summary({ upcoming, week, overdue, done }) {
+  const Stat = ({ label, value, unit, tone }) => (
+    <div className="min-w-0">
+      <p className="text-[10px] font-black uppercase tracking-[0.08em] text-muted">{label}</p>
+      <p className="mt-0.5 flex items-baseline gap-1.5"><span className={`text-3xl font-black leading-none tabular-nums ${tone}`}>{value}</span><span className="text-xs font-bold text-ink">{unit}</span></p>
+    </div>
+  );
+  return (
+    <section aria-label="Exams in numbers" className="rounded-token-lg bg-surface shadow-neu px-5 py-4 mb-5 grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-x-9 gap-y-4">
+      <Stat label="Upcoming" value={upcoming} unit="not done" tone="text-brand-ink" />
+      <Stat label="This week" value={week} unit="next 7 days" tone="text-warn-ink" />
+      <Stat label="Overdue" value={overdue} unit="past due" tone="text-focus-ink" />
+      <Stat label="Done" value={done} unit="completed" tone="text-success-ink" />
+    </section>
+  );
+}
 
 export default function ExamsPage() {
   const { exams, loading, refresh, create, update, toggle, remove } = useExams();
@@ -34,6 +62,7 @@ export default function ExamsPage() {
   const [editId, setEditId] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [view, setView] = useState("folders");
 
   const g = groupExams(exams);
   const upcomingCount = g.overdue.length + g.today.length + g.week.length + g.later.length;
@@ -69,19 +98,20 @@ export default function ExamsPage() {
         <Button variant="primary" onClick={openAdd} className="gap-1.5"><Plus size={16} /> Add</Button>
       </PageHeader>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatTile tone="coral" icon={<CalendarClock size={18} />} label="Upcoming" value={upcomingCount} sub="Not done" />
-        <StatTile tone="plain" icon={<AlarmClock size={18} />} label="This week" value={g.today.length + g.week.length} sub="Next 7 days" />
-        <StatTile tone="sage" icon={<CalendarX size={18} />} label="Overdue" value={g.overdue.length} sub="Past due" />
-        <StatTile tone="plain" icon={<CheckCircle2 size={18} />} label="Done" value={g.done.length} sub="Completed" />
-      </div>
+      <Summary upcoming={upcomingCount} week={g.today.length + g.week.length} overdue={g.overdue.length} done={g.done.length} />
 
       {exams.length > 0 && (
-        <Panel className="mb-6">
-          <h2 className="text-base font-black text-ink uppercase tracking-wider mb-1">What's coming up</h2>
-          <p className="text-xs text-muted mb-2">Each tower is a day; every block is an exam, quiz, test, project or submission.</p>
-          <DeadlineSkyline items={exams} />
-        </Panel>
+        <section
+          className="rounded-token-lg shadow-neu p-4 sm:p-5 mb-5 grid gap-5 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_20rem] items-start"
+          style={{ background: "linear-gradient(165deg, color-mix(in srgb, rgb(var(--brand)) 13%, rgb(var(--surface))), rgb(var(--surface)) 65%)" }}
+        >
+          <div className="min-w-0">
+            <h2 className="text-lg font-black text-ink">What's coming up</h2>
+            <p className="text-xs text-muted mb-2">A tower per day, a block per exam or deadline in its type's colour. Point at a tower for its day.</p>
+            <DeadlineSkyline items={exams} />
+          </div>
+          <NextUpFolder exams={exams} />
+        </section>
       )}
 
       {firstLoad ? (
@@ -89,40 +119,51 @@ export default function ExamsPage() {
       ) : exams.length === 0 ? (
         <Panel><EmptyState icon={CalendarClock} title="Nothing scheduled" description="Add an exam, quiz or deadline to get started" /></Panel>
       ) : (
-        <div className="space-y-6">
-          {SECTIONS.map((sec) => (g[sec.key].length === 0 ? null : (
-            <div key={sec.key}>
-              <div className="flex items-center gap-2 mb-2">
-                <h3 className={`text-sm font-black uppercase tracking-wider ${sec.key === "overdue" ? "text-focus" : "text-ink"}`}>{sec.label}</h3>
-                <Badge tone={sec.tone}>{g[sec.key].length}</Badge>
+        <>
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <h2 className="text-lg font-black text-ink">{view === "calendar" ? "Date sheet" : "By when"}</h2>
+            <ViewSwitch value={view} onChange={setView} options={VIEWS} label="Exams view" />
+          </div>
+          {view === "calendar" ? (
+            <ExamCalendar exams={exams} onEdit={openEdit} />
+          ) : (
+            <div className="space-y-5">
+              <div className="grid gap-5 grid-cols-1 lg:grid-cols-2 items-start">
+                {SECTIONS.map((sec) => (g[sec.key].length === 0 ? null : (
+                  <Folder
+                    key={sec.key}
+                    tone={sec.tone}
+                    colors={PLAIN_FRONT}
+                    icon={<sec.Icon size={13} aria-hidden="true" />}
+                    label={`${sec.label.toUpperCase()} · ${g[sec.key].length}`}
+                    testId={`section-${sec.key}`}
+                    className="min-w-0 hover-scroll-host"
+                    style={{ "--scroll-bar": `var(${sec.bar})` }}
+                  >
+                    <ul className="hover-scroll grid gap-2 overflow-y-auto overscroll-contain pr-2 -mr-2 py-0.5" style={{ maxHeight: LIST_MAX }} aria-label={sec.label}>
+                      {g[sec.key].map((x) => <ExamItem key={x.id} x={x} onToggle={toggle} onEdit={openEdit} onDelete={onDelete} />)}
+                    </ul>
+                  </Folder>
+                )))}
               </div>
-              <Panel className="!p-0 overflow-hidden">
-                <ul className="divide-y divide-[rgb(var(--ink)/0.07)]">
-                  {g[sec.key].map((x) => (
-                    <li key={x.id} className="flex items-center gap-3 px-4 py-3">
-                      <Checkbox checked={x.isDone} size={22} onChange={() => toggle(x.id)} />
-                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: x.subjectColor || "rgb(var(--ink) / 0.25)" }} />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className={`font-bold text-sm truncate ${x.isDone ? "line-through text-muted" : "text-ink"}`}>{x.title}</span>
-                          {x.type && <Badge tone="muted">{x.type}</Badge>}
-                        </div>
-                        <p className="text-xs text-muted truncate">{x.subjectName || "General"}{x.location ? ` · ${x.location}` : ""}{x.duration ? ` · ${x.duration} min` : ""}</p>
-                        {x.notes && <p className="text-xs text-muted/80 break-words line-clamp-2">{x.notes}</p>}
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className={`text-xs font-bold ${sec.key === "overdue" ? "text-focus" : "text-ink"}`}>{x.isDone ? "Done" : countdownLabel(x.date)}</p>
-                        <p className="text-[11px] text-muted">{x.date}{x.time ? ` · ${fmt12(x.time)}` : ""}</p>
-                      </div>
-                      <button onClick={() => openEdit(x)} className="p-1.5 max-sm:p-2.5 rounded-lg text-muted hover:text-brand hover:bg-brand/10 transition-colors" title="Edit"><Pencil size={15} /></button>
-                      <DeleteButton onClick={() => onDelete(x)} title="Delete" />
-                    </li>
-                  ))}
-                </ul>
-              </Panel>
+              {g.done.length > 0 && (
+                <Folder
+                  tone="sage"
+                  colors={PLAIN_FRONT}
+                  icon={<CheckCircle2 size={13} aria-hidden="true" />}
+                  label={`DONE · ${g.done.length}`}
+                  testId="section-done"
+                  className="min-w-0 hover-scroll-host"
+                  style={{ "--scroll-bar": "var(--success-ink)" }}
+                >
+                  <ul className="hover-scroll grid gap-2 md:grid-cols-2 overflow-y-auto overscroll-contain pr-2 -mr-2 py-0.5" style={{ maxHeight: LIST_MAX }} aria-label="Done">
+                    {g.done.map((x) => <ExamItem key={x.id} x={x} onToggle={toggle} onEdit={openEdit} onDelete={onDelete} />)}
+                  </ul>
+                </Folder>
+              )}
             </div>
-          )))}
-        </div>
+          )}
+        </>
       )}
 
       <Modal open={open} onClose={() => setOpen(false)} title={editId ? "Edit item" : "Add exam or deadline"} showClose noScrollbar className="p-5">

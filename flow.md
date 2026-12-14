@@ -325,6 +325,11 @@ Used by Subjects, Daily Routine, Exams, Grades and Assignments.
 5. The page applies `setDoneOn()` to its list and to `AppContext`. `routineToday()` then updates the navbar's done/total and the dashboard's Routine cube.
 | Tests | `*.test.js` beside each file above, plus fixtures in `features/scanner/__fixtures__/` and `features/subjects/__fixtures__/` |
 
+## Exams & Deadlines page (`Pages/ExamsPage.js`)
+1. `useExams` loads the items (`/exams`); `groupExams()` buckets them into overdue / today / week / later / done.
+2. The hero draws `DeadlineSkyline` and `NextUpFolder` (`nextUp()`, `countdownParts()`).
+3. The view switch picks the folders (an `ExamItem` per item, ticks call `toggle`) or `ExamCalendar` (`monthWeeks()`; a click calls `openEdit`).
+
 ## Assignments page (`Pages/KanbanPage.js`)
 1. `useKanban` loads the cards (`/assignments`); `cardsByColumn` orders each column.
 2. The summary counts the columns and the overdue open tasks (`isOverdue`).
