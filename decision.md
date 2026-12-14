@@ -6,6 +6,11 @@ Update this file with every change.
 
 ---
 
+## 2026-12-14 — Dashboard "Your week" folder; Next exam moves under Assignments; By subject shows six
+- **Your week** (`components/dashboard/folder/WeekFolder.js`) on the dashboard's right rail, where Next exam was: a tube per weekday with a bead per class in its subject's colour, today ringed, "11 subjects · 19 cr" and "13 classes · Mon is busiest". A folder with a plain front like the rest of the rail. Pointing at or tabbing to a bead pops up `SubjectPop` (the Subjects timetable's pop-up): times, room, teacher, credits, attendance ring and count, and how many classes get it back to 75%; clicking opens the subject. Built from `weekPlan()` and the attendance overview the dashboard already loads; `useSubjects` loads the schedules.
+- **Rail order:** Daily routine, Your week, Assignments, Next exam (the owner asked for Next exam under Assignments).
+- **Attendance > By subject:** six subjects show before the list scrolls (was five).
+
 ## 2026-12-14 — Assignments page: a folder per column (canvas board AssignA)
 - **Columns are folders** (To do coral, In progress blue, Done green backs; plain fronts). Each list shows about five cards (`LIST_MAX` 28rem) and scrolls inside its folder past that, with the fade-in scroller (`.hover-scroll`) and a fade at the bottom, so a long Done list no longer stretches the page. Rejected: "show N more" links (the owner asked for a scroller).
 - **One summary strip** replaces the four stat tiles, the "Project analytics" bar chart and the progress gauge, which all showed the same three numbers: total / to do / in progress / done, a done bar with %, and how many open tasks are overdue.
