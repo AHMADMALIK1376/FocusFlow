@@ -6,6 +6,10 @@ Update this file with every change.
 
 ---
 
+## 2026-12-14 — Dashboard "Your week" folder; Next exam moves under Assignments; By subject shows six
+- **Your week** (`components/dashboard/folder/WeekFolder.js`) on the dashboard's right rail, where Next exam was: a tube per weekday with a bead per class in its subject's colour, today ringed, "11 subjects · 19 cr" and "13 classes · Mon is busiest". A folder with a plain front like the rest of the rail. Pointing at or tabbing to a bead pops up `SubjectPop` (the Subjects timetable's pop-up): times, room, teacher, credits, attendance ring and count, and how many classes get it back to 75%; clicking opens the subject. Built from `weekPlan()` and the attendance overview the dashboard already loads; `useSubjects` loads the schedules.
+- **Rail order:** Daily routine, Your week, Assignments, Next exam (the owner asked for Next exam under Assignments).
+- **Attendance > By subject:** six subjects show before the list scrolls (was five).
 ## 2026-12-14 — Exams & Deadlines: skyline hero, a folder per time, and a Folders / Calendar switch (canvas ExamsA + ExamsB)
 - **Layout A** with B's calendar as a second view, as the owner asked. One summary strip (upcoming, this week, overdue, done) replaces the four stat tiles. The existing 3D `DeadlineSkyline` sits on a peach hero with a **Coming up** folder beside it.
 - **Coming up** (`NextUpFolder`): a live days / hours / minutes countdown to the next exam, quiz or test that has not started (`nextUp()`), or the next open deadline when no exam is ahead; plus a line for anything else due today. Updates every 30 seconds.

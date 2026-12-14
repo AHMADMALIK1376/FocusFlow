@@ -16,6 +16,7 @@ import { AttendanceFolder, TodayClassFolder, CgpaFolder } from "../components/da
 import ClassFolderList from "../components/dashboard/folder/ClassFolderList";
 import RoutineRing from "../components/dashboard/folder/RoutineRing";
 import { NextExamFolder, AssignmentsCard } from "../components/dashboard/folder/RailCards";
+import WeekFolder from "../components/dashboard/folder/WeekFolder";
 import useLmsAutoSync from "../features/lms/useLmsAutoSync";
 
 // Optional cards the student can switch on (Settings); the board first, as it is wide.
@@ -159,8 +160,9 @@ export default function Home() {
         {/* Right rail: beside the main column on wide screens, two-up under it on tablets */}
         <div className="xl:col-span-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-5 items-start min-w-0">
           <RoutineRing routines={timetable} />
-          <NextExamFolder exams={exams} />
+          <WeekFolder attendanceSummary={attendanceSummary} />
           <div className="md:col-span-2 xl:col-span-1"><AssignmentsCard tasks={tasks} /></div>
+          <div className="md:col-span-2 xl:col-span-1"><NextExamFolder exams={exams} /></div>
         </div>
 
         {/* Optional cards the student switched on, in an even grid; the board takes a full row */}

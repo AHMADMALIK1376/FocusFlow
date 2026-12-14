@@ -327,7 +327,7 @@ function Bead({ kind, palette }) {
 }
 
 // How many subjects show before the list scrolls inside the card (each row is ROW_H tall).
-export const VISIBLE_SUBJECTS = 5;
+export const VISIBLE_SUBJECTS = 6;
 const ROW_H = 68;
 const pctTone = (s) => (s.percentage == null ? "text-muted" : s.isAtRisk ? "text-focus-ink" : s.percentage >= 90 ? "text-success-ink" : "text-ink");
 
