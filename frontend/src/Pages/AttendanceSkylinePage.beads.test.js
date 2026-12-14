@@ -72,7 +72,7 @@ test("a subject with nothing missed says so in its pop-up", async () => {
   expect(screen.getByRole("tooltip")).toHaveTextContent("No classes missed.");
 });
 
-test("five subjects show and the rest scroll inside the card", async () => {
+test("six subjects show and the rest scroll inside the card", async () => {
   const subjects = Array.from({ length: 7 }, (_, i) => ({ id: i, name: `Subject ${i}`, color: "#059669", present: 1, late: 0, absent: 0, percentage: 100 }));
   mockOverview.mockResolvedValue({ overallPercentage: 100, subjects });
   render(<SubjectBreakdown byDate={{}} year={2026} />);
@@ -80,7 +80,7 @@ test("five subjects show and the rest scroll inside the card", async () => {
   const list = screen.getByTestId("subject-list");
   expect(list).toHaveClass("hover-scroll", "overflow-y-auto");
   const rowH = parseInt(screen.getAllByTestId("bead-row")[0].style.height, 10);
-  expect(parseInt(list.style.maxHeight, 10)).toBe(5 * rowH);
+  expect(parseInt(list.style.maxHeight, 10)).toBe(6 * rowH);
 });
 
 test("a subject with no classes marked this year says so", async () => {
