@@ -6,6 +6,10 @@ Update this file with every change.
 
 ---
 
+## 2026-12-26 — LMS: which course is which subject, for the Android app's attendance reader
+- **`GET /api/lms/courses`** returns the student's LMS account number and the LMS course for each subject. The Android app opens the LMS in its own page, the student signs in there, and the app reads the Attendance pages and sends the text to the existing `POST /api/lms/attendance`. The account number lets the app refuse a phone that is signed in to the LMS as somebody else.
+- **Why in the app:** the LMS gives Present/Absent to no other app, and reading it on the server would need the student's password or session. This way neither reaches the server. **Rejected:** signing in from the server.
+
 ## 2026-12-26 — LMS: one hidden course or assignment no longer disconnects the student
 - **Problem:** if the LMS refused the marks of a single course, the sync treated it as a dead key and asked the student to reconnect; if it refused the status of a single assignment, the whole sync stopped. Both make the LMS look unconnected.
 - **Fix:** the refused item is skipped and the rest continues. Before skipping, the sync asks `core_webservice_get_site_info`: if that is refused too, the key really is dead and the student is asked to reconnect. Marks already stored for a course that refuses are kept. An LMS that is down is still reported as before.
