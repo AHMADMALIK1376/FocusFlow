@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { fmt12 } from '@web/features/schedule/todayClasses';
-import { put } from '@/lib/api';
+import { api, put } from '@/lib/api';
 import { useAction } from '@/lib/data';
 import { countdown, countdownShort, daysUntil, fullDay, nearDay } from '@/lib/dates';
 import { afterChange } from '@/lib/save';
@@ -34,12 +34,17 @@ function Item({ x, now, late, onPress }) {
 // X6: everything about one exam or deadline.
 export function DeadlineSheet({ item, now, onClose }) {
   const toast = useToast();
-  const toggle = () => put(`/exams/${item.id}/toggle`);
+  // The server can only flip it, and this screen may show a saved copy, so look first.
+  const setDone = async (id, isDone) => {
+    const fresh = (await api('/exams')).find((e) => e.id === id);
+    if (fresh && fresh.isDone !== isDone) await put(`/exams/${id}/toggle`);
+  };
   const done = useAction(async () => {
-    await toggle();
+    const { id } = item;
+    await setDone(id, true);
     onClose();
     afterChange();
-    toast('Marked as done', { action: 'Undo', onAction: () => toggle().then(afterChange).catch((e) => toast(e.message, { tone: 'focus' })) });
+    toast('Marked as done', { action: 'Undo', onAction: () => setDone(id, false).then(afterChange).catch((e) => toast(e.message, { tone: 'focus' })) });
   });
   const x = item || {};
   return (

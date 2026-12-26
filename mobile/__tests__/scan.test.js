@@ -60,3 +60,10 @@ test('a date sheet and an assignment list read too, and unusable text is shown, 
   expect(none.rows).toEqual([]);
   expect(none.unread).toEqual(['hello there', 'nothing']);
 });
+
+test('a removed row still counts as found, so its saved twin is not called old', () => {
+  const { rows } = readText(KINDS.timetable, TIMETABLE, ctx);
+  const out = compare(KINDS.timetable, rows.map((r) => ({ ...r, removed: true })), ctx);
+  expect(out.old).toEqual([]);
+  expect(out.rows.every((r) => r.data.removed)).toBe(true);
+});

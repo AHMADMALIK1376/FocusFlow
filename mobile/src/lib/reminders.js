@@ -2,8 +2,8 @@
 // phone's own, set ahead of time, so they arrive on time even with no internet or a sleeping server.
 import { startOf } from '@web/features/exams/examsLogic';
 import { fmt12 } from '@web/features/schedule/todayClasses';
-import { addDays, dayName, ymd } from './dates';
-import { asksAfter, classesOn, isDone, marksOn, roomText } from './study';
+import { addDays, ymd } from './dates';
+import { asksAfter, classesOnDate, isDone, marksOn, roomText } from './study';
 
 export const DAYS_AHEAD = 7;
 export const MAX_REMINDERS = 120; // Android allows 500 per app; a week of a full timetable stays well under this
@@ -22,7 +22,7 @@ export const leadText = (m) => (m <= 0 ? 'now' : m === 1 ? 'in 1 minute' : m % 6
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // [{ id, at: Date, title, body, kind, data }], soonest first. Nothing in the past.
-export function planReminders({ subjects, exams, assignments, attendance, settings, now = new Date() }) {
+export function planReminders({ subjects, exams, assignments, attendance, settings, calendar, now = new Date() }) {
   const s = { ...DEFAULTS, ...settings };
   const lead = Math.max(0, Number(s.leadMinutes) || 0);
   const out = [];
@@ -33,7 +33,7 @@ export function planReminders({ subjects, exams, assignments, attendance, settin
   for (let i = 0; i < DAYS_AHEAD; i += 1) {
     const day = addDays(now, i);
     const date = ymd(day);
-    const classes = classesOn(subjects, dayName(day));
+    const classes = classesOnDate(subjects, day, calendar);
     const marks = marksOn(attendance, date);
 
     if (s.digestEnabled) {
@@ -52,11 +52,11 @@ export function planReminders({ subjects, exams, assignments, attendance, settin
     for (const c of classes) {
       if (s.classReminders) {
         const m = c.subject.remindBefore ?? lead;
-        add({ id: `class:${c.slot.id}:${date}`, at: before(at(day, c.start), m), kind: 'class', title: `${c.subject.name} ${m > 0 ? leadText(m) : 'starts now'}`, body: [roomText(c.room), fmt12(c.startTime)].filter(Boolean).join(', '), data: { url: `/subject/${c.subject.id}` } });
+        add({ id: `class:${c.slot.id}:${date}:${c.start}`, at: before(at(day, c.start), m), kind: 'class', title: `${c.subject.name} ${m > 0 ? leadText(m) : 'starts now'}`, body: [roomText(c.room), fmt12(c.startTime)].filter(Boolean).join(', '), data: { url: `/subject/${c.subject.id}` } });
       }
       if (s.attendancePrompts && asksAfter(c.subject) && !marks[c.subject.id]) {
         const m = c.subject.attendanceAfter ?? s.attendanceDelay;
-        add({ id: `att:${c.slot.id}:${date}`, at: at(day, c.end + (Number(m) || 0)), kind: 'attendance', title: `Did you attend ${c.subject.name}?`, body: [fmt12(c.startTime), roomText(c.room)].filter(Boolean).join(', '), data: { url: '/', subjectId: c.subject.id, date } });
+        add({ id: `att:${c.slot.id}:${date}:${c.start}`, at: at(day, c.end + (Number(m) || 0)), kind: 'attendance', title: `Did you attend ${c.subject.name}?`, body: [fmt12(c.startTime), roomText(c.room)].filter(Boolean).join(', '), data: { url: '/', subjectId: c.subject.id, date } });
       }
     }
   }

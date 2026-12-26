@@ -6,6 +6,7 @@ import { api, post, put } from './api';
 import { refresh } from './data';
 import { planReminders } from './reminders';
 import { readJson, writeJson } from './storage';
+import { CALENDAR } from './study';
 
 const ON = Platform.OS === 'android';
 const KEY = 'reminders'; // { on, lastSet }: belongs to this phone, not to the account
@@ -48,7 +49,9 @@ export async function turnOff() {
   await writeJson(KEY, { on: false, lastSet: null });
 }
 
+let turn = 0; // goes up when the reminders are cleared, so a sync already under way does not put them back
 export async function cancelLocal() {
+  turn += 1;
   if (ON) await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
 }
 
@@ -76,13 +79,17 @@ export async function syncReminders() {
   busy = (async () => {
     const state = await reminderState();
     if (!state.on) return;
-    const [subjects, exams, assignments, attendance, settings] = await Promise.all(['/subjects', '/exams', '/assignments', '/subject-attendance/all', '/notify/settings'].map((p) => api(p)));
+    const mine = turn;
+    const [subjects, exams, assignments, attendance, settings, overrides, moves] = await Promise.all(['/subjects', '/exams', '/assignments', '/subject-attendance/all', '/notify/settings', CALENDAR.overrides, CALENDAR.moves].map((p) => api(p)));
     await setUp();
-    const plan = planReminders({ subjects, exams, assignments, attendance, settings });
+    const plan = planReminders({ subjects, exams, assignments, attendance, settings, calendar: { overrides, moves } });
     const set = await Notifications.getAllScheduledNotificationsAsync();
     await Promise.all(set.filter((n) => n.identifier !== 'focus').map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
-    for (const r of plan) await showAt(r); // one by one: Android drops some when they are set all at once
-    await writeJson(KEY, { on: true, lastSet: Date.now() });
+    for (const r of plan) { // one by one: Android drops some when they are set all at once
+      if (mine !== turn) { await cancelLocal(); return; } // signed out or switched off meanwhile
+      await showAt(r);
+    }
+    if (mine === turn) await writeJson(KEY, { on: true, lastSet: Date.now() });
   })().catch(() => { /* no internet: the reminders set last time stay */ }).finally(() => { busy = null; });
   await busy;
   if (again) { again = false; return syncReminders(); }
@@ -104,6 +111,7 @@ export async function handleResponse(response) {
       if (exam && !exam.isDone) await put(`/exams/${data.examId}/toggle`);
     } else await post(`/subject-attendance/subjects/${data.subjectId}`, { date: data.date, status: action });
     refresh();
+    syncReminders();
     return { url: data.url || '/', said: action === 'submitted' ? 'Marked as submitted' : 'Attendance saved' };
   } catch {
     return { url: data.url || '/', said: 'Your answer was not saved. Please answer here.', failed: true };

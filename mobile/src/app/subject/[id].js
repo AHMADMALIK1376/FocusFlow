@@ -4,8 +4,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { subjectGrade } from '@web/features/grades/gpa';
 import AttendanceSheet from '@/features/AttendanceSheet';
 import { useAll, useNow } from '@/lib/data';
-import { countdownShort, DAYS, dayName, minutesNow, nearDay, timeSpan, ymd } from '@/lib/dates';
-import { attendance, classesOn, deadlines, marksOn, roomText, soonTone, withState } from '@/lib/study';
+import { countdownShort, DAYS, minutesNow, nearDay, timeSpan, ymd } from '@/lib/dates';
+import { attendance, CALENDAR, classesOnDate, deadlines, marksOn, roomText, soonTone, withState } from '@/lib/study';
 import { mix } from '@/theme/colour';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Badge, Card, EmptyState, Flo, ListRow, Row } from '@/ui/bits';
@@ -23,7 +23,7 @@ export default function Subject() {
   const t = useTheme();
   const now = useNow();
   const [sheet, setSheet] = useState(null);
-  const d = useAll({ subjects: '/subjects', overview: '/subject-attendance/overview', all: '/subject-attendance/all', grades: '/grades', exams: '/exams', assignments: '/assignments' });
+  const d = useAll({ subjects: '/subjects', overview: '/subject-attendance/overview', all: '/subject-attendance/all', grades: '/grades', exams: '/exams', assignments: '/assignments', ...CALENDAR });
   const s = d.subjects?.find((x) => x.id === id);
 
   if (d.subjects && !s) {
@@ -34,7 +34,7 @@ export default function Subject() {
   const due = deadlines(d.exams, d.assignments).filter((x) => x.subjectId === id);
   const times = [...(s?.schedule || [])].sort((x, y) => DAYS.indexOf(x.day) - DAYS.indexOf(y.day) || String(x.start).localeCompare(String(y.start)));
   const markToday = () => {
-    const today = withState(classesOn(d.subjects, dayName(now)), minutesNow(now)).filter((c) => c.subject.id === id);
+    const today = withState(classesOnDate(d.subjects, now, d), minutesNow(now)).filter((c) => c.subject.id === id);
     const c = today.find((x) => x.state === 'now') || today.filter((x) => x.state === 'done').pop() || today[0];
     if (!c) { router.push(`/attendance/${id}?mark=1`); return; }
     setSheet({ subjectId: id, name: s.name, date: ymd(now), start: c.startTime, end: c.endTime, room: c.room, status: marksOn(d.all, ymd(now))[id] });

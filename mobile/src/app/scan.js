@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Linking, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import Reading from '@/features/scan/Reading';
 import Review from '@/features/scan/Review';
@@ -88,10 +88,10 @@ export default function Scan() {
     job.current += 1;
     if (step === 'pick') goBack(); else setStep(step === 'review' && text ? 'paste' : 'pick');
   }, [step, text]);
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { back(); return true; });
     return () => sub.remove();
-  }, [back]);
+  }, [back]));
 
   if (d.error || d.loading) return <Screen data={d} onRefresh={null} loadingTiles={4} head={<BackHeader title="Scan a screenshot" icon="x" />} />;
   if (step === 'review') return <Review kind={kind} found={found} ctx={ctx} opts={opts} onBack={back} onSaved={() => goBack()} />;

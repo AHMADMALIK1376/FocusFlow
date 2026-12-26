@@ -5,8 +5,8 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useAction, useAll } from '@/lib/data';
 import { clockText, finishFocus, isOver, leftOf, MAX_MINUTES, pauseFocus, resumeFocus, sendFocus, startFocus, useFocusRun } from '@/lib/focusRun';
 import { toNumber } from '@/lib/forms';
-import { classesOn, colourOf, isCurrent, studyStreak, withState } from '@/lib/study';
-import { dayName, minutesNow } from '@/lib/dates';
+import { CALENDAR, classesOnDate, colourOf, isCurrent, studyStreak, withState } from '@/lib/study';
+import { minutesNow } from '@/lib/dates';
 import { FONT } from '@/theme/tokens';
 import { Badge, Dot, Flo, Pill, Row } from '@/ui/bits';
 import Button, { IconButton } from '@/ui/Button';
@@ -29,14 +29,14 @@ const Dial = ({ value, time, label }) => (
   </View>
 );
 
-function Setup({ subjects }) {
+function Setup({ subjects, calendar }) {
   const params = useLocalSearchParams();
   const current = (subjects || []).filter(isCurrent);
   const [minutes, setMinutes] = useState(Number(params.minutes) || 25);
   const [task, setTask] = useState(params.task || '');
   const [custom, setCustom] = useState(null); // what is typed while the question is open
   const now = new Date();
-  const onNow = withState(classesOn(current, dayName(now)), minutesNow(now)).find((c) => c.state === 'now');
+  const onNow = withState(classesOnDate(current, now, calendar), minutesNow(now)).find((c) => c.state === 'now');
   const chosen = task || onNow?.subject?.name || current[0]?.name || OTHER;
   const typed = toNumber(custom);
   const fine = Number.isInteger(typed) && typed >= 1 && typed <= MAX_MINUTES;
@@ -138,7 +138,7 @@ function Finished({ session, sessions, waiting, onAgain }) {
 
 export default function Focus() {
   const { ready, run, waiting } = useFocusRun();
-  const d = useAll({ subjects: '/subjects', sessions: '/focus/sessions' });
+  const d = useAll({ subjects: '/subjects', sessions: '/focus/sessions', ...CALENDAR });
   const [finished, setFinished] = useState(null);
   const onDone = useCallback((s) => setFinished(s), []);
   if (!ready) return <Screen onRefresh={null} />;
@@ -153,7 +153,7 @@ export default function Focus() {
       ) : null}
       {run ? <Running run={run} subjects={d.subjects} onDone={onDone} />
         : finished ? <Finished session={finished} sessions={d.sessions} waiting={waiting.length > 0} onAgain={() => setFinished(null)} />
-          : <Setup subjects={d.subjects} />}
+          : <Setup subjects={d.subjects} calendar={d} />}
     </Screen>
   );
 }

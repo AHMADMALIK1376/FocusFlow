@@ -74,3 +74,13 @@ test('every user_id column in the database file is removed with its user', () =>
     assert.ok(columns.length > 20);
     for (const l of columns) assert.match(l, /REFERENCES USERS\(user_id\) ON DELETE CASCADE/i);
 });
+
+test('an already verified email cannot be used to sign in without its code', async () => {
+    const { verifyEmail } = require('./authController');
+    user = { USER_ID: 'u1', IS_VERIFIED: 1, VERIFICATION_CODE: null };
+    const res = { statusCode: 200, cookie: false, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; }, append() { this.cookie = true; return this; }, setHeader() { this.cookie = true; } };
+    await verifyEmail({ body: { email: 'sara@uni.edu', code: 'x' } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.body.code, 'ALREADY_VERIFIED');
+    assert.equal(res.cookie, false);
+});

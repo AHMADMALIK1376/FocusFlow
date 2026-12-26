@@ -9,7 +9,7 @@ import { countdown, dayName, greeting, minutesNow, timeSpanShort, ymd } from '@/
 import { useReminders } from '@/lib/useReminders';
 import { usePrefs } from '@/lib/prefs';
 import { useSession } from '@/lib/session';
-import { classesOn, GPA_MAX, gpaText, isCurrent, itemTitle, marksOn, minutesText, nextExam, roomText, STATUS, studyStreak, targetGpa, unanswered, withState } from '@/lib/study';
+import { CALENDAR, classesOnDate, dayOff, GPA_MAX, gpaText, isCurrent, itemTitle, marksOn, minutesText, nextExam, roomText, STATUS, studyStreak, targetGpa, unanswered, withState } from '@/lib/study';
 import { alpha } from '@/theme/colour';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Badge, Card, Dot, EmptyState, Flo, Lines, Row } from '@/ui/bits';
@@ -121,12 +121,12 @@ export default function Today() {
   const { prefs } = usePrefs();
   const reminders = useReminders();
   const [sheet, setSheet] = useState(null);
-  const d = useAll({ subjects: '/subjects', exams: '/exams', attendance: '/subject-attendance/all', gpa: '/grades/gpa', focus: '/focus/sessions' });
+  const d = useAll({ subjects: '/subjects', exams: '/exams', attendance: '/subject-attendance/all', gpa: '/grades/gpa', focus: '/focus/sessions', ...CALENDAR });
 
   const date = ymd(now);
   const nowMin = minutesNow(now);
   const day = dayName(now);
-  const classes = withState(classesOn(d.subjects, day), nowMin);
+  const classes = withState(classesOnDate(d.subjects, now, d), nowMin);
   const marks = marksOn(d.attendance, date);
   const done = classes.filter((c) => c.state === 'done').length;
   const left = classes.length - done;
@@ -174,7 +174,7 @@ export default function Today() {
                 </Row>
               </Card>
             ) : null}
-            {asked ? <JustEnded key={`${asked.slot.id}${date}`} c={asked} date={date} onMore={() => setSheet({ subjectId: asked.subject.id, name: asked.subject.name, date, start: asked.startTime, end: asked.endTime, room: asked.room })} /> : null}
+            {asked ? <JustEnded key={`${asked.slot.id}${asked.start}${date}`} c={asked} date={date} onMore={() => setSheet({ subjectId: asked.subject.id, name: asked.subject.name, date, start: asked.startTime, end: asked.endTime, room: asked.room })} /> : null}
             {current && !asked ? <OnNow c={current} nowMin={nowMin} /> : null}
             {!current && !asked && (!classes.length || !left) ? (
               <Card tone="sage" pad={20}>
@@ -182,7 +182,7 @@ export default function Today() {
                   <Flo pose={classes.length ? 'love' : 'happy'} size={72} />
                   <View style={{ flex: 1, gap: 4 }}>
                     <Txt v="card" style={{ fontSize: 22, lineHeight: 28 }}>{classes.length ? `All ${classes.length} done for today` : 'No classes today'}</Txt>
-                    {classes.length ? <Row style={{ gap: 6 }}><Icon name="circle-check" size={16} /><Txt v="bodySm">You're all clear</Txt></Row> : <Txt v="bodySm">Nothing scheduled. Your day is yours.</Txt>}
+                    {classes.length ? <Row style={{ gap: 6 }}><Icon name="circle-check" size={16} /><Txt v="bodySm">You're all clear</Txt></Row> : <Txt v="bodySm">{dayOff(d, date) ? `${dayOff(d, date)}. Your day is yours.` : 'Nothing scheduled. Your day is yours.'}</Txt>}
                   </View>
                 </Row>
               </Card>
@@ -203,7 +203,7 @@ export default function Today() {
 
             {classes.length ? (
               <Section title="Today" right={<Txt v="caption" c="muted" style={{ fontFamily: 'Nunito_700Bold' }}>{`${done} of ${classes.length} done`}</Txt>}>
-                <Card pad={10}><Lines>{classes.map((c) => <ClassRow key={c.slot.id || c.start} c={c} mark={marks[c.subject.id]} />)}</Lines></Card>
+                <Card pad={10}><Lines>{classes.map((c) => <ClassRow key={`${c.slot.id}${c.start}`} c={c} mark={marks[c.subject.id]} />)}</Lines></Card>
               </Section>
             ) : null}
             <StreakCard streak={streak} now={now} onPress={() => router.push('/habits')} onStart={() => router.push('/focus')} />

@@ -51,3 +51,30 @@ test('a session that could not be sent is kept, sent later, and never saved twic
   expect(await AsyncStorage.getItem('focusflow:focusRun')).toBeNull();
   at.mockRestore();
 });
+
+test('a session held after the sign-in ended comes back only to the same person', async () => {
+  const at = jest.spyOn(Date, 'now');
+  const hold = async () => { at.mockReturnValue(T); F.startFocus('Maths', 25); at.mockReturnValue(T + 600000); await F.holdFocus('sara@uni.edu'); };
+  post.mockClear();
+  await hold();
+  await F.claimFocus('someone@uni.edu');
+  await F.sendFocus();
+  expect(post).not.toHaveBeenCalled();
+  await hold();
+  await F.claimFocus('sara@uni.edu');
+  await F.sendFocus();
+  expect(post).toHaveBeenCalledTimes(1);
+  at.mockRestore();
+});
+
+test('signing out sends what is left, and stays when the server cannot be reached', async () => {
+  const at = jest.spyOn(Date, 'now');
+  at.mockReturnValue(T);
+  F.startFocus('Maths', 25);
+  at.mockReturnValue(T + 600000);
+  post.mockRejectedValueOnce(Object.assign(new Error('No internet'), { kind: 'offline' }));
+  await expect(F.sendAllFocus()).rejects.toThrow('No internet');
+  await F.sendAllFocus();
+  expect(await AsyncStorage.getItem('focusflow:focusRun')).toBeNull();
+  at.mockRestore();
+});

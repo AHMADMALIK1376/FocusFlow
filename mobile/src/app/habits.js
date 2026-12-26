@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { del, post, put } from '@/lib/api';
+import { api, del, post, put } from '@/lib/api';
 import { patchData, refresh, useAction, useAll, useNow } from '@/lib/data';
 import { ymd } from '@/lib/dates';
 import { habitStats, habitWeek, studyStreak } from '@/lib/study';
@@ -55,10 +55,16 @@ export default function Habits() {
   const most = Math.max(1, ...week.map((x) => x.count));
 
   // Ticks at once, and unticks if the server did not get it.
+  // The server can only flip a tick, and this may be a saved copy, so look at its own first.
   const flip = (id) => patchData('/habits', (list) => list.map((h) => { if (h.id !== id) return h; const log = { ...h.log }; if (log[today]) delete log[today]; else log[today] = true; return { ...h, log }; }));
   const toggle = async (h) => {
+    const want = !h.log?.[today];
     flip(h.id);
-    try { await post(`/habits/${h.id}/toggle`, { day: today }); refresh(); } catch (e) { flip(h.id); toast(e.message, { tone: 'focus' }); }
+    try {
+      const fresh = (await api('/habits')).find((x) => x.id === h.id);
+      if (fresh && Boolean(fresh.log?.[today]) !== want) await post(`/habits/${h.id}/toggle`, { day: today });
+      refresh();
+    } catch (e) { flip(h.id); toast(e.message, { tone: 'focus' }); }
   };
 
   return (

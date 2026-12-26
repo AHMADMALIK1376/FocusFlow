@@ -49,13 +49,15 @@ function Form({ s, count }) {
     const { ask, ...rest } = v;
     const minutes = s && asksAfter(s) ? s.attendanceAfter : null;
     const body = { ...rest, name: v.name.trim(), code: v.code.trim() || null, instructor: v.instructor.trim() || null, term: v.term.trim() || null, targetGrade: v.targetGrade || null, creditHours: toNumber(v.creditHours) ?? 0, attendanceAfter: ask ? minutes : NEVER_ASK, schedule: v.schedule.map(({ day, start, end, room }) => ({ day, start, end: end || null, room: room?.trim() || null })) };
+    // Sending the times makes the server set them again, which forgets any class a teacher moved.
+    if (s && JSON.stringify(v.schedule) === JSON.stringify(s.schedule || [])) delete body.schedule;
     if (s) await put(`/subjects/${s.id}`, body); else await post('/subjects', body);
     await afterChange();
     toast(s ? 'Subject saved' : `${body.name} added`);
     form.leave();
   });
   const archive = useAction(async () => {
-    await put(`/subjects/${s.id}`, { ...s, isArchived: !s.isArchived });
+    await put(`/subjects/${s.id}`, { ...s, schedule: undefined, isArchived: !s.isArchived }); // no times: moved classes stay
     await afterChange();
     toast(s.isArchived ? 'Back in this term' : 'Subject archived');
     router.dismissTo('/subjects');

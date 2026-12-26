@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { router, useScrollToTop } from 'expo-router';
 import { useAll, useNow } from '@/lib/data';
-import { attendance, attendanceLevel, isCurrent, nextClassOf, nextClassText, roomText } from '@/lib/study';
+import { attendance, attendanceLevel, CALENDAR, isCurrent, nextClassOf, nextClassText, roomText } from '@/lib/study';
 import { mix } from '@/theme/colour';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Badge, Card, EmptyState, ListRow, Row } from '@/ui/bits';
@@ -15,11 +15,11 @@ import Screen, { ScreenTitle } from '@/ui/Screen';
 import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
-function SubjectCard({ s, row, now }) {
+function SubjectCard({ s, row, now, calendar }) {
   const t = useTheme();
   const a = attendance(row);
   const level = attendanceLevel(a);
-  const next = nextClassOf(s, now);
+  const next = nextClassOf(s, now, calendar);
   return (
     <Press onPress={() => router.push(`/subject/${s.id}`)} label={`${s.name}, attendance ${a.pct == null ? 'not marked yet' : `${a.pct} percent`}, ${nextClassText(next)}`} style={{ flexGrow: 1 }}>
       <Clay fill={mix(s.color || t.c.brand, t.c.surface, 0.14)} style={{ padding: 16, gap: 8, flexGrow: 1 }}>
@@ -40,7 +40,7 @@ export default function Subjects() {
   const scroll = useRef(null);
   useScrollToTop(scroll);
   const [showOld, setShowOld] = useState(false);
-  const d = useAll({ subjects: '/subjects', overview: '/subject-attendance/overview' });
+  const d = useAll({ subjects: '/subjects', overview: '/subject-attendance/overview', ...CALENDAR });
   const current = (d.subjects || []).filter(isCurrent);
   const old = (d.subjects || []).filter((s) => !isCurrent(s));
   const rowOf = (s) => d.overview?.subjects?.find((r) => r.id === s.id);
@@ -60,7 +60,7 @@ export default function Subjects() {
           <View style={{ gap: 12 }}>
             {pairs.map((pair) => (
               <View key={pair[0].id} style={{ flexDirection: 'row', gap: 12 }}>
-                {pair.map((s) => <View key={s.id} style={{ flex: 1, minWidth: 0 }}><SubjectCard s={s} row={rowOf(s)} now={now} /></View>)}
+                {pair.map((s) => <View key={s.id} style={{ flex: 1, minWidth: 0 }}><SubjectCard calendar={d} s={s} row={rowOf(s)} now={now} /></View>)}
                 {pair.length === 1 ? <View style={{ flex: 1 }} /> : null}
               </View>
             ))}

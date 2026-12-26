@@ -1,7 +1,8 @@
 // Checks for what people type. Each returns '' when it is fine, or what to fix.
 export const emailProblem = (v) => (!String(v).trim() ? 'Type your email' : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v).trim()) ? '' : 'Check your email address');
 export const newPasswordProblem = (v) => (String(v).length >= 8 ? '' : 'Use at least 8 characters');
-export const cleanEmail = (v) => String(v || '').trim().toLowerCase();
+// Capitals are kept: the server compares emails exactly, as the web app sent them at sign-up.
+export const cleanEmail = (v) => String(v || '').trim();
 
 // "8", "8.5", "" → a number or null. Accepts a comma as the decimal point.
 export function toNumber(v) {

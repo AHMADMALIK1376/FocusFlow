@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { AppState } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -36,9 +37,18 @@ function Screens() {
   useEffect(() => { open.current = ({ url, said, failed }) => { router.navigate(url); if (said) toast(said, failed ? { tone: 'focus' } : {}); }; });
   useEffect(() => {
     if (!ready) return undefined;
+    let last = Date.now();
     syncReminders();
     settleFocus();
-    return listen((x) => open.current(x));
+    // Android can keep the app open for weeks, so coming back to it also sets the week ahead again.
+    const back = AppState.addEventListener('change', (s) => {
+      if (s !== 'active' || Date.now() - last < 3600000) return;
+      last = Date.now();
+      syncReminders();
+      settleFocus();
+    });
+    const stop = listen((x) => open.current(x));
+    return () => { back.remove(); stop(); };
   }, [ready]);
 
   if (status === 'loading') return null;

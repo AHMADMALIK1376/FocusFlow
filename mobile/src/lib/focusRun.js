@@ -28,18 +28,19 @@ export const clockText = (seconds) => {
 };
 
 // ----- the run under way -----
-let state = { ready: false, run: null, waiting: [] }; // waiting: finished sessions the server does not have yet
+// waiting: finished sessions the server does not have yet. owner: whose they are, after a sign-in ended by itself.
+let state = { ready: false, run: null, waiting: [], owner: null };
 const listeners = new Set();
 const show = (next) => { state = next; listeners.forEach((l) => l()); };
 const set = (patch) => {
   show({ ...state, ...patch });
-  return state.run || state.waiting.length ? writeJson(KEY, { run: state.run, waiting: state.waiting }) : remove(KEY);
+  return state.run || state.waiting.length ? writeJson(KEY, { run: state.run, waiting: state.waiting, owner: state.owner }) : remove(KEY);
 };
 const subscribe = (l) => { listeners.add(l); return () => listeners.delete(l); };
 
 let restoring = null;
 const restore = () => {
-  restoring = restoring || readJson(KEY).then((saved) => show({ ready: true, run: saved?.run || null, waiting: saved?.waiting || [] }));
+  restoring = restoring || readJson(KEY).then((saved) => show({ ready: true, run: saved?.run || null, waiting: saved?.waiting || [], owner: saved?.owner || null }));
   return restoring;
 };
 // When the app opens: a run that ended while it was closed is finished, and anything unsent is sent.
@@ -48,7 +49,25 @@ export async function settleFocus() {
   if (state.run && isOver(state.run)) finishFocus();
   await sendFocus().catch(() => {}); // no internet: it is sent the next time
 }
-export const forgetFocus = () => set({ run: null, waiting: [] }); // on sign-out
+export const forgetFocus = () => set({ run: null, waiting: [], owner: null }); // on sign-out
+
+// Before signing out: the run is ended and everything is sent. Throws when the server cannot be reached;
+// a session the server refuses can never be saved, so it does not keep anyone signed in.
+export async function sendAllFocus() {
+  await restore();
+  finishFocus();
+  await sendFocus().catch((e) => { if (e.kind !== 'request') throw e; });
+}
+// When the server ended the sign-in: nothing can be sent now, so it waits for the same person to come back.
+export async function holdFocus(owner) {
+  await restore();
+  finishFocus();
+  await set({ owner: owner || null });
+}
+export async function claimFocus(email) {
+  await restore();
+  if (state.owner && state.owner !== email) await forgetFocus(); else await set({ owner: null });
+}
 
 export function startFocus(task, minutes) {
   const run = newRun(task, minutes);

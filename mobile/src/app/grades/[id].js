@@ -26,9 +26,10 @@ const plain = (n) => String(Math.round(Number(n) * 100) / 100);
 // X3: add or change one result.
 function MarksSheet({ open, item, subjectId, onClose }) {
   const toast = useToast();
-  const [v, setV] = useState({ category: item ? kindOf(item) : 'Quiz', title: item?.title || '', score: item?.score != null ? plain(item.score) : '', maxScore: item?.maxScore != null ? plain(item.maxScore) : '', weight: item?.weight ? plain(item.weight) : '' });
+  const [edits, setEdits] = useState({}); // only what was typed, so the rest stays exactly as saved
+  const v = { category: item ? kindOf(item) : 'Quiz', title: item?.title || '', score: item?.score != null ? plain(item.score) : '', maxScore: item?.maxScore != null ? plain(item.maxScore) : '', weight: item?.weight ? plain(item.weight) : '', ...edits };
   const [deleting, setDeleting] = useState(false);
-  const set = (p) => setV((x) => ({ ...x, ...p }));
+  const set = (p) => setEdits((x) => ({ ...x, ...p }));
   const save = useAction(async () => {
     const [score, maxScore, weight] = [v.score, v.maxScore, v.weight].map(toNumber);
     if (!v.title.trim()) throw new Error('Type a name, like Quiz 3');
@@ -37,6 +38,7 @@ function MarksSheet({ open, item, subjectId, onClose }) {
     if (score != null && score < 0) throw new Error('Marks cannot be below 0');
     if (weight != null && (weight < 0 || weight > 100)) throw new Error('Weight is between 0 and 100');
     const body = { title: v.title.trim(), category: v.category, score, maxScore, weight: weight ?? 0, gradedDate: item ? item.gradedDate || null : ymd(new Date()) };
+    if (item) for (const k of ['category', 'score', 'maxScore', 'weight']) if (!(k in edits)) body[k] = item[k];
     if (item) await put(`/grades/${item.id}`, body); else await post('/grades', { ...body, subjectId });
     onClose();
     await afterChange();

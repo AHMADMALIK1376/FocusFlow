@@ -45,3 +45,20 @@ test('past terms are quiet, ids are unique, and a huge timetable stays under the
   expect(list.length).toBeLessThanOrEqual(MAX_REMINDERS);
   expect(new Set(list.map((r) => r.id)).size).toBe(list.length);
 });
+
+test('a holiday is quiet, and a day that runs another timetable is not', () => {
+  const day = (kind, extra) => ({ overrides: [{ startDate: '2026-11-10', endDate: '2026-11-10', kind, ...extra }], moves: [] });
+  const today = (calendar) => plan({ subjects: [subject()], calendar }).filter((r) => r.at.getDate() === 10);
+  expect(today(day('holiday'))).toEqual([]);
+  expect(today(day('exam_period'))).toEqual([]);
+  expect(today(day('substitute_day', { followsWeekday: 'Monday' }))).toEqual([]);
+  const saturday = { overrides: [{ startDate: '2026-11-14', endDate: '2026-11-14', kind: 'substitute_day', followsWeekday: 'Tuesday' }], moves: [] };
+  expect(of(plan({ subjects: [subject()], calendar: saturday }), 'class').map((r) => r.at.getDate())).toEqual([10, 14]);
+});
+
+test('a moved class is reminded at its new time only', () => {
+  const moved = (m) => of(plan({ subjects: [subject()], calendar: { overrides: [], moves: [{ scheduleId: 'k1', fromDate: '2026-11-10', startTime: null, endTime: null, ...m }] } }), 'class').map((r) => clock(r.at));
+  expect(moved({ toDate: '2026-11-12', startTime: '14:00', endTime: '15:30' })).toEqual(['12 13:00']);
+  expect(moved({ toDate: '2026-11-10', startTime: '15:00' })).toEqual(['10 14:00']);
+  expect(moved({ toDate: null })).toEqual([]);
+});

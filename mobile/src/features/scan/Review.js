@@ -46,12 +46,14 @@ export default function Review({ kind, found, ctx, opts, onBack, onSaved }) {
   const [editing, setEditing] = useState(null);
   const [showUnread, setShowUnread] = useState(false);
   const result = useMemo(() => compare(kind, rows, ctx, opts), [kind, rows, ctx, opts]);
-  const ready = result.rows.filter((r) => r.valid && r.status !== 'same').length;
+  // A row that was removed is still compared, so what it matches is never taken for something old.
+  const shown = result.rows.filter((r) => !r.data.removed);
+  const ready = shown.filter((r) => r.valid && r.status !== 'same').length;
   const old = replace ? result.old : [];
-  const noSubject = kind.rules.noun[0] === 'mark' ? rows.filter((r) => !r.subjectId).length : 0;
+  const noSubject = kind.rules.noun[0] === 'mark' ? rows.filter((r) => !r.removed && !r.subjectId).length : 0;
 
   const save = useAction(async () => {
-    const done = await saveAll(kind, { rows: result.rows, old }, ctx, opts);
+    const done = await saveAll(kind, { rows: shown, old }, ctx, opts);
     await afterChange();
     const line = savedLine(kind, done);
     if (done.failed.length) throw new Error(`Could not save ${done.failed.join(', ')}. ${done.reason} ${line ? 'The rest was saved.' : 'Nothing was changed.'}`);
@@ -66,14 +68,14 @@ export default function Review({ kind, found, ctx, opts, onBack, onSaved }) {
         dock={(
           <>
             {save.error ? <Txt v="label" c="focusInk" accessibilityLiveRegion="polite">{save.error}</Txt> : null}
-            {ready || old.length ? <Button onPress={() => save.run()} busy={save.busy}>{ready ? `Save ${plural(ready, 'item')}` : kind.rules.removeButton(old.length)}</Button>
-              : result.rows.some((r) => r.status !== 'same') ? <Button disabled>Fill in what is missing</Button>
+            {ready || old.length ? <Button onPress={() => save.run()} busy={save.busy}>{ready ? `Save ${plural(ready, 'item')}${old.length ? ` and delete ${old.length}` : ''}` : kind.rules.removeButton(old.length)}</Button>
+              : shown.some((r) => r.status !== 'same') ? <Button disabled>Fill in what is missing</Button>
                 : <Button onPress={onSaved}>Everything is saved already</Button>}
           </>
         )}>
-        <Txt style={{ paddingHorizontal: 4, fontFamily: 'Nunito_700Bold' }}>{countLine(result.rows, result.mostlyDifferent)}</Txt>
+        <Txt style={{ paddingHorizontal: 4, fontFamily: 'Nunito_700Bold' }}>{countLine(shown, result.mostlyDifferent)}</Txt>
 
-        {result.mostlyDifferent && result.old.length ? (
+        {(replace || result.mostlyDifferent) && result.old.length ? (
           <Card pad={20}>
             <View style={{ gap: 12 }}>
               <Badge tone="warn" icon="triangle-alert">Check this</Badge>
@@ -94,13 +96,13 @@ export default function Review({ kind, found, ctx, opts, onBack, onSaved }) {
         {noSubject ? (
           <Card>
             <Select label={`Subject for the ${plural(noSubject, 'mark')} without one`} value="" placeholder="Pick a subject" options={(ctx.subjects || []).map((s) => ({ value: s.id, label: s.name }))}
-              onChange={(subjectId) => setRows((list) => list.map((r) => (r.subjectId ? r : { ...r, subjectId })))} />
+              onChange={(subjectId) => { setReplace(null); setRows((list) => list.map((r) => (r.subjectId ? r : { ...r, subjectId }))); }} />
           </Card>
         ) : null}
 
-        {result.rows.length ? (
+        {shown.length ? (
           <Card>
-            <Lines>{result.rows.map((r, i) => <ScannedRow key={i} kind={kind} row={r} ctx={ctx} onPress={() => setEditing(i)} />)}</Lines>
+            <Lines>{result.rows.map((r, i) => (r.data.removed ? null : <ScannedRow key={i} kind={kind} row={r} ctx={ctx} onPress={() => setEditing(i)} />)).filter(Boolean)}</Lines>
           </Card>
         ) : <Txt center c="muted">Every row was removed.</Txt>}
 
@@ -117,7 +119,7 @@ export default function Review({ kind, found, ctx, opts, onBack, onSaved }) {
       {editing !== null && result.rows[editing] ? (
         <EditRow kind={kind} row={result.rows[editing]} subjects={ctx.subjects || []} onClose={() => setEditing(null)}
           onDone={(data) => { setRows((list) => list.map((r, i) => (i === editing ? data : r))); setEditing(null); }}
-          onRemove={() => { setRows((list) => list.filter((_, i) => i !== editing)); setEditing(null); }} />
+          onRemove={() => { setRows((list) => list.map((r, i) => (i === editing ? { ...r, removed: true } : r))); setEditing(null); }} />
       ) : null}
     </>
   );

@@ -30,6 +30,34 @@ export function classesOn(subjects, day) {
   return out.sort((a, b) => a.start - b.start || a.end - b.end);
 }
 
+// What the student marked on the web's calendar: days off, paper weeks, days that run another day's
+// timetable, and single classes a teacher moved. Add these to useAll and pass its answer as `calendar`.
+export const CALENDAR = { overrides: '/calendar-overrides', moves: '/class-moves' };
+const RANK = { substitute_day: 3, exam_period: 2, no_class: 1, holiday: 1 };
+export const markedDay = (calendar, iso) => (calendar?.overrides || []).filter((o) => o.startDate <= iso && iso <= o.endDate).sort((a, b) => (RANK[b.kind] || 0) - (RANK[a.kind] || 0))[0] || null;
+// "Eid holiday", or null when classes run as usual.
+export function dayOff(calendar, iso) {
+  const o = markedDay(calendar, iso);
+  if (!o || o.kind === 'substitute_day') return null;
+  return o.label || (o.kind === 'holiday' ? 'Holiday' : o.kind === 'exam_period' ? 'Paper period' : 'No classes');
+}
+
+// The classes that really run on one date. The same rules as the server's reminders (backend/utils/reminders.js).
+export function classesOnDate(subjects, date, calendar) {
+  const iso = ymd(date);
+  if (dayOff(calendar, iso)) return [];
+  const moves = calendar?.moves || [];
+  const gone = new Set(moves.filter((m) => m.fromDate === iso).map((m) => m.scheduleId));
+  const out = classesOn(subjects, markedDay(calendar, iso)?.followsWeekday || dayName(date)).filter((c) => !gone.has(c.slot.id));
+  for (const m of moves.filter((x) => x.toDate === iso)) {
+    for (const subject of (subjects || []).filter(isCurrent)) {
+      const slot = (subject.schedule || []).find((x) => x.id === m.scheduleId);
+      if (slot) out.push(...classesOn([{ ...subject, schedule: [{ ...slot, start: m.startTime || slot.start, end: m.endTime || slot.end }] }], slot.day));
+    }
+  }
+  return out.sort((a, b) => a.start - b.start || a.end - b.end);
+}
+
 // 'done' | 'now' | 'next' (only the first one still to come) | 'later'
 export function withState(classes, nowMin) {
   let nextTaken = false;
@@ -43,11 +71,12 @@ export function withState(classes, nowMin) {
 }
 
 // The next class of a subject: { now: true } or { day, start, today }, or null without a timetable.
-export function nextClassOf(subject, now = new Date()) {
+export function nextClassOf(subject, now = new Date(), calendar = null) {
   const nowMin = minutesNow(now);
   for (let i = 0; i < 8; i += 1) {
-    const day = dayName(addDays(now, i));
-    for (const c of classesOn([{ ...subject, isArchived: false }], day)) {
+    const date = addDays(now, i);
+    const day = dayName(date);
+    for (const c of classesOnDate([{ ...subject, isArchived: false }], date, calendar)) {
       if (i > 0 || c.start > nowMin) return { day, start: c.startTime, today: i === 0, room: c.room };
       if (c.end > nowMin) return { now: true, room: c.room };
     }
