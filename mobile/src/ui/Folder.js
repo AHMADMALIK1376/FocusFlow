@@ -37,9 +37,9 @@ export default function Folder({ tone = 'neutral', color, plain, icon, label, ba
       <View style={grow}>
         <Svg width={112} height={16} viewBox="0 0 112 16" style={{ position: 'absolute', top: 0, left: 0 }}><Path d={TAB} fill={k.back} /></Svg>
         <View style={[StyleSheet.absoluteFill, { top: 15, borderRadius: 20, borderTopLeftRadius: 0, backgroundColor: k.back }]} />
-        <Row style={{ marginTop: 24, marginHorizontal: 10, paddingHorizontal: 9, paddingTop: 7, paddingBottom: 14, borderRadius: 10, gap: 6, alignItems: 'flex-start', backgroundColor: t.c.paper }}>
+        <Row style={{ marginTop: 24, marginHorizontal: 10, paddingHorizontal: narrow ? 6 : 9, paddingTop: 7, paddingBottom: 14, borderRadius: 10, gap: narrow ? 4 : 6, alignItems: 'flex-start', backgroundColor: t.c.paper }}>
           {icon ? <Icon name={icon} size={14} c={t.scheme === 'dark' ? 'paperInk' : k.accent} /> : null}
-          <Txt v="overline" c="paperInk" maxFontSizeMultiplier={1.2} style={{ flex: 1, fontFamily: FONT.display, textTransform: 'uppercase', letterSpacing: narrow ? 0 : 0.55, fontSize: narrow ? 10 : 11, lineHeight: 15 }}>{label}</Txt>
+          <Txt v="overline" c="paperInk" maxFontSizeMultiplier={narrow ? 1 : 1.2} style={{ flex: 1, fontFamily: FONT.display, textTransform: 'uppercase', letterSpacing: narrow ? 0 : 0.55, fontSize: narrow ? 10 : 11, lineHeight: 15 }}>{label}</Txt>
           {badge ? <Txt v="micro" c={chip ? k.accent : 'muted'} maxFontSizeMultiplier={1.2} style={[{ fontFamily: FONT.bold, fontSize: 10.5, lineHeight: 15 }, chip && { paddingHorizontal: 8, borderRadius: 99, backgroundColor: mix(k.accent, t.c.paper, 0.14) }]}>{badge}</Txt> : null}
         </Row>
         <View style={[grow, { marginTop: -8, borderRadius: 18, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 15, gap: 2, backgroundColor: k.front, boxShadow: `0 -3px 6px -4px ${alpha(t.c.shade, 0.5)}, 0 12px 20px -12px ${alpha(t.c.shadowColor, 0.6)}` }, row && { flexDirection: 'row', alignItems: 'center', gap: 12 }, style]}>
