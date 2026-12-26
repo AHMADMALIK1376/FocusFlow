@@ -9,6 +9,7 @@ it daily on Android and is about to let a handful of friends try it. Explain thi
 
 ## Layout and commands
 - `frontend/`: React 19 (Create React App), Tailwind 3, React Router 7, framer-motion, recharts, i18next, lucide-react.
+- `mobile/`: the Android app (Expo, JavaScript; `android/` is generated, never edit it). Imports study rules from `frontend/src` as `@web/...`. Tests: `cd mobile && npm run lint && npm test`. Store steps: `docs/mobile/PLAY-STORE.md`.
 - `backend/`: Node + Express, PostgreSQL (Supabase) through `pg`, node-cron reminders, web-push, nodemailer (Gmail).
 - `decision.md` (every choice, with why and what was rejected) and `flow.md` (how execution moves through the code).
 - Backend tests: `cd backend && npm test` (Node's built-in runner; needs Node 21+).

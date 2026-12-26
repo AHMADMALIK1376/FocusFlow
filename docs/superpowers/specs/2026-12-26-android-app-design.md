@@ -20,8 +20,8 @@ language, and every study rule would have to be written twice).
 **Order of work.** Shared parts; sign-in; Today; an installable file; Subjects and attendance; Plan; Progress; focus
 timer; scanner; first-time set-up; Settings; account deletion (a new server route, which Google requires); tests; docs.
 
-**Not in version 1.** Flashcards (the design marks them as version 2). Notes, budget and goals stay on the web, as the
-Settings screen says. Google sign-in and server push both need keys only the owner can make, so they come after.
+**Not in version 1.** Flashcards (the design marks them as version 2). Days off and the daily routine are managed on
+the web, as the Settings screen says (the app does follow days off). Notes, budget and goals are switched off on the web too. Google sign-in and server push both need keys only the owner can make, so they come after.
 
 **Testing.** Unit tests for every sum, screen tests with a stand-in server, every screen compared with its drawing at
 360, 320 and 412 wide in light and dark, and an install on a real phone by the owner.

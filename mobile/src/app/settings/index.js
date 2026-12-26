@@ -46,7 +46,7 @@ export default function Settings() {
         </Card>
         <Card>
           <Lines>
-            <Item icon="globe" title="FocusFlow on the web" sub="Notes, budget and goals are there for now" onPress={() => openWeb()} />
+            <Item icon="globe" title="FocusFlow on the web" sub="Flashcards, days off and your routine are there" onPress={() => openWeb()} />
             <Item icon="message-circle" title="Send feedback" onPress={() => sendFeedback()} />
             <Item icon="lock" title="Privacy and Terms" onPress={() => router.push('/privacy')} />
           </Lines>

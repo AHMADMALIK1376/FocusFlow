@@ -360,3 +360,15 @@ Used by Subjects, Daily Routine, Exams, Grades and Assignments.
 `Layout` shows `Sidebar` from `lg` and `MobileTabBar` (with the More sheet) below it. Pages sit in one column on phones and widen at `md`/`lg`/`xl`. Signed-out pages render a phone-only header and switch link (`md:hidden`) and the sliding two-panel card from `md`. Modals cap at 90dvh and scroll inside. Wide charts scroll inside their card.
 
 LMS sign-in card: step 1 button calls registerHandler (navigator.registerProtocolHandler) on a click, then the sign-in link goes to launch.php; if the browser still does not hand the key back, the paste box is used.
+
+## Android app (`mobile/`, 26 Dec 2026)
+1. **Start:** `src/app/_layout.js` loads the fonts, then `ThemeProvider` → `SessionProvider` → `ToastProvider` → the screens. `lib/session.js` reads who was signed in from the phone, shows the app at once, and asks `/auth/me` in the background. Only a definite "no" signs out. Signed out shows Welcome, `needsSetup` shows `setup.js`, otherwise the four tabs in `(tabs)/`.
+2. **Reading data:** a screen calls `useData(path)` or `useAll({...})` (`lib/data.js`). The copy saved on the phone shows first, the server's answer replaces it, and `Screen` shows loading, offline, error or empty from the same object. Requests go through `lib/api.js` (cookie, `X-Requested-With`, 70 second limit because the free server can be waking up).
+3. **Saving:** `post`/`put`/`del`, then `afterChange()` (`lib/save.js`) reloads what is on screen and sets the reminders again. Forms use `lib/useForm.js` (draft, "Leave without saving?", newer values for untouched fields).
+4. **Which classes run on a day:** `classesOnDate()` in `lib/study.js`, from the timetable, `/calendar-overrides` and `/class-moves`. The Week view shows the plain timetable.
+5. **Reminders:** `syncReminders()` (`lib/notifications.js`) reads everything, `planReminders()` (`lib/reminders.js`) makes the list for 7 days, and the old ones are replaced. A tap goes to `handleResponse()`, which saves the answer and opens the right screen.
+6. **Focus timer:** `lib/focusRun.js` keeps `{ run, waiting }` on the phone. `finishFocus()` moves the run to `waiting`, and `sendFocus()` posts it to `/focus/sessions`. Signing out sends it first; if the server ended the sign-in, it waits for the same person.
+7. **Scanner:** `scan.js` → `lib/readPicture.js` → `modules/text-reader` (words and boxes) → `readWords()` (`features/scan/scan.js`: the web's `rebuildRows` and parsers) → `Review` (`compare()` with what is saved) → `saveAll()`, which deletes old items only after everything new is saved.
+8. **Builds:** `.github/workflows/android.yml` makes the APK, `android-store.yml` the signed AAB, and the `mobile` job in `ci.yml` runs lint, tests and a bundle.
+
+**Deleting an account:** web Settings (`features/account/DeleteAccount.js`) or the app (`settings/delete.js`) → `POST /auth/delete-account` → password or email checked → `DELETE FROM USERS` for the signed-in id (everything cascades) → `forgetUser()` clears the sign-in cache → the cookie is cleared.

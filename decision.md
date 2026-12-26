@@ -6,6 +6,19 @@ Update this file with every change.
 
 ---
 
+## 2026-12-26 — Android app (`mobile/`), account deletion, and a sign-in hole closed
+- **React Native with Expo, in JavaScript.** The phone design is its own, so the website could not simply be wrapped, and Google turns plain wrappers away. Rejected: Kotlin (a second language, every study rule written twice).
+- **Study rules are imported from `frontend/src` (`@web/...`)**, not copied, so web and phone cannot disagree. Web scanner files that import buttons, icons or `services/api` get small stand-ins (`mobile/src/web`), swapped in `metro.config.js`.
+- **Same cookie sign-in.** Android's cookie store keeps the HttpOnly cookie and the app's code never sees it. Rejected: a token kept by the app.
+- **Reminders are set on the phone, a week ahead**, and set again whenever the app opens, comes back after an hour, or something changes. They work with no internet and a sleeping server. They follow holidays, paper weeks and moved classes by the server's own rules. Rejected for now: Firebase push (needs the owner's keys). No exact-alarm permission is asked for, so a reminder can be a few minutes late.
+- **Scanner:** Google ML Kit's free text reader, on the phone, in a small Kotlin module that also gives word positions, so wrapped table rows stay whole. Rejected: Tesseract (slow on phones) and any online reader.
+- **Focus timer** is saved as an end time, so it stays right when Android closes the app. A finished session waits on the phone until the server has it, and is never saved twice.
+- **Saving on old data:** a form open on the phone's saved copy takes newer values for everything the person has not changed. Class times are only sent when they changed, because sending them makes the server forget moved classes.
+- **Not in version 1:** flashcards (the design marks them version 2), notes, budget and goals, Google sign-in, and any language but English.
+- **Account deletion** (`POST /api/auth/delete-account`), which Google Play requires, on web and phone. It needs the password, or the typed email for Google accounts; a wrong answer is 403, not 401, so it never looks like a sign-out. The `USERS` row goes and every table follows by `ON DELETE CASCADE`. No migration. Rejected: a waiting period (needs a new column and a job).
+- **Fix: `/verify-email` signed in anyone who knew a verified email**, without checking the code. It now answers "already verified, please log in" and sets no cookie.
+- **Store build** is a separate workflow run by hand. It takes the signing key from GitHub secrets and refuses to finish with the test key.
+
 ## 2026-12-14 — Dashboard "Your week" folder; Next exam moves under Assignments; By subject shows six
 - **Your week** (`components/dashboard/folder/WeekFolder.js`) on the dashboard's right rail, where Next exam was: a tube per weekday with a bead per class in its subject's colour, today ringed, "11 subjects · 19 cr" and "13 classes · Mon is busiest". A folder with a plain front like the rest of the rail. Pointing at or tabbing to a bead pops up `SubjectPop` (the Subjects timetable's pop-up): times, room, teacher, credits, attendance ring and count, and how many classes get it back to 75%; clicking opens the subject. Built from `weekPlan()` and the attendance overview the dashboard already loads; `useSubjects` loads the schedules.
 - **Rail order:** Daily routine, Your week, Assignments, Next exam (the owner asked for Next exam under Assignments).
