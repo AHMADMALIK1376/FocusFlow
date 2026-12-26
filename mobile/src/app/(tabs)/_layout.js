@@ -3,13 +3,13 @@ import { Tabs } from 'expo-router';
 import { useTheme } from '@/theme/ThemeProvider';
 import TabBar, { TABS } from '@/ui/TabBar';
 
-function Bar({ state, navigation }) {
+function Bar({ state, emitter, navigateToTab }) {
   const current = state.routes[state.index].name;
   return (
     <TabBar current={current} onPress={(tab) => {
       const route = state.routes.find((r) => r.name === tab.id);
-      const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-      if (current !== tab.id && !event.defaultPrevented) navigation.navigate(route.name);
+      const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+      if (current !== tab.id && !event.defaultPrevented) navigateToTab(route.key);
     }} />
   );
 }
