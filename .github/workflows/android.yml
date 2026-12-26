@@ -1,0 +1,49 @@
+name: Android app
+
+# Builds an installable APK of mobile/ and keeps it as a download on the run's page.
+# It is signed with the template's test key: fine for trying on a phone, not for the Play Store
+# (see docs/mobile/PLAY-STORE.md for the store build).
+on:
+  push:
+    branches: [main, 'feat/**', 'claude/**']
+    paths: ['mobile/**', 'frontend/src/features/**', 'frontend/src/design/**', 'frontend/src/preferences/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+        working-directory: mobile/android
+        env:
+          NODE_ENV: production
+      - run: cp android/app/build/outputs/apk/release/app-release.apk FocusFlow.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FocusFlow-android
+          path: mobile/FocusFlow.apk
+          retention-days: 30

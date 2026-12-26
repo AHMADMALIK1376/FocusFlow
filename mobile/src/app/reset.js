@@ -1,0 +1,42 @@
+import React, { useState } from 'react';
+import { View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import AuthFrame, { Problem, TextLink } from '@/features/AuthFrame';
+import CodeBoxes, { useCooldown } from '@/features/CodeBoxes';
+import { authPost } from '@/lib/api';
+import { useAction } from '@/lib/data';
+import { newPasswordProblem } from '@/lib/forms';
+import Button from '@/ui/Button';
+import { Field } from '@/ui/Field';
+import { useToast } from '@/ui/Toast';
+
+export default function Reset() {
+  const { email } = useLocalSearchParams();
+  const toast = useToast();
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [tried, setTried] = useState(false);
+  const [left, restart] = useCooldown();
+  const bad = newPasswordProblem(password);
+  const save = useAction(async () => {
+    setTried(true);
+    if (bad || code.length < 6) return;
+    await authPost('/reset-password', { email, code, newPassword: password });
+    router.dismissTo({ pathname: '/login', params: { email, saved: 1 } });
+  });
+  const resend = useAction(async () => { await authPost('/forgot-password', { email }); restart(); toast('We sent a new code'); });
+  return (
+    <AuthFrame pose="key" title="Choose a new password" text={`Enter the code we sent to ${email}`} foot={(
+      <>
+        <Problem>{save.error || resend.error || (tried && code.length < 6 ? 'Type all 6 digits of the code' : '')}</Problem>
+        <Button onPress={save.run} busy={save.busy}>Save new password</Button>
+        <View style={{ alignItems: 'center', paddingVertical: 8 }}>
+          <TextLink disabled={left > 0 || resend.busy} onPress={resend.run}>{left > 0 ? `Resend in ${left}s` : 'Resend code'}</TextLink>
+        </View>
+      </>
+    )}>
+      <CodeBoxes value={code} onChange={setCode} autoFocus />
+      <Field label="New password" secure value={password} onChangeText={setPassword} placeholder="At least 8 characters" autoCapitalize="none" autoComplete="new-password" returnKeyType="go" onSubmitEditing={save.run} error={tried ? bad : ''} />
+    </AuthFrame>
+  );
+}

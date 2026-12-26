@@ -1,0 +1,102 @@
+import React, { useEffect, useRef } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { router, Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useFonts } from 'expo-font';
+import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka/600SemiBold';
+import { Fredoka_700Bold } from '@expo-google-fonts/fredoka/700Bold';
+import { Nunito_500Medium } from '@expo-google-fonts/nunito/500Medium';
+import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
+import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
+import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import Crash from '@/features/Crash';
+import { listen, syncReminders } from '@/lib/notifications';
+import { SessionProvider, useSession } from '@/lib/session';
+import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
+import { ToastProvider, useToast } from '@/ui/Toast';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+export function ErrorBoundary(props) {
+  return <SafeAreaProvider><ThemeProvider><Crash {...props} /></ThemeProvider></SafeAreaProvider>;
+}
+
+function Screens() {
+  const t = useTheme();
+  const toast = useToast();
+  const { status, needsSetup } = useSession();
+  const signedIn = status === 'in';
+  const ready = signedIn && !needsSetup;
+
+  useEffect(() => { if (status !== 'loading') SplashScreen.hideAsync().catch(() => {}); }, [status]);
+  // Taps on notifications: the app may still be opening, so it waits for the sign-in to be known.
+  const open = useRef(null);
+  useEffect(() => { open.current = ({ url, said, failed }) => { router.navigate(url); if (said) toast(said, failed ? { tone: 'focus' } : {}); }; });
+  useEffect(() => {
+    if (!ready) return undefined;
+    syncReminders();
+    return listen((x) => open.current(x));
+  }, [ready]);
+
+  if (status === 'loading') return null;
+  return (
+    <>
+      <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.c.canvas }, animation: 'slide_from_right' }}>
+        <Stack.Protected guard={ready}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="subject/[id]" />
+          <Stack.Screen name="subject/edit" />
+          <Stack.Screen name="deadline" />
+          <Stack.Screen name="assignment" />
+          <Stack.Screen name="grades/index" />
+          <Stack.Screen name="grades/[id]" />
+          <Stack.Screen name="attendance/index" />
+          <Stack.Screen name="attendance/[id]" />
+          <Stack.Screen name="habits" />
+          <Stack.Screen name="focus" />
+          <Stack.Screen name="focus-history" />
+          <Stack.Screen name="settings/index" />
+          <Stack.Screen name="settings/profile" />
+          <Stack.Screen name="settings/reminders" />
+          <Stack.Screen name="settings/appearance" />
+          <Stack.Screen name="settings/language" />
+          <Stack.Screen name="settings/delete" />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn && needsSetup}>
+          <Stack.Screen name="setup" />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn}>
+          <Stack.Screen name="scan" />
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
+          <Stack.Screen name="login" />
+          <Stack.Screen name="signup" />
+          <Stack.Screen name="verify" />
+          <Stack.Screen name="forgot" />
+          <Stack.Screen name="reset" />
+        </Stack.Protected>
+        <Stack.Screen name="privacy" />
+        <Stack.Screen name="+not-found" />
+      </Stack>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  const [loaded, failed] = useFonts({ Fredoka_600SemiBold, Fredoka_700Bold, Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
+  if (!loaded && !failed) return null;
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <SessionProvider>
+          <ToastProvider>
+            <Screens />
+          </ToastProvider>
+        </SessionProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}

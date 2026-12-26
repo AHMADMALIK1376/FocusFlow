@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "FocusFlow",
+    "slug": "focusflow",
+    "scheme": "focusflow",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#f5efe6",
+    "android": {
+      "package": "com.ahmadmalik.focusflow",
+      "versionCode": 1,
+      "softwareKeyboardLayoutMode": "resize",
+      "predictiveBackGestureEnabled": false,
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#ee7c78",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        { "backgroundColor": "#f5efe6", "image": "./assets/splash-icon.png", "imageWidth": 140 }
+      ],
+      "@react-native-community/datetimepicker",
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "FocusFlow uses the camera to scan your timetable, date sheet or marks.",
+          "photosPermission": "FocusFlow reads the screenshot you choose.",
+          "microphonePermission": false
+        }
+      ],
+      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#ee7c78" }]
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}
