@@ -30,8 +30,8 @@ const FILLED = {
   'trending-up': (on) => <Path d="M16 7h6v6M22 7l-8.5 8.5-5-5L2 17" stroke={on} strokeWidth={3} />, // a line has nothing to fill, so it gets thicker
 };
 
-export default function TabIcon({ name, on, size = 22 }) {
+export default function TabIcon({ name, on, size = 23 }) {
   const { c } = useTheme();
   if (!on) return <Icon name={name} size={size} />;
-  return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">{FILLED[name](c.brandInk, c.surface)}</Svg>;
+  return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">{FILLED[name](c.brand, c.surface)}</Svg>;
 }

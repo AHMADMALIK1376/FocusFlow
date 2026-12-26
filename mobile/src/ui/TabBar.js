@@ -29,15 +29,14 @@ export default function TabBar({ current, onPress }) {
   const go = onPress || ((tab) => router.dismissTo(tab.href));
   return (
     // Full width, fixed to the bottom edge, round at the top corners. Its colour goes on under the phone's own buttons, and the tabs stay above them.
-    <View accessibilityRole="tablist" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', paddingBottom: insets.bottom, backgroundColor: t.c.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, boxShadow: `0 -4px 14px -4px ${alpha(t.c.shadowColor, 0.45)}` }}>
+    <View accessibilityRole="tablist" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', paddingBottom: insets.bottom, backgroundColor: t.c.surface, borderTopLeftRadius: 26, borderTopRightRadius: 26, boxShadow: `0 -8px 20px -8px ${alpha(t.c.shadowColor, 0.6)}` }}>
       <View style={{ flexDirection: 'row', width: '100%', maxWidth: 640 }}>
         {TABS.map((tab) => {
           const on = tab.id === current;
           return (
-            <Press key={tab.id} role="tab" label={tab.label} selected={on} onPress={() => go(tab)} style={{ flex: 1, minHeight: 58, paddingTop: 10, paddingBottom: 6, gap: 4, alignItems: 'center' }}>
-              {on ? <View style={{ position: 'absolute', top: 0, width: 8, height: 4, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, backgroundColor: t.c.brand }} /> : null}
+            <Press key={tab.id} role="tab" label={tab.label} selected={on} onPress={() => go(tab)} style={{ flex: 1, minHeight: 62, paddingTop: 11, paddingBottom: 8, gap: 4, alignItems: 'center' }}>
               <TabIcon name={tab.icon} on={on} />
-              <Txt v="micro" c={on ? 'brandInk' : 'ink'} style={{ fontFamily: FONT.bold }} numberOfLines={1} maxFontSizeMultiplier={1.1}>{tab.label}</Txt>
+              <Txt v="micro" style={{ fontFamily: FONT.bold, fontSize: 11.5 }} numberOfLines={1} maxFontSizeMultiplier={1.1}>{tab.label}</Txt>
             </Press>
           );
         })}
