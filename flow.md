@@ -370,6 +370,7 @@ LMS sign-in card: step 1 button calls registerHandler (navigator.registerProtoco
 6. **Focus timer:** `lib/focusRun.js` keeps `{ run, waiting }` on the phone. `finishFocus()` moves the run to `waiting`, and `sendFocus()` posts it to `/focus/sessions`. Signing out sends it first; if the server ended the sign-in, it waits for the same person.
 7. **Scanner:** `scan.js` → `lib/readPicture.js` → `modules/text-reader` (words and boxes) → `readWords()` (`features/scan/scan.js`: the web's `rebuildRows` and parsers) → `Review` (`compare()` with what is saved) → `saveAll()`, which deletes old items only after everything new is saved.
 8. **Builds:** `.github/workflows/android.yml` makes the APK, `android-release.yml` puts the newest APK on the Releases page when a tag `app-v*` is pushed, `android-store.yml` makes the signed AAB, and the `mobile` job in `ci.yml` runs lint, tests and a bundle.
+9. **Moving between pages:** the bottom bar (`(tabs)/_layout.js` → `navigateToTab`) and the sidebar (`TopBar` logo → `Sidebar` → `openPage()` in `lib/pages.js`). A tab page is gone back to; any other page replaces the one that was open above the tabs, so Back returns to a tab.
 
 **Deleting an account:** web Settings (`features/account/DeleteAccount.js`) or the app (`settings/delete.js`) → `POST /auth/delete-account` → password or email checked → `DELETE FROM USERS` for the signed-in id (everything cascades) → `forgetUser()` clears the sign-in cache → the cookie is cleared.
 

@@ -1,4 +1,4 @@
-// The bar at the top of the main screens: the workspace on the left, the student's picture on the right.
+// The bar at the top of the main screens: the logo (opens the sidebar) and the workspace on the left, the student's picture on the right.
 import React, { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
@@ -15,6 +15,7 @@ import Clay from './Clay';
 import { Field } from './Field';
 import Icon from './Icon';
 import Press from './Press';
+import Sidebar from './Sidebar';
 import { AskSheet, Dialog } from './Sheet';
 import { useToast } from './Toast';
 import Txt from './Txt';
@@ -46,7 +47,7 @@ export default function TopBar({ menu, plain }) {
   const toast = useToast();
   const { user } = useSession();
   const { prefs, update } = usePrefs();
-  const [show, setShow] = useState(null); // 'spaces' | 'menu' | 'logout' | { rename } | 'add'
+  const [show, setShow] = useState(null); // 'pages' | 'spaces' | 'menu' | 'logout' | { rename } | 'add'
   const [name, setName] = useState('');
   const close = () => setShow(null);
   const active = activeWorkspace(prefs);
@@ -56,16 +57,21 @@ export default function TopBar({ menu, plain }) {
   return (
     <>
       <Row style={{ justifyContent: 'space-between', gap: 12 }}>
-        <Press onPress={() => setShow('spaces')} label={`Workspace: ${active.name}. Switch workspace`} style={{ flexShrink: 1, minWidth: 0 }}>
-          <Row style={{ gap: 6 }}>
-            <Logo withName name={active.name} />
-            <Icon name="chevron-down" size={18} c="muted" />
-          </Row>
-        </Press>
+        <Row style={{ flexShrink: 1, minWidth: 0 }}>
+          <Press onPress={() => setShow('pages')} label="Open menu"><Logo /></Press>
+          <Press onPress={() => setShow('spaces')} label={`Workspace: ${active.name}. Switch workspace`} style={{ flexShrink: 1, minWidth: 0, minHeight: 48, paddingLeft: 12, justifyContent: 'center' }}>
+            <Row style={{ gap: 6 }}>
+              <Txt v="card" numberOfLines={1} style={{ flexShrink: 1 }}>{active.name}</Txt>
+              <Icon name="chevron-down" size={18} c="muted" />
+            </Row>
+          </Press>
+        </Row>
         {plain ? null : <Press onPress={() => (menu ? setShow('menu') : router.push('/settings'))} label={menu ? 'Account menu' : 'Settings'} style={{ padding: 2 }}>
           <Avatar name={prefs.profile.displayName || user?.fullName} profile={prefs.profile} />
         </Press>}
       </Row>
+
+      <Sidebar open={show === 'pages'} onClose={close} name={prefs.profile.displayName || user?.fullName} profile={prefs.profile} />
 
       <Popover open={show === 'menu'} onClose={close} style={{ width: 216, padding: 8 }}>
         <Press onPress={() => { close(); router.push('/settings'); }} label="Settings">
