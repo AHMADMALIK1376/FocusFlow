@@ -5,6 +5,7 @@ import AuthFrame, { Problem, TextLink } from '@/features/AuthFrame';
 import CodeBoxes, { useCooldown } from '@/features/CodeBoxes';
 import { authPost } from '@/lib/api';
 import { useAction } from '@/lib/data';
+import { CODE_LENGTH } from '@/lib/forms';
 import { useSession } from '@/lib/session';
 import Button from '@/ui/Button';
 import { goBack } from '@/ui/Screen';
@@ -27,17 +28,17 @@ export default function Verify() {
   useEffect(() => { if (!fresh && !asked.current) { asked.current = true; resend.run(); } }, [fresh, resend]);
 
   return (
-    <AuthFrame pose="envelope" title="Check your email" text={`We sent a 6-digit code to ${email}`} foot={(
+    <AuthFrame pose="envelope" title="Check your email" text={`We sent a ${CODE_LENGTH}-digit code to ${email}`} foot={(
       <>
         <Problem>{check.error || resend.error}</Problem>
-        <Button onPress={() => check.run()} disabled={code.length < 6} busy={check.busy}>Verify</Button>
+        <Button onPress={() => check.run()} disabled={code.length < CODE_LENGTH} busy={check.busy}>Verify</Button>
         <View style={{ alignItems: 'center', gap: 16, paddingVertical: 8 }}>
           <TextLink disabled={left > 0 || resend.busy} onPress={resend.run}>{left > 0 ? `Resend in ${left}s` : 'Resend code'}</TextLink>
           <TextLink onPress={() => (fresh ? goBack('/signup') : router.replace('/signup'))}>Wrong email? Go back</TextLink>
         </View>
       </>
     )}>
-      <CodeBoxes value={code} autoFocus onChange={(v) => { setCode(v); if (v.length === 6) check.run(v); }} />
+      <CodeBoxes value={code} autoFocus onChange={(v) => { setCode(v); if (v.length === CODE_LENGTH) check.run(v); }} />
     </AuthFrame>
   );
 }

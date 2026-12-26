@@ -12,5 +12,8 @@ export function toNumber(v) {
   return Number.isFinite(n) ? n : null;
 }
 
+// How many digits the server's emailed codes have (generateVerificationCode in backend/services/emailService.js).
+export const CODE_LENGTH = 4;
+
 // What is wrong with a class time: no start, or an end that is not after it.
 export const slotProblem = (x) => (!x.start ? 'Pick a start time' : x.end && x.end <= x.start ? 'Ends before it starts' : '');

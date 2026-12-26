@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { DEFAULT_PALETTE, APP_PALETTES, buildTheme } from '@/theme/palette';
 import { migratePreferences } from '@web/preferences/migrate';
+import { CODE_LENGTH } from '@/lib/forms';
 import { activeWorkspace, addWorkspace, renameWorkspace, setProfile, switchWorkspace } from '@/lib/prefs';
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
@@ -64,4 +65,10 @@ test('changing the profile or a workspace keeps everything the web saved', () =>
   expect(activeWorkspace(two).name).toBe('Two');
   expect(activeWorkspace(switchWorkspace('d1')(two)).name).toBe('Uni');
   expect(switchWorkspace('nope')(two)).toBe(two);
+});
+
+test('the code boxes take exactly as many digits as the server emails', () => {
+  const code = fs.readFileSync(path.join(root, 'backend/services/emailService.js'), 'utf8');
+  const make = new Function(code.match(/generateVerificationCode = \(\) => \{([^}]*)\}/)[1]);
+  for (let i = 0; i < 50; i += 1) expect(make()).toHaveLength(CODE_LENGTH);
 });

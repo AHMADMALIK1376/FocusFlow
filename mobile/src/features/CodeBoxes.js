@@ -1,19 +1,19 @@
 import React, { useRef, useState } from 'react';
 import { Platform, TextInput, View } from 'react-native';
+import { CODE_LENGTH as LENGTH } from '@/lib/forms';
 import { FONT } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 import Clay from '@/ui/Clay';
 import Txt from '@/ui/Txt';
 
-const LENGTH = 6;
-// Six boxes drawn over one real text field, so pasting and Android's code suggestion work.
+// Boxes drawn over one real text field, so pasting and Android's code suggestion work.
 export default function CodeBoxes({ value, onChange, autoFocus }) {
   const t = useTheme();
   const ref = useRef(null);
   const [focused, setFocused] = useState(false);
   return (
     <View>
-      <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'space-between' }} importantForAccessibility="no-hide-descendants">
+      <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'center' }} importantForAccessibility="no-hide-descendants">
         {Array.from({ length: LENGTH }, (_, i) => {
           const on = focused && i === Math.min(value.length, LENGTH - 1);
           return (
@@ -36,7 +36,7 @@ export default function CodeBoxes({ value, onChange, autoFocus }) {
         caretHidden
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        accessibilityLabel="6-digit code"
+        accessibilityLabel={`${LENGTH}-digit code`}
         style={[{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, color: 'transparent', opacity: 0.02, fontSize: 24 }, Platform.OS === 'web' && { outlineStyle: 'none' }]}
       />
     </View>

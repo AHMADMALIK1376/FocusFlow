@@ -5,6 +5,7 @@ import BuddyPicker from '@/features/BuddyPicker';
 import { TextLink } from '@/features/AuthFrame';
 import { authPost } from '@/lib/api';
 import { useAction } from '@/lib/data';
+import { CODE_LENGTH } from '@/lib/forms';
 import { pickAvatar } from '@/lib/photo';
 import { activeWorkspace, PROGRAMS, renameWorkspace, SEMESTERS, setProfile, usePrefs } from '@/lib/prefs';
 import { useSession } from '@/lib/session';
@@ -78,7 +79,7 @@ function Form({ prefs, update }) {
       </Sheet>
       <Sheet open={asking} onClose={() => setAsking(false)} title="Change password">
         <View style={{ gap: 16 }}>
-          <Txt>{`We will send a 6-digit code to ${user?.email}. Then you can choose a new password.`}</Txt>
+          <Txt>{`We will send a ${CODE_LENGTH}-digit code to ${user?.email}. Then you can choose a new password.`}</Txt>
           {code.error ? <Txt v="bodySm" c="focusInk">{code.error}</Txt> : null}
           <Button onPress={() => code.run()} busy={code.busy}>Send code</Button>
           <Button kind="ghost" size="md" onPress={() => setAsking(false)}>Not now</Button>

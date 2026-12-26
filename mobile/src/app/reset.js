@@ -5,7 +5,7 @@ import AuthFrame, { Problem, TextLink } from '@/features/AuthFrame';
 import CodeBoxes, { useCooldown } from '@/features/CodeBoxes';
 import { authPost } from '@/lib/api';
 import { useAction } from '@/lib/data';
-import { newPasswordProblem } from '@/lib/forms';
+import { CODE_LENGTH, newPasswordProblem } from '@/lib/forms';
 import { useSession } from '@/lib/session';
 import Button from '@/ui/Button';
 import { Field } from '@/ui/Field';
@@ -23,7 +23,7 @@ export default function Reset() {
   const bad = newPasswordProblem(password);
   const save = useAction(async () => {
     setTried(true);
-    if (bad || code.length < 6) return;
+    if (bad || code.length < CODE_LENGTH) return;
     await authPost('/reset-password', { email, code, newPassword: password });
     if (status === 'in') { toast('Password changed'); goBack('/settings/profile'); return; }
     router.dismissTo({ pathname: '/login', params: { email, saved: 1 } });
@@ -32,7 +32,7 @@ export default function Reset() {
   return (
     <AuthFrame pose="key" title="Choose a new password" text={`Enter the code we sent to ${email}`} foot={(
       <>
-        <Problem>{save.error || resend.error || (tried && code.length < 6 ? 'Type all 6 digits of the code' : '')}</Problem>
+        <Problem>{save.error || resend.error || (tried && code.length < CODE_LENGTH ? `Type all ${CODE_LENGTH} digits of the code` : '')}</Problem>
         <Button onPress={save.run} busy={save.busy}>Save new password</Button>
         <View style={{ alignItems: 'center', paddingVertical: 8 }}>
           <TextLink disabled={left > 0 || resend.busy} onPress={resend.run}>{left > 0 ? `Resend in ${left}s` : 'Resend code'}</TextLink>
