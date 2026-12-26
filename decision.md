@@ -38,6 +38,12 @@ Update this file with every change.
 - **Test versions go on GitHub Releases** when a tag `app-v*` is pushed, using the newest finished build. A build's own download is a zip behind a GitHub login, which is awkward on a phone. Rejected: a release on every push (the repository is public, so publishing stays a choice).
 - **Store build** is a separate workflow run by hand. It takes the signing key from GitHub secrets and refuses to finish with the test key.
 
+## 2026-12-26 — Android app: Present and Absent read from the LMS
+- **What:** in Settings > University LMS the student chooses "I mark it" or "From the LMS". For the second, the app opens the university's LMS in a page of its own (`react-native-webview`), the student signs in there, and `lib/lmsReader.js` reads the Status column of each course's Attendance page. The text goes to the existing `POST /api/lms/attendance`. It is read again when the app opens, at most every six hours; if the LMS wants a new sign-in the app says so once a day.
+- **The choice** is `attendanceFrom` in the account's preferences, and it switches the "Did you attend?" setting (`attendancePrompts`) off and back on, so the phone, emails and website agree. It is only saved after a first reading works. Disconnecting the LMS goes back to "I mark it".
+- **Safety:** the script does nothing on any other site, so nothing of FocusFlow's acts on Microsoft's page; no password or LMS cookie leaves the phone; an answer counts only from the LMS's own address; a phone signed in to the LMS as another student is refused (`GET /api/lms/courses` says whose account is connected).
+- **Rejected:** signing in from the server (needs the password); searching the whole row's text for "Present" (a class description can hold that word).
+
 ## 2026-12-26 — Email verification asks verified people to log in
 - **`/verify-email`** no longer starts a session for an account that is already verified; it answers 400 `ALREADY_VERIFIED` and asks the person to log in. A correct code on a new account still signs in. Rejected: a silent sign-in for convenience.
 

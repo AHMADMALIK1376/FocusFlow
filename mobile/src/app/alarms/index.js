@@ -7,6 +7,7 @@ import AllowInSettings from '@/features/AllowInSettings';
 import { beforeText, changeAlarms, DEFAULTS, GROUPS, nextWake, openPhoneSettings, planAlarms, planWakes, saveWake, setAlarms, supported, TONES, tryAlarm, useAlarms, wakeDays, whenText } from '@/lib/alarms';
 import { useAction, useAll, useNow } from '@/lib/data';
 import { clockOf, nearDay, ymd } from '@/lib/dates';
+import { fromLms } from '@/lib/lmsAttendance';
 import { watchLms } from '@/lib/lmsWatch';
 import { allowNotifications } from '@/lib/notifications';
 import { usePrefs } from '@/lib/prefs';
@@ -68,12 +69,13 @@ export default function Alarms() {
   const [timing, setTiming] = useState(null); // one of KINDS
   const [snoozing, setSnoozing] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  const d = useAll({ subjects: '/subjects', exams: '/exams', assignments: '/assignments' }, { ...CALENDAR, routines: '/routines', attendance: '/subject-attendance/all' });
+  const d = useAll({ subjects: '/subjects', exams: '/exams', assignments: '/assignments' }, { ...CALENDAR, routines: '/routines', attendance: '/subject-attendance/all', notify: '/notify/settings' });
   const s = alarms?.settings || DEFAULTS;
   const { subjects, exams, assignments, routines, attendance, overrides, moves } = d;
-  useEffect(() => { if (subjects && exams && assignments) setAlarms({ subjects, exams, assignments, routines, attendance, calendar: { overrides, moves } }); }, [subjects, exams, assignments, routines, attendance, overrides, moves]);
+  const asks = d.notify?.attendancePrompts !== false;
+  useEffect(() => { if (subjects && exams && assignments) setAlarms({ subjects, exams, assignments, routines, attendance, asks, calendar: { overrides, moves } }); }, [subjects, exams, assignments, routines, attendance, asks, overrides, moves]);
 
-  const plan = planAlarms({ subjects, exams, assignments, routines, attendance, calendar: d, settings: s, now });
+  const plan = planAlarms({ subjects, exams, assignments, routines, attendance, asks, calendar: d, settings: s, now });
   const wakes = planWakes(s.wakes, now);
   const next = [...wakes, ...(s.on ? plan.filter((a) => !s.off.includes(a.id)) : [])].sort((a, b) => a.at - b.at)[0];
   const day = plan[0] && ymd(new Date(plan[0].at));
@@ -93,6 +95,10 @@ export default function Alarms() {
   const flip = async (key, on) => { await changeAlarms({ [key]: on }); if (key === 'lms') watchLms(); };
   const row = (key, title, sub) => <ListRow key={key} title={title} sub={sub} style={{ paddingHorizontal: 0 }} right={<Switch on={s[key]} onChange={(v) => flip(key, v)} label={title} />} />;
   const kindRow = (k) => {
+    if (k.key === 'attendance' && !asks) {
+      const lms = fromLms(prefs);
+      return <ListRow key={k.key} title={k.title} sub={lms ? 'Not needed: your attendance comes from your LMS' : 'Off, because this question is off in Reminders'} chevron style={{ paddingHorizontal: 0 }} onPress={() => router.push(lms ? '/settings/lms-attendance' : '/settings/reminders')} />;
+    }
     const when = whenText(k, s[k.at]);
     return (
       <ListRow key={k.key} title={k.title} style={{ paddingHorizontal: 0 }} right={<Switch on={s[k.key]} onChange={(v) => flip(k.key, v)} label={k.title} />}

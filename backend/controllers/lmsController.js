@@ -263,3 +263,28 @@ exports.disconnect = async (req, res) => {
     if (connection) await connection.close();
   }
 };
+
+// GET /api/lms/courses  -- which LMS course is which subject, and whose LMS account is connected. The Android app needs it to read the
+// Attendance pages the student opens there: the account number lets it refuse a phone signed in to the LMS as somebody else.
+exports.getCourses = async (req, res) => {
+  let connection;
+  try {
+    connection = await getConnection();
+    const who = await connection.execute(`SELECT lms_user_id FROM LMS_CONNECTIONS WHERE user_id = :userId`, { userId: req.user.userId });
+    if (who.rows.length === 0) return res.json({ lmsUserId: null, courses: [] });
+    const r = await connection.execute(
+      `SELECT m.lms_id, m.local_id FROM LMS_ITEM_MAP m
+       JOIN SUBJECTS s ON s.subject_id = m.local_id AND s.user_id = m.user_id
+       WHERE m.user_id = :userId AND m.kind = 'course' AND COALESCE(s.is_archived, 0) = 0
+       ORDER BY m.lms_id ASC`,
+      { userId: req.user.userId }
+    );
+    res.json({ lmsUserId: Number(who.rows[0].LMS_USER_ID), courses: r.rows.map((row) => ({ courseId: Number(row.LMS_ID), subjectId: row.LOCAL_ID })) });
+  } catch (err) {
+    if (tablesMissing(err)) return res.json({ lmsUserId: null, courses: [] });
+    console.error('LMS courses error:', err.message);
+    res.status(500).json({ error: 'Failed to get your LMS courses.' });
+  } finally {
+    if (connection) await connection.close();
+  }
+};

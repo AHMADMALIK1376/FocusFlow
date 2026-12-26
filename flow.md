@@ -257,6 +257,7 @@ A row is written from three places, all through `calendarOverrideController.inse
 - Sync (`syncFiles`) stores each assignment's attachment list in `LMS_FILES` (name, size, path on the LMS). `GET /api/assignments` adds `files: [{id, name, size}]` to a card; the board shows them (`AttachmentLinks`) as links to `/api/lms/file/<id>`, which the server answers by fetching the file from the LMS with the student's key (`lmsController.getFile`).
 - Emails: `notificationScheduler.loadUserData` also loads `pending` (not submitted, not due today/tomorrow; only in the morning-email window) and `fresh` (LMS items added after connecting, last two days). `computeDue` turns `pending` into the "Not submitted yet" part of the digest and each `fresh` item into one `lmsnew:` message.
 - Attendance paste: Settings > University LMS > Attendance from the LMS (`AttendanceImport`) posts the pasted text to `POST /api/lms/attendance` (`dryRun` first); `utils/lmsAttendance.js` reads it; new and changed days are written in one statement into `SUBJECT_ATTENDANCE`.
+- Attendance in the Android app: `settings/lms-attendance.js` (first sign-in) and `features/LmsAttendance.js` (again on opening, out of sight) both show `LmsPage`, which runs `lmsReader.js` on the LMS; `lmsAttendance.js saveReading` joins courses of one subject and posts each to `POST /api/lms/attendance`.
 
 ## 3. Scanner flow (screenshot → saved data)
 

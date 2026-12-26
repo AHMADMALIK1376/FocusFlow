@@ -8,6 +8,7 @@ router.get('/new', authMiddleware, lmsController.getNew);
 router.get('/file/:id', authMiddleware, lmsController.getFile);
 router.post('/attendance', authMiddleware, lmsController.importAttendance);
 router.get('/grades', authMiddleware, lmsController.getGrades);
+router.get('/courses', authMiddleware, lmsController.getCourses);
 router.post('/connect', authMiddleware, lmsController.connect);
 router.post('/sync', authMiddleware, lmsController.sync);
 router.delete('/', authMiddleware, lmsController.disconnect);

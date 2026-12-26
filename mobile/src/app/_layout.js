@@ -11,6 +11,7 @@ import { Poppins_600SemiBold } from '@expo-google-fonts/poppins/600SemiBold';
 import { Poppins_700Bold } from '@expo-google-fonts/poppins/700Bold';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Crash from '@/features/Crash';
+import LmsAttendance from '@/features/LmsAttendance';
 import { setLook } from '@/lib/alarms';
 import { settleFocus } from '@/lib/focusRun';
 import { freshenLms } from '@/lib/lms';
@@ -79,6 +80,7 @@ function Screens() {
   return (
     <>
       {ready ? <AlarmLook /> : null}
+      {ready ? <LmsAttendance /> : null}
       <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.c.canvas }, animation: 'slide_from_right' }}>
         <Stack.Protected guard={ready}>
@@ -108,6 +110,7 @@ function Screens() {
           <Stack.Screen name="settings/reminders" />
           <Stack.Screen name="settings/appearance" />
           <Stack.Screen name="settings/lms" />
+          <Stack.Screen name="settings/lms-attendance" />
           <Stack.Screen name="settings/language" />
           <Stack.Screen name="settings/delete" />
         </Stack.Protected>

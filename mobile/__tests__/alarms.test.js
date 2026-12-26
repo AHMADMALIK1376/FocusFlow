@@ -56,6 +56,7 @@ test('the daily routine rings on its days, and the questions only when switched 
   ]);
   const attendance = [{ date: '2026-11-10', classes: [{ subjectId: 's1', status: 'Present' }] }];
   expect(plan({ subjects: [db], attendance }, { classes: false, attendance: true })).toEqual([]);
+  expect(plan({ subjects: [db], asks: false }, { classes: false, attendance: true })).toEqual([]); // it comes from the LMS
 });
 
 test('an answer on the alarm knows its class or work', () => {

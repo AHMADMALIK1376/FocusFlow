@@ -96,7 +96,7 @@ export async function syncReminders() {
     const mine = turn;
     const [subjects, exams, assignments, attendance, routines, settings, overrides, moves] = await Promise.all(['/subjects', '/exams', '/assignments', '/subject-attendance/all', '/routines', '/notify/settings', CALENDAR.overrides, CALENDAR.moves].map((p) => api(p)));
     if (mine !== turn) return;
-    await setAlarms({ subjects, exams, assignments, attendance, routines, calendar: { overrides, moves } });
+    await setAlarms({ subjects, exams, assignments, attendance, routines, asks: settings?.attendancePrompts !== false, calendar: { overrides, moves } });
     if (!state.on) return;
     await setUp();
     const plan = planReminders({ subjects, exams, assignments, attendance, settings, calendar: { overrides, moves } });

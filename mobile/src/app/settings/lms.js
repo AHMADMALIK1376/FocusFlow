@@ -1,14 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import { summarizeSync } from '@web/features/lms/lmsLink';
 import { fmt12 } from '@web/features/schedule/todayClasses';
 import { del, post } from '@/lib/api';
 import { useAction, useAll } from '@/lib/data';
 import { nearDay, ymd } from '@/lib/dates';
 import { dropLink, importText, openSignIn, useLmsLink } from '@/lib/lms';
+import { chooseSource, fromLms, lastReading } from '@/lib/lmsAttendance';
+import { usePrefs } from '@/lib/prefs';
 import { afterChange } from '@/lib/save';
 import { isCurrent } from '@/lib/study';
-import { Card, IconTile, Row } from '@/ui/bits';
+import { Card, IconTile, Row, Segments } from '@/ui/bits';
 import Button from '@/ui/Button';
 import { Field, Select } from '@/ui/Field';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
@@ -23,7 +26,32 @@ const lastSync = (iso) => {
 };
 const Said = ({ error, note }) => (error || note ? <Txt v="label" c={error ? 'focusInk' : 'successInk'} accessibilityLiveRegion="polite">{error || note}</Txt> : null);
 
-// The LMS does not give Present and Absent to apps, so the student copies its Attendance page and pastes it here.
+// Who fills in attendance: the student, or the LMS (read on a page of this app where the student signs in, see lmsAttendance.js).
+function AttendanceSource({ subjects }) {
+  const { prefs, update } = usePrefs();
+  const lms = fromLms(prefs);
+  const [last, setLast] = useState(null);
+  useFocusEffect(useCallback(() => { lastReading().then((x) => setLast(x.at || null)); }, []));
+  const mine = useAction(async () => { await chooseSource('me', update); afterChange(); });
+  const open = () => router.push('/settings/lms-attendance');
+  return (
+    <>
+      <Section title="Attendance">
+        <Card>
+          <View style={{ gap: 14 }}>
+            <Segments label="Who marks your attendance" value={lms ? 'lms' : 'me'} options={[{ value: 'me', label: 'I mark it' }, { value: 'lms', label: 'From the LMS' }]} onChange={(v) => { if (v === 'lms') open(); else if (lms) mine.run(); }} />
+            <Txt v="bodySm">{lms ? `Your classes are marked as your teachers mark them. FocusFlow does not ask "Did you attend?". ${lastSync(last)}.` : 'You answer "Did you attend?" after each class. Choose From the LMS to have it filled in for you: where your teacher has marked a class, that replaces your own mark.'}</Txt>
+            <Said error={mine.error} />
+            {lms ? <Button kind="neu" size="md" icon="repeat" onPress={open}>Read it now</Button> : null}
+          </View>
+        </Card>
+      </Section>
+      {lms ? null : <BringAttendance subjects={subjects} />}
+    </>
+  );
+}
+
+// Without that, the student can copy the LMS's Attendance page and paste it here.
 function BringAttendance({ subjects }) {
   const [subjectId, setSubjectId] = useState(null);
   const [text, setText] = useState('');
@@ -42,10 +70,10 @@ function BringAttendance({ subjects }) {
   });
   const useful = found && (found.added || found.changed);
   return (
-    <Section title="Bring in your attendance">
+    <Section title="Paste your attendance">
       <Card>
         <View style={{ gap: 14 }}>
-          <Txt v="bodySm">Your LMS does not let apps read who was present. You can copy it yourself, one subject at a time: open the course on the LMS, open Attendance, touch and hold, Select all, Copy, then paste it here.</Txt>
+          <Txt v="bodySm">You can also copy it yourself, one subject at a time: open the course on the LMS, open Attendance, touch and hold, Select all, Copy, then paste it here.</Txt>
           <Select label="Subject" placeholder="Pick a subject" value={subjectId} options={(subjects || []).filter(isCurrent).map((s) => ({ value: s.id, label: s.name }))} onChange={change(setSubjectId)} />
           <Field label="Attendance page" placeholder="Paste it here" value={text} onChangeText={change(setText)} multiline style={{ maxHeight: 220 }} />
           {found ? <Txt v="label">{`Found ${found.found} marked ${found.found === 1 ? 'class' : 'classes'}: ${importText(found)}`}</Txt> : null}
@@ -61,6 +89,7 @@ export default function Lms() {
   const toast = useToast();
   const d = useAll({ status: '/lms/status' }, {}, { subjects: '/subjects' });
   const link = useLmsLink();
+  const { prefs, update } = usePrefs();
   const [note, setNote] = useState('');
   const [leaving, setLeaving] = useState(false);
   const s = d.status || {};
@@ -79,7 +108,7 @@ export default function Lms() {
     setNote(r.syncing ? PENDING : r.result?.skipped === 'recent' ? 'Brought in a moment ago. Try again in a little while.' : summarizeSync(r.result) || 'Done.');
     afterChange();
   });
-  const disconnect = useAction(async () => { await del('/lms'); setLeaving(false); setNote(''); afterChange(); toast('LMS disconnected'); });
+  const disconnect = useAction(async () => { if (fromLms(prefs)) await chooseSource('me', update); await del('/lms'); setLeaving(false); setNote(''); afterChange(); toast('LMS disconnected'); });
   const open = useAction(() => openSignIn(s.site).then(() => true));
 
   // Back from the university's page with the key.
@@ -120,7 +149,7 @@ export default function Lms() {
               </View>
             </Card>
             <Txt v="bodySm" c="muted" style={{ paddingHorizontal: 4 }}>You sign in on your university&apos;s own page. FocusFlow never sees your password, only reads, and changes nothing on the LMS.</Txt>
-            {on ? <BringAttendance subjects={d.subjects} /> : null}
+            {on ? <AttendanceSource subjects={d.subjects} /> : null}
             {s.connected ? <Button kind="ghost" size="md" ink="danger" onPress={() => setLeaving(true)}>Disconnect</Button> : null}
           </>
         ))}

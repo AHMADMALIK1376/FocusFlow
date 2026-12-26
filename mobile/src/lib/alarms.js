@@ -86,7 +86,8 @@ export function answerData(id, subjects) {
 
 // [{ id, at, start, kind, title, hours, place, tag, chip, answers }], soonest first, nothing in the past. Includes the ones
 // switched off. `chip` is the small label on the alarm; without it the phone counts down to `start`.
-export function planAlarms({ subjects, exams, assignments, routines, attendance, calendar, settings, now = new Date() }) {
+// `asks`: the account wants "Did you attend?". It is off when attendance comes from the LMS.
+export function planAlarms({ subjects, exams, assignments, routines, attendance, asks = true, calendar, settings, now = new Date() }) {
   const s = { ...DEFAULTS, ...settings };
   const out = [];
   // `start`: when the thing itself is. `minutes`: how long before it the alarm rings, or after it when less than 0.
@@ -106,7 +107,7 @@ export function planAlarms({ subjects, exams, assignments, routines, attendance,
       const id = `att:${c.slot.id}:${date}`;
       const hours = timeSpanShort(c.startTime, c.endTime);
       if (s.classes) add('class', at(day, c.start), s.before, { id: `class:${c.slot.id}:${date}`, title: c.subject.name, hours, place: roomText(c.room) || '' });
-      if (s.attendance && asksAfter(c.subject) && !marks[c.subject.id]) add('attendance', at(day, c.end), -s.afterClass, { id, title: 'Did you attend?', hours, place: c.subject.name, chip: 'Class ended', answers: [reply(id, 'Attended', 'Present'), reply(id, 'Missed', 'Absent'), reply(id, 'Didn\u2019t happen', 'Cancelled')] });
+      if (s.attendance && asks && asksAfter(c.subject) && !marks[c.subject.id]) add('attendance', at(day, c.end), -s.afterClass, { id, title: 'Did you attend?', hours, place: c.subject.name, chip: 'Class ended', answers: [reply(id, 'Attended', 'Present'), reply(id, 'Missed', 'Absent'), reply(id, 'Didn\u2019t happen', 'Cancelled')] });
     }
     if (s.routines) {
       const short = SHORT[dayName(day)];
