@@ -53,6 +53,7 @@ function fakeApi(over = {}) {
       { id: 103, modulename: 'attendance', name: 'Attendance', courseId: 999, timestart: OCT(30, 20) },
     ] : []),
     grades: async () => [],
+    siteInfo: async () => ({ userId: 5, siteName: 'LMS' }),
     ...over,
   };
 }
@@ -311,6 +312,38 @@ test('a key the LMS refuses while reading marks still marks the connection for r
   const r = await sync({ api: fakeApi({ grades: async () => { throw new LmsError('invalidtoken'); } }) });
   assert.deepEqual(r, { error: 'invalidtoken' });
   assert.equal(stmts(/UPDATE LMS_CONNECTIONS SET last_error/)[0].params.nr, 1);
+});
+
+test('one course that hides its marks does not disconnect the student: the other marks come in and the old ones stay', async () => {
+  const OTHER = { id: 8, fullname: 'Compiler Construction', startdate: 0, enddate: 0 };
+  db.subjects = [{ SUBJECT_ID: 's1', NAME: 'x', IS_ARCHIVED: 0 }, { SUBJECT_ID: 's2', NAME: 'y', IS_ARCHIVED: 0 }];
+  db.maps = [{ KIND: 'course', LMS_ID: 7, LOCAL_ID: 's1', STATE: '' }, { KIND: 'course', LMS_ID: 8, LOCAL_ID: 's2', STATE: '' }];
+  db.gradeRows = [{ ITEM_ID: 1, SUBJECT_ID: 's1', NAME: 'Quiz 1', SCORE: 5, MAX_SCORE: 10 }];
+  const grades = async (t, u, courseId) => {
+    if (courseId === 7) throw new LmsError('nopermissions');
+    return [{ id: 2, name: 'Quiz 1', isTotal: false, score: 9, max: 10, date: null }];
+  };
+  const r = await sync({ api: fakeApi({ courses: async () => [COURSE, OTHER], grades }) });
+  assert.equal(r.error, undefined);
+  assert.deepEqual(stmts(/INSERT INTO LMS_GRADES/)[0].params.ids, [2]);
+  assert.equal(stmts(/DELETE FROM LMS_GRADES/).length, 0);
+  assert.equal(stmts(/UPDATE LMS_CONNECTIONS SET last_error/).length, 0);
+});
+
+test('one assignment the LMS will not talk about does not stop the sync, and its card is still made', async () => {
+  const r = await sync({ api: fakeApi({ isSubmitted: async () => { throw new LmsError('nopermission'); } }) });
+  assert.equal(r.assignments, 1);
+  assert.equal(stmts(/INSERT INTO ASSIGNMENTS/)[0].params.col, 'col-todo');
+  assert.equal(stmts(/UPDATE LMS_CONNECTIONS SET last_synced/).length, 1);
+});
+
+test('a refusal that turns out to be a dead key still asks for a reconnect, and an LMS that is down is still an error', async () => {
+  const dead = async () => { throw new LmsError('accessexception'); };
+  assert.deepEqual(await sync({ api: fakeApi({ isSubmitted: dead, siteInfo: dead }) }), { error: 'accessexception' });
+  assert.equal(stmts(/UPDATE LMS_CONNECTIONS SET last_error/)[0].params.nr, 1);
+  calls = [];
+  assert.deepEqual(await sync({ api: fakeApi({ isSubmitted: async () => { throw new LmsError('unreachable'); } }) }), { error: 'unreachable' });
+  assert.equal(stmts(/UPDATE LMS_CONNECTIONS SET last_error/)[0].params.nr, 0);
 });
 
 const FILE = { name: 'Lab 4.pdf', size: 2048, mime: 'application/pdf', url: 'https://lms.iqra.edu.pk/webservice/pluginfile.php/9/mod_assign/introattachment/0/Lab%204.pdf?token=x' };

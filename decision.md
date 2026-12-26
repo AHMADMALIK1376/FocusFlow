@@ -6,6 +6,11 @@ Update this file with every change.
 
 ---
 
+## 2026-12-26 — LMS: one hidden course or assignment no longer disconnects the student
+- **Problem:** if the LMS refused the marks of a single course, the sync treated it as a dead key and asked the student to reconnect; if it refused the status of a single assignment, the whole sync stopped. Both make the LMS look unconnected.
+- **Fix:** the refused item is skipped and the rest continues. Before skipping, the sync asks `core_webservice_get_site_info`: if that is refused too, the key really is dead and the student is asked to reconnect. Marks already stored for a course that refuses are kept. An LMS that is down is still reported as before.
+- **Rejected:** shortening the list of "dead key" codes, because Moodle uses the same codes for an expired key and for one hidden item.
+
 ## 2026-12-26 — Email verification asks verified people to log in
 - **`/verify-email`** no longer starts a session for an account that is already verified; it answers 400 `ALREADY_VERIFIED` and asks the person to log in. A correct code on a new account still signs in. Rejected: a silent sign-in for convenience.
 
