@@ -31,7 +31,16 @@ function Screens() {
   const signedIn = status === 'in';
   const ready = signedIn && !needsSetup;
 
-  useEffect(() => { if (status !== 'loading') SplashScreen.hideAsync().catch(() => {}); }, [status]);
+  // When the guards below close the screen someone is on, the router picks any open one, so say which.
+  // After a log out that is Log in, which it picks by itself and which shows why.
+  const started = useRef(false);
+  useEffect(() => {
+    if (status === 'loading') return;
+    if (signedIn && needsSetup) router.replace('/setup');
+    else if (!signedIn && !started.current) router.replace('/welcome');
+    started.current = true;
+    SplashScreen.hideAsync().catch(() => {});
+  }, [status, signedIn, needsSetup]);
   // Taps on notifications: the app may still be opening, so it waits for the sign-in to be known.
   const open = useRef(null);
   useEffect(() => { open.current = ({ url, said, failed }) => { router.navigate(url); if (said) toast(said, failed ? { tone: 'focus' } : {}); }; });
