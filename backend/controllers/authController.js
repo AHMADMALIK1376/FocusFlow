@@ -214,18 +214,8 @@ exports.verifyEmail = async (req, res) => {
         const user = result.rows[0];
         
         if (user.IS_VERIFIED === 1) {
-            console.log('✅ User already verified, logging in:', email);
-            setSessionCookie(res, generateToken(user.USER_ID, email));
-            
-            return res.json({
-                success: true,
-                message: 'Email already verified. Logging you in...',
-                user: {
-                    userId: user.USER_ID,
-                    email: email,
-                    fullName: user.FULL_NAME
-                }
-            });
+            // Already done: they log in with their password (or Google).
+            return res.status(400).json({ error: 'This email is already verified. Please log in.', code: 'ALREADY_VERIFIED' });
         }
         
         if (user.VERIFICATION_CODE !== code) {
