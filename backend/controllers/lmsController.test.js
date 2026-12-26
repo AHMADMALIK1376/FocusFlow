@@ -331,3 +331,16 @@ test('attendance import: no subject, text with nothing in it, and a subject that
     assert.equal(calls.filter((c) => /INSERT/.test(c.sql)).length, 0);
   } finally { restore(); }
 });
+
+test('courses: which LMS course is which subject, only the student\'s own, and nothing when not connected or not set up', async () => {
+  dbHook = (sql) => (/FROM LMS_CONNECTIONS/.test(sql) ? { rows: [{ LMS_USER_ID: 5 }] } : { rows: [{ LMS_ID: 7, LOCAL_ID: 's1' }, { LMS_ID: 8, LOCAL_ID: 's2' }] });
+  let r = res(); await ctl.getCourses(req(), r);
+  assert.deepEqual(r.body, { lmsUserId: 5, courses: [{ courseId: 7, subjectId: 's1' }, { courseId: 8, subjectId: 's2' }] });
+  assert.ok(calls.every((c) => c.params.userId === 'u1'));
+  dbHook = null;
+  r = res(); await ctl.getCourses(req(), r);
+  assert.deepEqual(r.body, { lmsUserId: null, courses: [] });
+  failWith = '42P01';
+  r = res(); await ctl.getCourses(req(), r);
+  assert.deepEqual([r.statusCode, r.body], [200, { lmsUserId: null, courses: [] }]);
+});
