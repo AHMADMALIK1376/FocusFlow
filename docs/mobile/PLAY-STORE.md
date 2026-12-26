@@ -55,7 +55,18 @@ Check these answers yourself before you send them, because you are the one decla
 | Camera and pictures | Used only when someone scans or picks a photo. Scans are read on the phone and not uploaded |
 | Technical data | Google's text reader (ML Kit) can send Google device and usage numbers, never the picture or its text. Declare it under "App info and performance" and "Device or other IDs" |
 
-## 6. Later, if you want them
+## 6. Permissions Google asks about
+The alarms need these. Play Console shows a form for them under **App content** after the first upload.
+
+| Permission | What to answer |
+|---|---|
+| Full screen intent (`USE_FULL_SCREEN_INTENT`) | Yes, for an alarm: the student sets it, and it rings before a class, exam or deadline. Google may still not switch it on by itself. The app then asks the student to allow it |
+| Foreground service, type system exempted | An alarm the student set is ringing. It stops with Stop, Snooze, or after 3 minutes |
+| Exact alarms (`SCHEDULE_EXACT_ALARM`) | The student allows it in the phone's settings. If you are asked why: an alarm before a class has to ring at the exact minute |
+
+Google may ask for a short video of an alarm ringing. A screen recording is enough.
+
+## 7. Later, if you want them
 - **Google sign-in in the app** needs an Android OAuth client in Google Cloud, made with the package name and the signing
   key's SHA-1. Until then the button is hidden, and Google accounts can use "Forgot password?" to set a password.
 - **Reminders sent by the server** need a Firebase project. The app sets its own reminders on the phone, so nothing waits for this.

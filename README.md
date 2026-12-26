@@ -46,7 +46,7 @@ Scan your timetable or date sheet, and FocusFlow tells you when your next class 
 
 FocusFlow started as a general productivity app and has been rebuilt around **students** at school, college and university. Everything is organised around your **subjects**. A subject ties together its class times, attendance, grades, exams, assignments, notes and flashcards.
 
-All data is saved per account in a PostgreSQL database, so it's the same on your phone and your laptop. The app installs on a phone as a **Progressive Web App (PWA)**, so you don't need the Play Store, and it can send reminder pop-ups even when it's closed. There is also an **Android app** (`mobile/`), with its own phone design and the same accounts and data.
+All data is saved per account in a PostgreSQL database, so it's the same on your phone and your laptop. The app installs on a phone as a **Progressive Web App (PWA)**, so you don't need the Play Store, and it can send reminder pop-ups even when it's closed. There is also an **Android app** (`mobile/`), with the same accounts and data, and alarms that ring over the lock screen before a class, exam or deadline.
 
 ---
 
