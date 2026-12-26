@@ -376,7 +376,7 @@ LMS sign-in card: step 1 button calls registerHandler (navigator.registerProtoco
 12. **Home page:** `(tabs)/index.js` puts together `features/home/` (greeting, folders, skyline, cards) with the numbers from `lib/home.js`. `Folder` and `MixCard` (`ui/Folder.js`) are the cards; `Pairs` and `Grid2` (`ui/Screen.js`) put two beside each other at the same height. `<Screen bar>` shows the coral bar.
 13. **Flashcards:** `flashcards/index.js` (decks) → `flashcards/[id].js` (cards) → `Study` → `POST /flashcards/cards/:id/review` for each answer. The server decides when a card comes back.
 14. **Daily routine:** `routine.js` lists `activitiesOn(day)`; a tick posts `/routines/:id/complete` with that day's date. **Days off:** `days-off.js` writes `/calendar-overrides` and `/class-moves`, then the reminders are set again.
-13. **University LMS:** `settings/lms.js` → `openSignIn()` (browser) → `focusflow://token=...` → `src/app/+native-intent.js` → `catchLink()` → `POST /lms/connect`. `freshenLms()` runs when the app opens. Marks show at the end of Grades (`LmsMarks`).
+15. **University LMS:** `settings/lms.js` → `openSignIn()` (browser) → `focusflow://token=...` → `src/app/+native-intent.js` → `catchLink()` → `POST /lms/connect`. `freshenLms()` runs when the app opens. Marks show at the end of Grades (`LmsMarks`).
 
 **Deleting an account:** web Settings (`features/account/DeleteAccount.js`) or the app (`settings/delete.js`) → `POST /auth/delete-account` → password or email checked → `DELETE FROM USERS` for the signed-in id (everything cascades) → `forgetUser()` clears the sign-in cache → the cookie is cleared.
 
