@@ -39,7 +39,7 @@
     "start": "expo start",
     "web": "expo start --web",
     "test": "jest",
-    "lint": "expo lint",
+    "lint": "eslint src",
     "check:bundle": "expo export --platform android --output-dir dist"
   },
   "private": true,
@@ -53,6 +53,7 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "modulePaths": ["<rootDir>/node_modules"],
     "moduleNameMapper": {
       "(^|/)components/ui$": "<rootDir>/src/web/ui.js",
       "^lucide-react$": "<rootDir>/src/web/ui.js",

@@ -30,6 +30,9 @@ router.get('/me', authMiddleware, authController.getMe);
 // Logout
 router.post('/logout', authController.logout);
 
+// Delete the signed-in account and all its data
+router.post('/delete-account', authMiddleware, authController.deleteAccount);
+
 // ==============================================
 // PASSWORD RESET
 // ==============================================

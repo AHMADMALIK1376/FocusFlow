@@ -3,6 +3,7 @@ const { getConnection } = require('../config/database');
 const { generateId } = require('../utils/helpers');
 const { signSession } = require('../utils/session');
 const { setSessionCookie, clearSessionCookie } = require('../utils/sessionCookie');
+const { forgetUser } = require('../middleware/auth');
 const { generateVerificationCode, sendVerificationEmail, sendPasswordResetCode } = require('../services/emailService');
 
 // ==============================================
@@ -625,6 +626,46 @@ exports.getMe = async (req, res) => {
 exports.logout = async (req, res) => {
     clearSessionCookie(res);
     res.json({ success: true, message: 'Logged out successfully.' });
+};
+
+// ==============================================
+// DELETE ACCOUNT
+// ==============================================
+// POST /api/auth/delete-account { password }  (a Google account without a password: { confirmEmail })
+// Removes the person and everything they saved: every table points at USERS with ON DELETE CASCADE.
+exports.deleteAccount = async (req, res) => {
+    let connection;
+    try {
+        const { password, confirmEmail } = req.body || {};
+        connection = await getConnection();
+        const result = await connection.execute(
+            `SELECT email, password_hash FROM USERS WHERE user_id = :userId`,
+            [req.user.userId]
+        );
+        if (result.rows.length === 0) {
+            clearSessionCookie(res);
+            return res.status(404).json({ error: 'This account no longer exists.', code: 'USER_NOT_FOUND' });
+        }
+        const user = result.rows[0];
+        // 403, not 401: a wrong password here must not sign the person out.
+        if (user.PASSWORD_HASH === 'google_auth') {
+            const typed = String(confirmEmail || '').trim().toLowerCase();
+            if (typed !== String(user.EMAIL).toLowerCase()) {
+                return res.status(403).json({ error: 'You sign in with Google. Type your email address to confirm.', code: 'CONFIRM_EMAIL' });
+            }
+        } else if (typeof password !== 'string' || !(await bcrypt.compare(password, user.PASSWORD_HASH))) {
+            return res.status(403).json({ error: 'That password is not right.', code: 'WRONG_PASSWORD' });
+        }
+        await connection.execute(`DELETE FROM USERS WHERE user_id = :userId`, [req.user.userId]);
+        forgetUser(req.user.userId);
+        clearSessionCookie(res);
+        res.json({ success: true });
+    } catch (err) {
+        console.error('Delete account error:', err);
+        res.status(500).json({ error: 'Your account could not be deleted. Please try again.' });
+    } finally {
+        if (connection) await connection.close();
+    }
 };
 
 // ==============================================

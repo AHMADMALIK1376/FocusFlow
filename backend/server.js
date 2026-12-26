@@ -94,7 +94,7 @@ app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 2);
 const { globalLimiter, loginLimiter, loginEmailLimiter, emailLimiter, codeLimiter } = require('./middleware/rateLimiters');
 
 app.use('/api/', globalLimiter);
-app.use('/api/auth/login', loginLimiter);
+app.use(['/api/auth/login', '/api/auth/delete-account'], loginLimiter);
 app.use(['/api/auth/register', '/api/auth/resend-verification', '/api/auth/forgot-password'], emailLimiter);
 app.use(['/api/auth/verify-email', '/api/auth/verify-reset-code', '/api/auth/reset-password'], codeLimiter);
 

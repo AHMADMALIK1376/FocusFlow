@@ -3,7 +3,7 @@
 // something new, this page and features/consent/consent.js (CONSENT_VERSION) change too.
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Cookie, Database, Share2, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, Cookie, Database, Share2, ShieldCheck, SlidersHorizontal, Smartphone } from "lucide-react";
 import CookieChoice from "../components/consent/CookieChoice";
 
 const Section = ({ icon: Icon, title, children }) => (
@@ -72,13 +72,27 @@ export default function PrivacyPage() {
           </ul>
         </Section>
 
+        <Section icon={Smartphone} title="The Android app">
+          <p>The phone app uses the same account and the same database as this website.</p>
+          <ul className="list-disc pl-5 space-y-1">
+            <li>It keeps a copy of your data on the phone, so you can see it with no internet. Logging out removes it.</li>
+            <li>Its reminders are set on the phone itself.</li>
+            <li>The camera and your pictures are used only when you scan a screenshot or choose a profile photo. A scan is read on the phone (Google ML Kit) and the picture is not sent to us. ML Kit may send Google technical usage numbers, not the picture or its text.</li>
+          </ul>
+        </Section>
+
         <Section icon={SlidersHorizontal} title="Your choice">
           <CookieChoice />
         </Section>
 
         <Section icon={ShieldCheck} title="Questions or deleting your data">
           <p>
-            To ask for your data to be deleted or corrected, open an issue on the project page:{" "}
+            To delete your account and everything in it, sign in and open{" "}
+            <Link to="/settings?open=delete" className="font-bold text-brand hover:underline">Settings, Delete account</Link>, here or in the phone app.
+            It is removed at once from our database. Our database host may keep a backup copy for a short time.
+          </p>
+          <p>
+            If you cannot sign in, or something needs correcting, open an issue on the project page:{" "}
             <a className="font-bold text-brand hover:underline [overflow-wrap:anywhere]" href="https://github.com/AHMADMALIK1376/FocusFlow/issues" target="_blank" rel="noreferrer">github.com/AHMADMALIK1376/FocusFlow</a>.
             Because the app is still being tested, data may be reset without notice.
           </p>

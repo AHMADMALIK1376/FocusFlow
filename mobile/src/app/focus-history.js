@@ -23,6 +23,7 @@ export default function FocusHistory() {
   const now = useNow();
   const toast = useToast();
   const d = useAll({ sessions: '/focus/sessions', subjects: '/subjects' });
+  const [days, setDays] = useState(10); // days shown; a long history is not drawn all at once
   const [clearing, setClearing] = useState(false);
   const clear = useAction(async () => { await del('/focus/sessions'); setClearing(false); refresh(); toast('History cleared'); });
   const sessions = d.sessions || [];
@@ -52,7 +53,7 @@ export default function FocusHistory() {
                 </View>
               </Card>
             ) : null}
-            {groupByDay(sessions, now).map((g) => (
+            {groupByDay(sessions, now).slice(0, days).map((g) => (
               <Section key={g.key} title={g.key === 'unknown' ? 'Earlier' : nearDay(g.key, now)}>
                 <Card pad={12} tone={g.label === 'Yesterday' ? 'blush' : 'plain'}>
                   {g.items.map((s) => (
@@ -63,6 +64,7 @@ export default function FocusHistory() {
                 </Card>
               </Section>
             ))}
+            {groupByDay(sessions, now).length > days ? <Button kind="neu" size="md" onPress={() => setDays(days + 20)}>Show older</Button> : null}
             <Button kind="ghost" size="md" icon="trash-2" onPress={() => setClearing(true)}>Clear history</Button>
           </>
         )}

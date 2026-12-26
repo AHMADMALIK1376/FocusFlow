@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, BellRing, ChevronRight, GraduationCap, Languages, LayoutGrid, Palette, Paintbrush, ShieldCheck, Smile, UserRound } from "lucide-react";
+import { ArrowRight, BellRing, ChevronRight, GraduationCap, Languages, LayoutGrid, Palette, Paintbrush, ShieldCheck, Smile, Trash2, UserRound } from "lucide-react";
 import { usePreferences } from "../preferences/usePreferences";
 import { useToast } from "../components/ui/Toast";
 import {
@@ -18,6 +18,7 @@ import FontSelector from "../components/dashboard/FontSelector";
 import WidgetManager from "../components/dashboard/WidgetManager";
 import DashboardSwitcher from "../components/dashboard/DashboardSwitcher";
 import RemindersSettings from "../features/notifications/RemindersSettings";
+import DeleteAccount from "../features/account/DeleteAccount";
 import LmsConnectCard from "../features/lms/LmsConnectCard";
 import CookieChoice from "../components/consent/CookieChoice";
 import DesignStudio from "../components/studio/DesignStudio";
@@ -199,6 +200,11 @@ export default function SettingsPage() {
           <CookieChoice />
         </div>
       ),
+    },
+    {
+      id: "delete", icon: Trash2, title: "Delete account",
+      subtitle: "Remove your account and everything in it.",
+      body: <DeleteAccount />,
     },
   ];
 

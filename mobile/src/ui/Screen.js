@@ -16,7 +16,7 @@ const Screen = forwardRef(function Screen({ children, data, dock, tab, tabs: isT
   const insets = useSafeAreaInsets();
   const reload = onRefresh === undefined ? data?.reload : onRefresh;
   const tabs = isTab || tab; // `tab`: a deeper screen that still shows the bar, with this tab lit
-  const bottom = tabs && !dock ? 120 : dock ? 24 : 32 + insets.bottom;
+  const bottom = tabs && !dock ? (isTab ? 156 : 120) : dock ? 24 : 32 + insets.bottom;
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={{ flex: 1, backgroundColor: t.c.canvas, overflow: 'hidden' }}>
       {decor}
