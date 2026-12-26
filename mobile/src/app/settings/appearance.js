@@ -5,7 +5,6 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Badge, Card, Row, Segments } from '@/ui/bits';
 import Press from '@/ui/Press';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 import Clay, { outer } from '@/ui/Clay';
 
@@ -22,7 +21,7 @@ export default function Appearance() {
   const setPalette = (id) => change({ palette: id, mode: id === DEFAULT_PALETTE ? 'light' : isDark(id) ? 'dark' : 'light' });
 
   return (
-    <Screen onRefresh={null} head={<View style={{ gap: 20 }}><TopBar plain /><BackHeader title="Appearance" /></View>}>
+    <Screen bar onRefresh={null} head={<BackHeader title="Appearance" />}>
       <Segments label="Mode" value={look.mode} options={MODES} onChange={setMode} />
       <Card tone="sage" pad={20}>
         <View style={{ gap: 12 }}>
@@ -35,7 +34,7 @@ export default function Appearance() {
       </Card>
       <Txt v="bodySm" style={{ paddingHorizontal: 4 }}>Custom colours and fonts stay on the web for now.</Txt>
       {GROUPS.map(([group, title]) => (
-        <Section key={group} title={title} small>
+        <Section key={group} title={title}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, marginHorizontal: -4 }}>
             {APP_PALETTES.filter((p) => p.group === group).map((p) => {
               const on = p.id === look.palette;

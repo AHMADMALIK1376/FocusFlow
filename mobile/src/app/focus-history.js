@@ -13,7 +13,6 @@ import Button from '@/ui/Button';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
 import { ConfirmDelete } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
 const minutesOf = (s) => Math.max(1, Math.round((Number(s.actualDoneSeconds) || 0) / 60));
@@ -32,7 +31,7 @@ export default function FocusHistory() {
 
   return (
     <>
-      <Screen tab="progress" data={d} loadingTiles={0} head={<View style={{ gap: 20 }}><TopBar /><BackHeader title="Focus history" /></View>}>
+      <Screen bar tab="progress" data={d} loadingTiles={0} head={<BackHeader title="Focus history" />}>
         {!sessions.length ? (
           <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>
             <EmptyState pose="focus" title="No sessions yet" text="Start the timer to log your first session" />

@@ -16,7 +16,6 @@ import Press from '@/ui/Press';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
 import { ConfirmDelete, Sheet } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
 const ROUTINES = '/routines';
@@ -93,7 +92,7 @@ export default function Routine() {
 
   return (
     <>
-      <Screen tab="progress" data={d} head={<View style={{ gap: 20 }}><TopBar /><BackHeader title="Daily routine" right={<IconButton icon="plus" label="Add an activity" onPress={() => setSheet('new')} />} /></View>}>
+      <Screen bar tab="progress" data={d} head={<BackHeader title="Daily routine" right={<IconButton icon="plus" label="Add an activity" onPress={() => setSheet('new')} />} />}>
         {!routines.length ? (
           <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>
             <EmptyState pose="habit" title="No routine yet" text="Add what you do every day, like a walk, prayer or revision, and tick it off" />

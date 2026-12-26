@@ -46,7 +46,7 @@ function Form({ item, subjects, subjectId }) {
   return (
     <FormScreen title={item ? item.title : 'Add assignment'} form={form} save={save} remove={item ? remove : null} ask={item ? { title: `Delete ${item.title}?`, text: 'This cannot be undone.' } : null}
       end={item?.files?.length ? (
-        <Section title="Teacher's files" small>
+        <Section title="Teacher's files">
           <Card pad={4}>{item.files.map((f) => <ListRow key={f.id || f.name} icon="paperclip" title={f.name} sub="Opens in your browser. Log in there once" chevron onPress={() => openWeb(`${API_URL}/lms/file/${encodeURIComponent(f.id)}`)} />)}</Card>
         </Section>
       ) : null}>

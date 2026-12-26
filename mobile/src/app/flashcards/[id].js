@@ -74,7 +74,7 @@ export default function Deck() {
             <Button icon="plus" onPress={() => setSheet('new')}>Add a card</Button>
           </View>
         ) : (
-          <Section title={cardCount(cards.length)} small>
+          <Section title={cardCount(cards.length)}>
             <Card pad={4}>
               <Lines>
                 {cards.map((c) => <ListRow key={c.id} title={c.front} sub={c.back} onPress={() => setSheet(c)} right={<Badge tone={isDue(c, now) ? 'brand' : 'muted'}>{whenDue(c, now)}</Badge>} />)}

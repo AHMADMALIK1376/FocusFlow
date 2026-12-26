@@ -14,7 +14,6 @@ import Button from '@/ui/Button';
 import { Select, TimeField } from '@/ui/Field';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
 import { useToast } from '@/ui/Toast';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
 const PATH = '/notify/settings';
@@ -49,7 +48,7 @@ export default function Reminders() {
 
   return (
     <>
-      <Screen data={settings} loadingTiles={0} head={<View style={{ gap: 20 }}><TopBar plain /><BackHeader title="Reminders" /></View>}>
+      <Screen bar data={settings} loadingTiles={0} head={<BackHeader title="Reminders" />}>
         <Card tone={phone.on ? 'sage' : 'blush'} pad={20}>
           <View style={{ gap: 12 }}>
             <Txt v="overline" style={{ textTransform: 'uppercase' }}>Is it working?</Txt>
@@ -64,7 +63,7 @@ export default function Reminders() {
               : <Button size="md" icon="bell" onPress={() => power.run()} busy={power.busy}>Turn on reminders</Button>}
           </View>
         </Card>
-        <Section title="How to reach you" small>
+        <Section title="How to reach you">
           <Card>
             <Lines>
               <ListRow icon="bell" iconFill="canvas" title="Phone notifications" style={{ paddingHorizontal: 4 }} right={<Switch on={phone.on} disabled={power.busy} onChange={() => power.run()} label="Phone notifications" />} />
@@ -72,7 +71,7 @@ export default function Reminders() {
             </Lines>
           </Card>
         </Section>
-        <Section title="What to remind me about" small>
+        <Section title="What to remind me about">
           <Card>
             <Lines>
               {row('digestEnabled', "Today's timetable every morning", fmt12(s.digestTime))}
@@ -85,7 +84,7 @@ export default function Reminders() {
           <Select label="How early" value={Number(s.leadMinutes)} options={[...new Set([...EARLY, Number(s.leadMinutes)])].sort((a, b) => a - b).map((m) => ({ value: m, label: earlyText(m) }))} onChange={(leadMinutes) => save({ leadMinutes })} />
           {s.digestEnabled ? <TimeField label="Morning timetable at" value={s.digestTime} onChange={(digestTime) => digestTime && save({ digestTime })} /> : null}
         </View>
-        <Section title="Questions after" small>
+        <Section title="Questions after">
           <Card>
             <Lines>
               {row('attendancePrompts', '"Did you attend?" after each class')}

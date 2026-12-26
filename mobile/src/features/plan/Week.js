@@ -53,7 +53,7 @@ export default function Week({ subjects, now }) {
       <View style={{ height: (to - from) * HOUR + 16, marginLeft: 56, marginTop: 8 }}>
         {Array.from({ length: to - from + 1 }, (_, i) => (
           <View key={i} style={{ position: 'absolute', left: -56, right: 0, top: i * HOUR, height: 1, borderTopWidth: 1, borderStyle: 'dashed', borderColor: alpha(t.c.muted, 0.3) }}>
-            <View style={{ position: 'absolute', left: 0, top: -9, width: 50, backgroundColor: t.c.canvas }}><Txt v="caption" c="muted" style={{ fontFamily: 'Nunito_700Bold' }} maxFontSizeMultiplier={1.1}>{`${(from + i) % 12 || 12} ${(from + i) % 24 >= 12 ? 'PM' : 'AM'}`}</Txt></View>
+            <View style={{ position: 'absolute', left: 0, top: -9, width: 50, backgroundColor: t.c.canvas }}><Txt v="caption" c="muted" style={{ fontFamily: 'Poppins_600SemiBold' }} maxFontSizeMultiplier={1.1}>{`${(from + i) % 12 || 12} ${(from + i) % 24 >= 12 ? 'PM' : 'AM'}`}</Txt></View>
           </View>
         ))}
         {day === today && nowTop > 0 && nowTop < (to - from) * HOUR ? <View pointerEvents="none" style={{ position: 'absolute', left: -6, right: 0, top: nowTop, height: 2, backgroundColor: t.c.brand }}><View style={{ position: 'absolute', left: 0, top: -4, width: 10, height: 10, borderRadius: 5, backgroundColor: t.c.brand }} /></View> : null}

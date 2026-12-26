@@ -1,14 +1,24 @@
 // The app design's tokens (Claude Design, 'FocusFlow' design system), as React Native values.
 // This is the only file that may hold app colours. Everything else reads them through useTheme().
 
+// The website's folder cards: the panel at the back, the pocket in front, and the text on the pocket.
+const FOLDER = {
+  brand: { back: '#f5aca9', front: '#ec706d', ink: '#ffffff', sub: '#ffffff', accent: '#ec706d', link: '#ffffff' },
+  sage: { back: '#e4efe5', front: '#cde5d5', ink: '#342e3e', sub: '#1f6f46', accent: '#1f7a4c', link: '#342e3e' },
+  coral: { back: '#fbdedb', front: '#f8cdca', ink: '#342e3e', sub: '#5d5058', accent: '#c94b48', link: '#b53f3c' },
+  sun: { back: '#fbe3ae', front: '#fdf1d3', ink: '#342e3e', sub: '#6c5733', accent: '#8a5a08', link: '#8a5a08' },
+  neutral: { back: '#e9dfcf', front: '#fffdf9', ink: '#342e3e', sub: '#746861', accent: '#c94b48', link: '#c94b48' },
+};
+
 export const LIGHT = {
+  folder: FOLDER,
   c: {
-    brand: '#ee7c78',
+    brand: '#ec706d',
     brandDeep: '#f18884',
     brandSoft: '#ffd700',
-    brandInk: '#bb4445',
-    onBrand: '#2e2e2e',
-    heroStart: '#ee7c78',
+    brandInk: '#c94b48',
+    onBrand: '#ffffff',
+    heroStart: '#f58c89',
     logo: '#fff6e8',
     sun: '#ffd700',
     onSun: '#28344e',
@@ -53,10 +63,10 @@ export const LIGHT = {
     border: '#c8b092',
     shade: '#d6c0a2',
     shadowColor: '#bea07a',
-    ring: '#de6361',
+    ring: '#ec706d',
     chartLabel: '#363636',
     chartAxis: '#8a93a0',
-    series1: '#ee7c78',
+    series1: '#ec706d',
     series2: '#f5c842',
     series3: '#8fcda6',
     series4: '#f4a98a',
@@ -65,12 +75,14 @@ export const LIGHT = {
     danger: '#c12d41',
     snapBlushA: '#ffe9e6',
     snapBlushB: '#ffcfc9',
+    paper: '#ffffff',
+    paperInk: '#342e3e',
   },
   shadow: {
     neu: '0 16px 30px -14px rgba(190, 160, 122, 0.42), 0 6px 12px -8px rgba(190, 160, 122, 0.24), inset 0 -6px 12px rgba(232, 214, 190, 0.30), inset 0 6px 10px rgba(255, 255, 255, 0.95)',
     neuSm: '0 8px 16px -8px rgba(190, 160, 122, 0.40), inset 0 -3px 6px rgba(232, 214, 190, 0.30), inset 0 3px 5px rgba(255, 255, 255, 0.9)',
     neuInset: 'inset 0 4px 8px rgba(214, 192, 162, 0.35), inset 0 -2px 4px rgba(255, 255, 255, 0.9)',
-    clayBrand: '0 14px 26px -12px rgba(238, 124, 120, 0.50), inset 0 6px 10px rgba(255, 255, 255, 0.38), inset 0 -6px 12px rgba(255, 196, 192, 0.36)',
+    clayBrand: '0 14px 26px -12px rgba(236, 112, 109, 0.5), inset 0 6px 10px rgba(255, 255, 255, 0.38), inset 0 -6px 12px rgba(255, 190, 185, 0.35)',
     claySage: '0 14px 26px -12px rgba(120, 190, 150, 0.45), 0 6px 12px -8px rgba(120, 190, 150, 0.3), inset 0 -6px 12px rgba(205, 232, 214, 0.4), inset 0 6px 10px rgba(255, 255, 255, 0.95)',
     glass: '0 24px 48px -16px rgba(190, 160, 122, 0.45), inset 0 4px 8px rgba(255, 255, 255, 0.8)',
     sun: '0 12px 22px -10px rgba(230, 180, 0, 0.5), inset 0 5px 8px rgba(255, 255, 255, 0.5)',
@@ -79,13 +91,18 @@ export const LIGHT = {
 };
 
 export const DARK = {
+  folder: {
+    ...FOLDER,
+    brand: { ...FOLDER.brand, front: '#d9605c' },
+    neutral: { back: '#453f3c', front: '#2a2828', ink: '#f4eee9', sub: '#a8a2a2', accent: '#f07a6e', link: '#f07a6e' },
+  },
   c: {
-    brand: '#f18378',
+    brand: '#d9605c',
     brandDeep: '#f38d83',
     brandSoft: '#ffd700',
     brandInk: '#f07a6e',
-    onBrand: '#353535',
-    heroStart: '#f18378',
+    onBrand: '#ffffff',
+    heroStart: '#e4736f',
     logo: '#fffefd',
     sun: '#ffd700',
     onSun: '#28344e',
@@ -142,6 +159,8 @@ export const DARK = {
     danger: '#ff747b',
     snapBlushA: '#33201c',
     snapBlushB: '#40261f',
+    paper: '#3a3634',
+    paperInk: '#f4eee9',
   },
   shadow: {
     neu: '0 16px 30px -14px rgba(0, 0, 0, 0.42), 0 6px 12px -8px rgba(0, 0, 0, 0.24), inset 0 -6px 12px rgba(14, 7, 5, 0.30), inset 0 6px 10px rgba(43, 43, 43, 0.95)',
@@ -157,31 +176,32 @@ export const DARK = {
 
 export const SPACE = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 12: 48 };
 export const RADIUS = { tile: 12, chip: 14, sm: 16, md: 20, lg: 28, xl: 36, full: 9999 };
-export const GUTTER = 16;
+export const GUTTER = 12;
 
 // One font family per weight: Android does not pick a weight out of a custom family by itself.
 export const FONT = {
   display: 'Fredoka_700Bold',
   displaySemi: 'Fredoka_600SemiBold',
-  body: 'Nunito_500Medium',
-  semi: 'Nunito_600SemiBold',
-  bold: 'Nunito_700Bold',
-  heavy: 'Nunito_800ExtraBold',
+  body: 'Poppins_500Medium',
+  semi: 'Poppins_600SemiBold',
+  bold: 'Poppins_600SemiBold',
+  heavy: 'Poppins_700Bold',
 };
 
 export const TYPE = {
   hero: { fontFamily: FONT.display, fontSize: 48, lineHeight: 52 },
-  screen: { fontFamily: FONT.display, fontSize: 30, lineHeight: 36 },
+  screen: { fontFamily: FONT.display, fontSize: 28, lineHeight: 34 },
   title: { fontFamily: FONT.display, fontSize: 24, lineHeight: 30 },
   section: { fontFamily: FONT.display, fontSize: 20, lineHeight: 28 },
   card: { fontFamily: FONT.display, fontSize: 18, lineHeight: 24 },
+  head: { fontFamily: FONT.display, fontSize: 14, lineHeight: 20, letterSpacing: 0.6, textTransform: 'uppercase' }, // the name of a card or a part of a screen
   stat: { fontFamily: FONT.display, fontSize: 24, lineHeight: 30 },
-  body: { fontFamily: FONT.body, fontSize: 16, lineHeight: 24 },
-  bodySm: { fontFamily: FONT.body, fontSize: 14, lineHeight: 20 },
+  body: { fontFamily: FONT.body, fontSize: 15, lineHeight: 23 },
+  bodySm: { fontFamily: FONT.body, fontSize: 13.5, lineHeight: 20 },
   label: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 20 },
-  caption: { fontFamily: FONT.body, fontSize: 12, lineHeight: 16 },
-  overline: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, letterSpacing: 0.6 },
-  micro: { fontFamily: FONT.body, fontSize: 11, lineHeight: 14 },
+  caption: { fontFamily: FONT.body, fontSize: 12, lineHeight: 17 },
+  overline: { fontFamily: FONT.bold, fontSize: 11.5, lineHeight: 16, letterSpacing: 0.6 },
+  micro: { fontFamily: FONT.body, fontSize: 11, lineHeight: 15 },
 };
 
 // The six subject colours offered in the design (stored on the subject, so they are data).

@@ -1,7 +1,7 @@
 import { deriveTokens } from '@web/design/theme/deriveTokens';
 import { PALETTES, paletteTheme } from '@web/design/theme/palettes';
 import { LIGHT, DARK } from './tokens';
-import { fromTriplet } from './colour';
+import { fromTriplet, mix } from './colour';
 
 export const DEFAULT_PALETTE = 'coral-cream';
 export const MODES = ['light', 'dark', 'system'];
@@ -38,6 +38,15 @@ export function buildTheme(paletteId, scheme) {
   if (cardB) c.sageCardB = fromTriplet(cardB[1]);
   const deep = [...String(tokens['--grad-sage-deep'] || '').matchAll(/rgb\((\d+ \d+ \d+)\)/g)];
   if (deep.length === 2) { c.habitDoneA = fromTriplet(deep[0][1]); c.habitDoneB = fromTriplet(deep[1][1]); }
+  // The folder cards in this palette's own colours.
+  const tint = (base, back, front, accent) => ({ back: mix(c[base], c.surface, back), front: mix(c[base], c.surface, front), ink: c.ink, sub: c.ink, accent: c[accent], link: c.ink });
+  const folder = {
+    brand: { back: mix(c.brand, c.surface, 0.58), front: c.brand, ink: c.onBrand, sub: c.onBrand, accent: c.brandInk, link: c.onBrand },
+    sage: tint('success', 0.14, 0.24, 'successInk'),
+    coral: tint('brand', 0.22, 0.32, 'brandInk'),
+    sun: tint('warn', 0.32, 0.18, 'warnInk'),
+    neutral: { back: mix(c.border, c.surface, 0.4), front: c.surface, ink: c.ink, sub: c.mutedInk, accent: c.brandInk, link: c.brandInk },
+  };
   c.danger = c.focusInk;
   c.snapBlushA = c.blushLight;
   c.snapBlushB = c.blush;
@@ -46,7 +55,7 @@ export function buildTheme(paletteId, scheme) {
     neu: '--shadow-neu', neuSm: '--shadow-neu-sm', neuInset: '--shadow-neu-inset',
     clayBrand: '--shadow-clay-brand', claySage: '--shadow-clay-sage', glass: '--shadow-glass',
   })) if (tokens[name]) shadow[key] = rgba(tokens[name]);
-  return { c, shadow: { ...start.shadow, ...shadow }, scheme: own };
+  return { c, folder, shadow: { ...start.shadow, ...shadow }, scheme: own };
 }
 
 export const APP_PALETTES = [

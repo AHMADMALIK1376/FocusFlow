@@ -7,7 +7,6 @@ import { Badge, Card, Dot, EmptyState, ListRow, Row } from '@/ui/bits';
 import Bars from '@/ui/Bars';
 import Button from '@/ui/Button';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
 export default function Attendance() {
@@ -15,7 +14,7 @@ export default function Attendance() {
   const rows = (d.data?.subjects || []).map((s) => ({ ...s, a: attendance(s) })).sort((x, y) => (x.a.pct ?? 101) - (y.a.pct ?? 101));
   const marked = rows.filter((s) => s.a.pct != null);
   return (
-    <Screen tab="progress" data={d} loadingTiles={0} head={<View style={{ gap: 20 }}><TopBar /><BackHeader title="Attendance" /></View>}>
+    <Screen bar tab="progress" data={d} loadingTiles={0} head={<BackHeader title="Attendance" />}>
       {!rows.length ? (
         <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>
           <EmptyState pose="calendar" title="No classes yet" text="Add your timetable to start tracking attendance" />

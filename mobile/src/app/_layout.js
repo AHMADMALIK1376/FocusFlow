@@ -6,15 +6,16 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka/600SemiBold';
 import { Fredoka_700Bold } from '@expo-google-fonts/fredoka/700Bold';
-import { Nunito_500Medium } from '@expo-google-fonts/nunito/500Medium';
-import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
-import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
-import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
+import { Poppins_500Medium } from '@expo-google-fonts/poppins/500Medium';
+import { Poppins_600SemiBold } from '@expo-google-fonts/poppins/600SemiBold';
+import { Poppins_700Bold } from '@expo-google-fonts/poppins/700Bold';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Crash from '@/features/Crash';
+import { setLook } from '@/lib/alarms';
 import { settleFocus } from '@/lib/focusRun';
 import { freshenLms } from '@/lib/lms';
 import { listen, syncReminders } from '@/lib/notifications';
+import { usePrefs } from '@/lib/prefs';
 import { SessionProvider, useSession } from '@/lib/session';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { ToastProvider, useToast } from '@/ui/Toast';
@@ -23,6 +24,15 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export function ErrorBoundary(props) {
   return <SafeAreaProvider><ThemeProvider><Crash {...props} /></ThemeProvider></SafeAreaProvider>;
+}
+
+// Tells the alarm screen, which is not part of these screens, the app's colours and the student's buddy.
+function AlarmLook() {
+  const { c } = useTheme();
+  const { prefs } = usePrefs();
+  const buddy = prefs.profile.mascot || 'flo';
+  useEffect(() => { setLook({ buddy, colours: { heroStart: c.heroStart, brand: c.brand, brandInk: c.brandInk, surface: c.surface, ink: c.ink, logo: c.logo, sun: c.sun } }); }, [c, buddy]);
+  return null;
 }
 
 function Screens() {
@@ -66,6 +76,7 @@ function Screens() {
   if (status === 'loading') return null;
   return (
     <>
+      {ready ? <AlarmLook /> : null}
       <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.c.canvas }, animation: 'slide_from_right' }}>
         <Stack.Protected guard={ready}>
@@ -83,6 +94,8 @@ function Screens() {
           <Stack.Screen name="flashcards/[id]" />
           <Stack.Screen name="routine" />
           <Stack.Screen name="days-off" />
+          <Stack.Screen name="alarms/index" />
+          <Stack.Screen name="alarms/sound" />
           <Stack.Screen name="focus" />
           <Stack.Screen name="focus-history" />
           <Stack.Screen name="settings/index" />
@@ -115,7 +128,7 @@ function Screens() {
 }
 
 export default function RootLayout() {
-  const [loaded, failed] = useFonts({ Fredoka_600SemiBold, Fredoka_700Bold, Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
+  const [loaded, failed] = useFonts({ Fredoka_600SemiBold, Fredoka_700Bold, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold });
   if (!loaded && !failed) return null;
   return (
     <SafeAreaProvider>

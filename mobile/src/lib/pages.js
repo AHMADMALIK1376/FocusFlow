@@ -1,30 +1,27 @@
 // The pages listed in the sidebar, and how to get to one of them.
 export const PAGES = [
-  { title: null, items: [
-    { href: '/', label: 'Today', icon: 'house' },
-    { href: '/subjects', label: 'Subjects', icon: 'graduation-cap' },
-    { href: '/plan?view=deadlines', label: 'Plan', icon: 'calendar-days' },
-    { href: '/progress', label: 'Progress', icon: 'trending-up' },
-  ] },
-  { title: 'Study', items: [
-    { href: '/plan?view=week', label: 'Timetable', icon: 'clock' },
-    { href: '/plan?view=assignments', label: 'Assignments', icon: 'file-text' },
-    { href: '/attendance', label: 'Attendance', icon: 'list-checks' },
-    { href: '/grades', label: 'Grades', icon: 'award' },
-    { href: '/habits', label: 'Study streaks', icon: 'flame' },
-    { href: '/flashcards', label: 'Flashcards', icon: 'layers' },
-    { href: '/routine', label: 'Daily routine', icon: 'repeat' },
-    { href: '/focus', label: 'Focus timer', icon: 'timer' },
-    { href: '/days-off', label: 'Days off and moved classes', icon: 'calendar' },
-    { href: '/scan', label: 'Scan a screenshot', icon: 'scan-line' },
-  ] },
+  { href: '/', label: 'Today', icon: 'house' },
+  { href: '/subjects', label: 'Subjects', icon: 'graduation-cap' },
+  { href: '/plan?view=week', label: 'Timetable', icon: 'clock' },
+  { href: '/plan?view=deadlines', label: 'Exams and deadlines', icon: 'calendar-clock' },
+  { href: '/plan?view=assignments', label: 'Assignments', icon: 'square-kanban' },
+  { href: '/progress', label: 'Progress', icon: 'trending-up' },
+  { href: '/grades', label: 'Grades and CGPA', icon: 'award' },
+  { href: '/attendance', label: 'Attendance', icon: 'list-checks' },
+  { href: '/focus', label: 'Focus timer', icon: 'timer' },
+  { href: '/habits', label: 'Study streaks', icon: 'flame' },
+  { href: '/flashcards', label: 'Flashcards', icon: 'layers' },
+  { href: '/routine', label: 'Daily routine', icon: 'repeat' },
+  { href: '/alarms', label: 'Alarms', icon: 'bell' },
+  { href: '/days-off', label: 'Days off and moved classes', icon: 'calendar' },
+  { href: '/scan', label: 'Scan a screenshot', icon: 'scan-line' },
 ];
 export const SETTINGS = { href: '/settings', label: 'Settings', icon: 'settings' };
 
 const TAB_PATHS = ['/', '/subjects', '/plan', '/progress'];
 const pathOf = (href) => href.split('?')[0];
 
-// The one item to light up. Timetable and Assignments are views of Plan, so on Plan only Plan is lit.
+// The one item to light up. Timetable and Assignments are views of Plan, so on Plan only Exams and deadlines is lit.
 export const isHere = (href, pathname) => !/view=(week|assignments)/.test(href) && pathOf(href) === pathname;
 
 // Opens a page from anywhere. Pages opened one after the other do not pile up: Back always goes to a tab.

@@ -8,7 +8,6 @@ import { useAll, useNow } from '@/lib/data';
 import { Segments } from '@/ui/bits';
 import Fab from '@/ui/Fab';
 import Screen, { ScreenTitle } from '@/ui/Screen';
-import TopBar from '@/ui/TopBar';
 
 const VIEWS = [{ value: 'deadlines', label: 'Deadlines' }, { value: 'assignments', label: 'Assignments' }, { value: 'week', label: 'Week' }];
 
@@ -30,9 +29,8 @@ export default function Plan() {
   const Body = { deadlines: Deadlines, assignments: Assignments, week: Week }[view];
   return (
     <>
-      <Screen ref={scroll} tabs data={d} loadingTiles={0} head={(
+      <Screen bar ref={scroll} tabs data={d} loadingTiles={0} head={(
         <View style={{ gap: 16 }}>
-          <TopBar />
           <ScreenTitle title="Plan" />
           <Segments label="Plan views" value={view} options={VIEWS} onChange={setView} />
         </View>

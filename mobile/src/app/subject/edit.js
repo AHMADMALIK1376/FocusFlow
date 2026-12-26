@@ -64,10 +64,10 @@ function Form({ s, count }) {
       ask={s ? { button: 'Delete subject', title: `Delete ${s.name}?`, text: 'Its classes, grades and attendance go with it. This cannot be undone.' } : null}
       end={(
         <>
-          <Section title="Class times" small>
+          <Section title="Class times">
             <ClassTimes schedule={v.schedule} onChange={(fn) => form.set((x) => ({ schedule: fn(x.schedule) }))} tried={tried} />
           </Section>
-          <Section title="Reminders" small>
+          <Section title="Reminders">
             <View style={{ gap: 12 }}>
               <Select label="Remind me" value={v.remindBefore} options={LEADS.some((l) => l.value === v.remindBefore) ? LEADS : [...LEADS, { value: v.remindBefore, label: `${v.remindBefore} minutes before` }]} onChange={(remindBefore) => form.set({ remindBefore })} />
               <Card pad={4}><ListRow title={'Ask "Did you attend?"'} sub="After this class ends" right={<Switch on={v.ask} onChange={(ask) => form.set({ ask })} label="Ask Did you attend" />} /></Card>

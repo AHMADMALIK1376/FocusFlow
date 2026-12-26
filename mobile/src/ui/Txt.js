@@ -7,7 +7,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 export const useBigText = () => useWindowDimensions().fontScale > 1.2;
 
 // Headings are large already, so they grow less with the phone's text size.
-const HEAD = ['hero', 'screen', 'title', 'stat', 'section', 'card'];
+const HEAD = ['hero', 'screen', 'title', 'stat', 'section', 'card', 'head'];
 
 // Every piece of text. `v` is a type style from the design (card, body, caption...), `c` a colour token.
 export default function Txt({ v = 'body', c = 'ink', center, style, children, ...rest }) {

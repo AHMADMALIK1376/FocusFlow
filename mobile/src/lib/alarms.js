@@ -77,7 +77,6 @@ const options = (s) => JSON.stringify({ tone: s.tone, vibrate: s.vibrate, snooze
 
 // The timetable as last read, so a changed setting takes effect at once, also with no internet.
 let data = null;
-export const alarmsAhead = (now) => (data && state ? planAlarms({ ...data, settings: state.settings, now }) : []);
 
 // Hands the coming week to the phone. It replaces the one from before.
 async function send() {
@@ -87,6 +86,7 @@ async function send() {
   const plan = planAlarms({ ...data, settings });
   const off = settings.off.filter((id) => plan.some((a) => a.id === id)); // past ones are forgotten
   if (off.length < settings.off.length) await write({ off });
+  if (!data) return; // signed out meanwhile
   await Native.set(JSON.stringify(plan.filter((a) => !off.includes(a.id))), options(settings));
 }
 async function write(patch) {
@@ -96,7 +96,7 @@ async function write(patch) {
 }
 
 // Called by syncReminders() with fresh data.
-export async function setAlarms(fresh) { data = fresh; show({}); await send(); }
+export async function setAlarms(fresh) { data = fresh; await send(); }
 
 export async function changeAlarms(patch) {
   await check();

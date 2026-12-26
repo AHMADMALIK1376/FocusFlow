@@ -61,7 +61,7 @@ export default function Assignments({ assignments, now }) {
             </Card>
             {to ? (
               <Press label={`Move ${a.title} to ${label(to)}`} disabled={move.busy} onPress={() => move.run(a, to)} style={{ position: 'absolute', right: 8, top: 0, bottom: 0, width: 56, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-                <Icon name={to === 'col-done' ? 'circle-check' : 'chevron-right'} size={24} c="brandInk" /><Txt v="micro" c="brandInk" style={{ fontFamily: 'Nunito_700Bold' }}>{label(to)}</Txt>
+                <Icon name={to === 'col-done' ? 'circle-check' : 'chevron-right'} size={24} c="brandInk" /><Txt v="micro" c="brandInk" style={{ fontFamily: 'Poppins_600SemiBold' }}>{label(to)}</Txt>
               </Press>
             ) : null}
           </Swipe>

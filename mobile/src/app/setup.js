@@ -107,7 +107,7 @@ export default function Setup() {
               {PRONOUNS.map((p) => <Pill key={p} active={v.pronouns === p} onPress={() => set({ pronouns: v.pronouns === p ? '' : p })}>{p}</Pill>)}
             </View>
           </View>
-          <Row style={{ gap: 8, paddingHorizontal: 4 }}><Icon name="lock" size={18} /><Txt v="bodySm" style={{ flex: 1, fontFamily: 'Nunito_700Bold' }}>Used only to personalise FocusFlow for you.</Txt></Row>
+          <Row style={{ gap: 8, paddingHorizontal: 4 }}><Icon name="lock" size={18} /><Txt v="bodySm" style={{ flex: 1, fontFamily: 'Poppins_600SemiBold' }}>Used only to personalise FocusFlow for you.</Txt></Row>
         </View>
       ) : null}
       {step === 'buddy' ? (
@@ -170,7 +170,7 @@ function TimetablePicture() {
           {FOUND.map(([name, time, color]) => (
             <View key={name} style={{ borderRadius: 99, overflow: 'hidden', backgroundColor: color, paddingLeft: 8 }}>
               <View style={{ backgroundColor: t.c.surface, borderRadius: 99, paddingVertical: 8, paddingHorizontal: 12 }}>
-                <Txt v="caption" style={{ fontFamily: 'Nunito_800ExtraBold' }}>{name}</Txt>
+                <Txt v="caption" style={{ fontFamily: 'Poppins_700Bold' }}>{name}</Txt>
                 <Txt v="micro" c="muted">{time}</Txt>
               </View>
             </View>

@@ -12,7 +12,6 @@ import Fab from '@/ui/Fab';
 import Icon from '@/ui/Icon';
 import Press from '@/ui/Press';
 import Screen, { ScreenTitle } from '@/ui/Screen';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
 function SubjectCard({ s, row, now, calendar }) {
@@ -29,7 +28,7 @@ function SubjectCard({ s, row, now, calendar }) {
         {a.below ? <Badge tone={level.tone} icon="triangle-alert">{`Low ${a.pct}%`}</Badge>
           : a.pct == null ? <Txt v="caption">Attendance not marked yet</Txt>
             : <Row style={{ alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}><Txt v="stat" style={{ fontSize: 20, lineHeight: 26 }}>{`${a.pct}%`}</Txt><Txt v="caption">attendance</Txt></Row>}
-        <Txt v="caption" style={{ fontFamily: 'Nunito_700Bold' }}>{nextClassText(next)}</Txt>
+        <Txt v="caption" style={{ fontFamily: 'Poppins_600SemiBold' }}>{nextClassText(next)}</Txt>
       </Clay>
     </Press>
   );
@@ -49,9 +48,8 @@ export default function Subjects() {
 
   return (
     <>
-      <Screen ref={scroll} tabs data={d} gap={24} head={(
+      <Screen bar ref={scroll} tabs data={d} gap={24} head={(
         <View style={{ gap: 16 }}>
-          <TopBar />
           <ScreenTitle title="Subjects" sub={current.length ? `${current.length} subject${current.length === 1 ? '' : 's'} this term` : undefined}
             right={current.length ? <IconButton icon="scan-line" label="Scan timetable" onPress={() => router.push('/scan')} /> : null} />
         </View>

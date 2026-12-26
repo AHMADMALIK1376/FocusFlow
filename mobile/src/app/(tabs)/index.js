@@ -22,7 +22,6 @@ import Ring from '@/ui/Ring';
 import Screen, { Grid2, ScreenTitle, Section } from '@/ui/Screen';
 import { Part } from '@/ui/Status';
 import Tile from '@/ui/Tile';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
 const FloDisc = ({ pose }) => (
@@ -52,8 +51,8 @@ function OnNow({ c, nowMin }) {
         <View style={{ width: `${part}%`, height: '100%', borderRadius: 99, backgroundColor: t.c.surface }} />
       </View>
       <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
-        <Txt v="caption" c="onBrand" style={{ fontFamily: 'Nunito_700Bold' }}>{fmt12(c.startTime)}</Txt>
-        <Txt v="caption" c="onBrand" style={{ fontFamily: 'Nunito_700Bold' }}>{fmt12(c.endTime)}</Txt>
+        <Txt v="caption" c="onBrand" style={{ fontFamily: 'Poppins_600SemiBold' }}>{fmt12(c.startTime)}</Txt>
+        <Txt v="caption" c="onBrand" style={{ fontFamily: 'Poppins_600SemiBold' }}>{fmt12(c.endTime)}</Txt>
       </Row>
     </Card>
   );
@@ -143,7 +142,6 @@ export default function Today() {
 
   const head = (
     <View style={{ gap: 16 }}>
-      <TopBar menu />
       <ScreenTitle
         title={known && !hasSubjects ? `Welcome${name ? `, ${name}` : ''}` : `${greeting(now)}${name ? `, ${name}` : ''}`}
         sub={!known ? day : !hasSubjects ? "Let's set up your semester" : !classes.length ? day : left ? `${day}, ${left} class${left === 1 ? '' : 'es'} left` : `${day}, classes finished`}
@@ -153,7 +151,7 @@ export default function Today() {
 
   return (
     <>
-      <Screen ref={scroll} tabs data={d} head={head} gap={24}>
+      <Screen bar ref={scroll} tabs data={d} head={head} gap={24}>
         {() => (!hasSubjects ? (
           <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 32 }}>
             <Card>
@@ -203,7 +201,7 @@ export default function Today() {
             </View>
 
             {classes.length ? (
-              <Section title="Today" right={<Txt v="caption" c="muted" style={{ fontFamily: 'Nunito_700Bold' }}>{`${done} of ${classes.length} done`}</Txt>}>
+              <Section title="Today" right={<Txt v="caption" c="muted" style={{ fontFamily: 'Poppins_600SemiBold' }}>{`${done} of ${classes.length} done`}</Txt>}>
                 <Card pad={10}><Lines>{classes.map((c) => <ClassRow key={`${c.slot.id}${c.start}`} c={c} mark={marks[c.subject.id]} />)}</Lines></Card>
               </Section>
             ) : null}

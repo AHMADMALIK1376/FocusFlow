@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
+import { useAlarms } from '@/lib/alarms';
 import { openWeb, sendFeedback } from '@/lib/links';
 import { usePrefs } from '@/lib/prefs';
 import { useSession } from '@/lib/session';
@@ -10,23 +11,24 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Avatar, Card, Lines, ListRow, Row } from '@/ui/bits';
 import Icon from '@/ui/Icon';
 import Screen, { BackHeader } from '@/ui/Screen';
-import TopBar, { LogOut } from '@/ui/TopBar';
+import { LogOut } from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
 const Item = (p) => <ListRow {...p} iconFill="canvas" chevron style={{ paddingHorizontal: 4 }} />;
-const value = (text) => <Txt v="bodySm" c="muted" style={{ fontFamily: 'Nunito_700Bold' }}>{text}</Txt>;
+const value = (text) => <Txt v="bodySm" c="muted" style={{ fontFamily: 'Poppins_600SemiBold' }}>{text}</Txt>;
 
 export default function Settings() {
   const t = useTheme();
   const { user } = useSession();
   const { prefs } = usePrefs();
   const reminders = useReminders();
+  const alarms = useAlarms();
   const [leaving, setLeaving] = useState(false);
   const name = prefs.profile.displayName || user?.fullName || 'Your profile';
   const look = { light: 'Light', dark: 'Dark', system: 'System' }[t.look.mode];
   return (
     <>
-      <Screen onRefresh={null} head={<View style={{ gap: 20 }}><TopBar plain /><BackHeader title="Settings" /></View>}>
+      <Screen bar onRefresh={null} head={<BackHeader title="Settings" />}>
         <Card tone="sage" onPress={() => router.push('/settings/profile')} label={`Profile, ${name}`}>
           <Row style={{ gap: 16 }}>
             <Avatar name={name} profile={prefs.profile} size={52} />
@@ -40,6 +42,7 @@ export default function Settings() {
         <Card>
           <Lines>
             <Item icon="bell" title="Reminders" right={reminders ? value(reminders.on ? 'On' : 'Off') : null} onPress={() => router.push('/settings/reminders')} />
+            <Item icon="timer" title="Alarms" right={alarms ? value(alarms.settings.on ? 'On' : 'Off') : null} onPress={() => router.push('/alarms')} />
             <Item icon="palette" title="Appearance" right={value(look)} onPress={() => router.push('/settings/appearance')} />
             <Item icon="school" title="University LMS" onPress={() => router.push('/settings/lms')} />
             <Item icon="languages" title="Language" right={value('English')} onPress={() => router.push('/settings/language')} />

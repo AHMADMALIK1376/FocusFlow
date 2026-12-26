@@ -6,7 +6,7 @@ import Clay from './Clay';
 import Press from './Press';
 import Txt from './Txt';
 
-const bold = { fontFamily: 'Nunito_700Bold' };
+const bold = { fontFamily: 'Poppins_600SemiBold' };
 
 // Upright bars. items: [{ key, label, value (0-100), text, color, onPress, name }]
 //  tube: each bar fills a round tube (Progress); limit: a dashed line across at that percent (Attendance).

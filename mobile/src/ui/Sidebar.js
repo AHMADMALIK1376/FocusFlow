@@ -5,31 +5,34 @@ import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, StyleShee
 import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isHere, openPage, PAGES, SETTINGS } from '@/lib/pages';
-import { studyLine } from '@/lib/prefs';
+import { activeWorkspace, studyLine, usePrefs } from '@/lib/prefs';
 import { alpha } from '@/theme/colour';
+import { FONT } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Avatar, Row } from './bits';
+import Clay from './Clay';
 import Icon from './Icon';
 import Press from './Press';
 import Txt from './Txt';
 
 function Item({ item, on, onPress }) {
-  const t = useTheme();
   return (
     <Press onPress={onPress} label={item.label} selected={on} scale={0.985}>
-      <Row style={{ gap: 16, minHeight: 52, paddingHorizontal: 16, borderRadius: 18, backgroundColor: on ? t.c.blush : 'transparent' }}>
-        <Icon name={item.icon} size={22} c={on ? 'brandInk' : 'ink'} />
-        <Txt v="label" c={on ? 'brandInk' : 'ink'} style={{ fontSize: 16, flex: 1, fontFamily: on ? 'Nunito_800ExtraBold' : 'Nunito_700Bold' }}>{item.label}</Txt>
-      </Row>
+      <Clay fill={on ? 'coral' : 'transparent'} shadow={on ? 'clayBrand' : null} radius={22}>
+        <Row style={{ gap: 13, minHeight: 46, paddingVertical: 6, paddingHorizontal: 14 }}>
+          <Icon name={item.icon} size={19} c={on ? 'onBrand' : 'muted'} />
+          <Txt v="label" c={on ? 'onBrand' : 'ink'} style={{ flex: 1 }}>{item.label}</Txt>
+        </Row>
+      </Clay>
     </Press>
   );
 }
 
-export default function Sidebar({ open, onClose, name, profile }) {
+export default function Sidebar({ open, onClose, onWorkspaces, name }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
-  const width = Math.min(useWindowDimensions().width * 0.86, 360);
+  const width = Math.min(useWindowDimensions().width * 0.85, 340);
   const [shown, setShown] = useState(open); // stays true while it slides away
   const [x] = useState(() => new Animated.Value(0)); // 0 closed, 1 open
   if (open && !shown) setShown(true);
@@ -45,8 +48,9 @@ export default function Sidebar({ open, onClose, name, profile }) {
   }));
 
   const go = (href) => { onClose(); openPage(router, href, pathname); };
-  const line = studyLine(profile);
-  const rule = <View style={{ height: 1, backgroundColor: alpha(t.c.ink, 0.1), marginVertical: 12, marginHorizontal: 16 }} />;
+  const { prefs } = usePrefs();
+  const space = activeWorkspace(prefs);
+  const line = studyLine(prefs.profile);
 
   return (
     <Modal visible={shown} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
@@ -54,25 +58,36 @@ export default function Sidebar({ open, onClose, name, profile }) {
         <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close menu" />
       </Animated.View>
       <Animated.View {...pan.panHandlers} accessibilityViewIsModal
-        style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width, backgroundColor: t.c.surface, borderTopRightRadius: 32, borderBottomRightRadius: 32, boxShadow: t.shadow.glass, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-width - 24, 0] }) }] }}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 24, paddingHorizontal: 12, paddingBottom: 12 }}>
-          <Press onPress={() => go('/settings/profile')} label={`${name || 'Your profile'}. View profile`} style={{ paddingHorizontal: 16, gap: 12 }}>
-            <Avatar name={name} profile={profile} size={64} />
-            <View style={{ gap: 2 }}>
-              <Txt v="card" style={{ fontSize: 22, lineHeight: 28 }}>{name || 'Your profile'}</Txt>
-              {line ? <Txt v="bodySm" c="muted">{line}</Txt> : null}
-              <Txt v="label" c="brandInk" style={{ marginTop: 4 }}>View profile</Txt>
-            </View>
+        style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width, backgroundColor: t.c.canvas, borderTopRightRadius: 32, borderBottomRightRadius: 32, boxShadow: t.shadow.glass, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-width - 24, 0] }) }] }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 18, paddingHorizontal: 12, paddingBottom: 12 }}>
+          <Press onPress={() => go('/settings/profile')} label={`${name || 'Your profile'}. View your profile`} scale={0.985}>
+            <Clay fill="coral" shadow="clayBrand" radius={26} style={{ padding: 14, paddingBottom: 26 }}>
+              <Row style={{ gap: 12 }}>
+                <Avatar name={name} profile={prefs.profile} size={54} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Txt v="card" c="onBrand">{name || 'Your profile'}</Txt>
+                  <Txt v="bodySm" c="onBrand">View your profile</Txt>
+                </View>
+              </Row>
+            </Clay>
           </Press>
-          {PAGES.map((group) => (
-            <View key={group.title || 'main'}>
-              {rule}
-              {group.title ? <Txt v="overline" c="muted" style={{ textTransform: 'uppercase', paddingHorizontal: 16, paddingBottom: 4 }}>{group.title}</Txt> : null}
-              {group.items.map((item) => <Item key={item.href} item={item} on={isHere(item.href, pathname)} onPress={() => go(item.href)} />)}
-            </View>
-          ))}
+          <Press onPress={onWorkspaces} label={`Workspace: ${space.name}. Switch workspace`} scale={0.985} style={{ marginTop: -14, marginBottom: 10 }}>
+            <Clay shadow="neuSm" radius={20} style={{ paddingVertical: 10, paddingHorizontal: 12 }}>
+              <Row style={{ gap: 10 }}>
+                <Clay fill="brand" shadow={null} radius={11} style={{ width: 34, height: 34, alignItems: 'center', justifyContent: 'center' }}>
+                  <Txt v="card" c="onBrand" style={{ fontSize: 15, lineHeight: 20 }}>{([...space.name.trim()][0] || 'W').toUpperCase()}</Txt>
+                </Clay>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Txt v="label" style={{ fontFamily: FONT.display }}>{space.name}</Txt>
+                  {line ? <Txt v="caption" c="muted">{line}</Txt> : null}
+                </View>
+                <Icon name="chevron-down" size={16} c="muted" />
+              </Row>
+            </Clay>
+          </Press>
+          {PAGES.map((item) => <Item key={item.href} item={item} on={isHere(item.href, pathname)} onPress={() => go(item.href)} />)}
         </ScrollView>
-        <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 12 + insets.bottom, borderTopWidth: 1, borderTopColor: alpha(t.c.ink, 0.1) }}>
+        <View style={{ paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8 + insets.bottom, borderTopWidth: 1, borderTopColor: alpha(t.c.ink, 0.1) }}>
           <Item item={SETTINGS} on={isHere(SETTINGS.href, pathname)} onPress={() => go(SETTINGS.href)} />
         </View>
       </Animated.View>

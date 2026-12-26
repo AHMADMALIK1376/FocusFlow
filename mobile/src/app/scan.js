@@ -141,7 +141,7 @@ export default function Scan() {
       </View>
       <View style={{ gap: 10, paddingHorizontal: 4 }}>
         <Txt v="bodySm">Works best with a clear screenshot from your university portal.</Txt>
-        <Row style={{ gap: 8 }}><Icon name="lock" size={18} /><Txt v="bodySm" style={{ flex: 1, fontFamily: 'Nunito_700Bold' }}>Read on your phone. Nothing is sent to any AI.</Txt></Row>
+        <Row style={{ gap: 8 }}><Icon name="lock" size={18} /><Txt v="bodySm" style={{ flex: 1, fontFamily: 'Poppins_600SemiBold' }}>Read on your phone. Nothing is sent to any AI.</Txt></Row>
       </View>
       <View style={{ flex: 1 }} />
       <View style={{ gap: 12 }}>

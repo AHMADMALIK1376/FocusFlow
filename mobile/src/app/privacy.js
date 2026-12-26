@@ -32,7 +32,7 @@ export default function Privacy() {
           <Press key={icon} label={PARTS[i][0]} onPress={() => scroll.current?.scrollTo({ y: at.current[i] || 0, animated: true })} style={{ flex: 1 }}>
             <Clay fill={fill} shadow="neuSm" style={{ minHeight: 112, paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
               <IconTile name={icon} fill="surface" c="ink" flat radius={12} />
-              <Txt v="caption" center c={dark && i === 1 ? 'onSage' : 'ink'} style={{ fontFamily: 'Nunito_800ExtraBold' }}>{PARTS[i][0]}</Txt>
+              <Txt v="caption" center c={dark && i === 1 ? 'onSage' : 'ink'} style={{ fontFamily: 'Poppins_700Bold' }}>{PARTS[i][0]}</Txt>
             </Clay>
           </Press>
         ))}

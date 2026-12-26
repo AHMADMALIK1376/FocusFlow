@@ -15,7 +15,6 @@ import Screen, { BackHeader, Grid2, Section } from '@/ui/Screen';
 import { ConfirmDelete, Sheet } from '@/ui/Sheet';
 import Tile from '@/ui/Tile';
 import { useToast } from '@/ui/Toast';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
 const GROUPS = [['Quiz', 'Quizzes'], ['Assignment', 'Assignments'], ['Midterm', 'Midterm'], ['Final', 'Final'], ['Project', 'Project'], ['Other', 'Other']];
@@ -82,7 +81,7 @@ export default function SubjectGrades() {
   const target = s?.targetGrade ? targetLine(s.targetGrade, marked) : null;
   return (
     <>
-      <Screen tab="progress" data={d} head={<View style={{ gap: 20 }}><TopBar /><BackHeader title={s?.name || 'Grades'} dot={s ? <Dot color={s.color} size={12} /> : null} /></View>}
+      <Screen bar tab="progress" data={d} head={<BackHeader title={s?.name || 'Grades'} dot={s ? <Dot color={s.color} size={12} /> : null} />}
         dock={s ? <Button icon="plus" onPress={() => setSheet('new')}>Add marks</Button> : null}>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           {[['Percentage', g ? `${Math.round(g.percent)}%` : '--', 'coral'], ['Letter', g?.letter || '--', 'sage'], ['Grade points', g ? gpaText(g.points) : '--', 'surface']].map(([label, value, fill]) => (
@@ -94,7 +93,7 @@ export default function SubjectGrades() {
         {GROUPS.map(([kind, title]) => {
           const list = items.filter((x) => kindOf(x) === kind);
           return list.length ? (
-            <Section key={kind} title={title} small>
+            <Section key={kind} title={title}>
               <Card pad={4} tone={kind === 'Midterm' ? 'blush' : kind === 'Project' ? 'sage' : 'plain'}>
                 {list.map((x) => <ListRow key={x.id} title={x.title} sub={Number(x.weight) ? `Weight ${plain(x.weight)}%` : 'No weight set'} value={x.score == null ? 'Not yet' : `${plain(x.score)} / ${plain(x.maxScore)}`} onPress={() => setSheet(x)} />)}
               </Card>

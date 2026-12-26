@@ -14,7 +14,6 @@ import Ring from '@/ui/Ring';
 import Screen, { Grid2, ScreenTitle } from '@/ui/Screen';
 import { Part } from '@/ui/Status';
 import Tile from '@/ui/Tile';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
 export default function Progress() {
@@ -30,9 +29,8 @@ export default function Progress() {
   const streak = studyStreak(d.focus, now);
   const week = focusStats(d.focus, now).weekSeconds;
   return (
-    <Screen ref={scroll} tabs data={d} head={(
+    <Screen bar ref={scroll} tabs data={d} head={(
       <View style={{ gap: 16 }}>
-        <TopBar />
         <ScreenTitle title="Progress" right={<IconButton icon="settings" label="Settings" onPress={() => router.push('/settings')} />} />
       </View>
     )}>

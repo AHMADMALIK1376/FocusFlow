@@ -29,7 +29,7 @@ function ScannedRow({ kind, row, ctx, onPress }) {
           <Txt v="label" style={{ fontSize: 15 }}>{name}</Txt>
           <Txt v="caption" c="muted">{kind.line(row.data, ctx)}</Txt>
           {row.changes.map((c) => <Txt key={c.key} v="caption">{`${c.label}: ${c.to}, was ${c.from || 'empty'}`}</Txt>)}
-          {check ? <Row style={{ gap: 4 }}><Icon name="triangle-alert" size={13} /><Txt v="caption" style={{ fontFamily: 'Nunito_800ExtraBold' }}>{check}</Txt></Row> : null}
+          {check ? <Row style={{ gap: 4 }}><Icon name="triangle-alert" size={13} /><Txt v="caption" style={{ fontFamily: 'Poppins_700Bold' }}>{check}</Txt></Row> : null}
         </View>
         <Badge tone={tone} style={{ alignSelf: 'center' }}>{tag}</Badge>
         <Icon name="chevron-right" size={18} />
@@ -73,7 +73,7 @@ export default function Review({ kind, found, ctx, opts, onBack, onSaved }) {
                 : <Button onPress={onSaved}>Everything is saved already</Button>}
           </>
         )}>
-        <Txt style={{ paddingHorizontal: 4, fontFamily: 'Nunito_700Bold' }}>{countLine(shown, result.mostlyDifferent)}</Txt>
+        <Txt style={{ paddingHorizontal: 4, fontFamily: 'Poppins_600SemiBold' }}>{countLine(shown, result.mostlyDifferent)}</Txt>
 
         {(replace || result.mostlyDifferent) && result.old.length ? (
           <Card pad={20}>

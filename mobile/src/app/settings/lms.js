@@ -14,7 +14,6 @@ import { Field, Select } from '@/ui/Field';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
 import { ConfirmDelete } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
 const PENDING = 'Adding your courses and assignments. This can take a minute.';
@@ -43,7 +42,7 @@ function BringAttendance({ subjects }) {
   });
   const useful = found && (found.added || found.changed);
   return (
-    <Section title="Bring in your attendance" small>
+    <Section title="Bring in your attendance">
       <Card>
         <View style={{ gap: 14 }}>
           <Txt v="bodySm">Your LMS does not let apps read who was present. You can copy it yourself, one subject at a time: open the course on the LMS, open Attendance, touch and hold, Select all, Copy, then paste it here.</Txt>
@@ -100,7 +99,7 @@ export default function Lms() {
 
   return (
     <>
-      <Screen data={d} loadingTiles={0} head={<View style={{ gap: 20 }}><TopBar plain /><BackHeader title="University LMS" /></View>}>
+      <Screen bar data={d} loadingTiles={0} head={<BackHeader title="University LMS" />}>
         {() => (!s.available ? (
           <Card><Txt v="card">Not ready yet</Txt><Txt v="bodySm" style={{ marginTop: 6 }}>Connecting to a university LMS is not switched on for FocusFlow yet. Until then you can scan a screenshot or add things yourself.</Txt></Card>
         ) : (

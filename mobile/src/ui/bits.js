@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Image, ScrollView, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { FONT } from '@/theme/tokens';
+import { FONT, GUTTER } from '@/theme/tokens';
 import { alpha, mix } from '@/theme/colour';
 import { useTheme } from '@/theme/ThemeProvider';
 import Clay from './Clay';
@@ -54,7 +54,7 @@ export function Pill({ active, onPress, children, flex, label }) {
 // Pills in one row that scrolls sideways.
 export function PillRow({ children }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -GUTTER }} contentContainerStyle={{ gap: 8, paddingHorizontal: GUTTER, paddingTop: 6, paddingBottom: 12 }}>
       {children}
     </ScrollView>
   );
@@ -137,7 +137,7 @@ export function ListRow({ icon, iconFill, tile, title, sub, subNode, value, righ
     <Row style={[{ gap: 12, minHeight: 56, padding: 12 }, style]}>
       {icon || tile ? <IconTile name={icon} fill={iconFill} c={iconFill ? colour : 'onSage'} flat={Boolean(iconFill)} radius={iconFill ? 12 : 16}>{tile}</IconTile> : null}
       <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-        {typeof title === 'string' ? <Txt v="label" c={colour} style={{ fontSize: 15 }}>{title}</Txt> : title}
+        {typeof title === 'string' ? <Txt v="label" c={colour}>{title}</Txt> : title}
         {subNode || (sub ? <Txt v="caption" c="muted">{sub}</Txt> : null)}
         {under ? end : null}
       </View>
@@ -210,25 +210,15 @@ export function EmptyState({ pose = 'book', size = 104, title, text, compact }) 
   );
 }
 
-const initials = (name) => String(name || '').trim().split(/\s+/).filter(Boolean).map((w) => [...w][0]).filter((_, i, a) => i === 0 || i === a.length - 1).join('').toUpperCase() || 'F';
-
-// The student's picture: a photo, their study buddy, or their initials.
+// The student's picture: a photo, or their study buddy.
 export function Avatar({ name, profile, size = 44 }) {
   const t = useTheme();
   const photo = profile?.avatarUrl;
   const buddy = BUDDIES.find((b) => b.id === profile?.mascot);
-  const radius = size > 60 ? 28 : 16;
-  if (photo || buddy) {
-    return (
-      <View style={{ width: size, height: size, borderRadius: radius, overflow: 'hidden', backgroundColor: t.c.surface2 }} accessibilityLabel={name}>
-        <Image source={photo ? { uri: photo } : buddy.image} style={{ width: size, height: size }} resizeMode={photo ? 'cover' : 'contain'} />
-      </View>
-    );
-  }
   return (
-    <Clay fill="coral" shadow={null} radius={radius} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <Txt c="onBrand" style={{ fontFamily: FONT.display, fontSize: size * 0.36, lineHeight: size * 0.46 }}>{initials(name)}</Txt>
-    </Clay>
+    <View style={{ width: size, height: size, borderRadius: size * 0.34, overflow: 'hidden', backgroundColor: t.c.surface, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={name}>
+      {photo || buddy ? <Image source={photo ? { uri: photo } : buddy.image} style={{ width: size, height: size }} resizeMode={photo ? 'cover' : 'contain'} /> : <Flo size={size * 0.86} still />}
+    </View>
   );
 }
 

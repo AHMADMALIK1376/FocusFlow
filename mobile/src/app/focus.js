@@ -14,7 +14,6 @@ import { Field, Select } from '@/ui/Field';
 import Ring from '@/ui/Ring';
 import Screen, { goBack } from '@/ui/Screen';
 import { AskSheet, Dialog } from '@/ui/Sheet';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
 const LENGTHS = [25, 45, 60];
@@ -141,10 +140,10 @@ export default function Focus() {
   const [finished, setFinished] = useState(null);
   const d = useAll({ subjects: '/subjects' }, CALENDAR, { sessions: finished ? '/focus/sessions' : null });
   const onDone = useCallback((s) => setFinished(s), []);
-  if (!ready) return <Screen onRefresh={null} />;
+  if (!ready) return <Screen bar onRefresh={null} />;
   const setup = !run && !finished;
   return (
-    <Screen onRefresh={null} head={<TopBar />}>
+    <Screen bar onRefresh={null}>
       {setup ? (
         <Row style={{ justifyContent: 'space-between', marginBottom: -8 }}>
           <IconButton icon="x" label="Close" onPress={() => goBack()} />

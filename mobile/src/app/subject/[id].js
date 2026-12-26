@@ -15,7 +15,6 @@ import Ring from '@/ui/Ring';
 import Screen, { goBack, Grid2, Section } from '@/ui/Screen';
 import { Part } from '@/ui/Status';
 import Tile from '@/ui/Tile';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 import { TextLink } from '@/features/AuthFrame';
 
@@ -28,7 +27,7 @@ export default function Subject() {
   const s = d.subjects?.find((x) => x.id === id);
 
   if (d.subjects && !s) {
-    return <Screen head={<Row><IconButton icon="chevron-left" label="Back" onPress={() => goBack('/subjects')} /></Row>}><EmptyState pose="sorry" title="This subject is gone" text="It was deleted, here or on the web." /></Screen>;
+    return <Screen bar head={<Row><IconButton icon="chevron-left" label="Back" onPress={() => goBack('/subjects')} /></Row>}><EmptyState pose="sorry" title="This subject is gone" text="It was deleted, here or on the web." /></Screen>;
   }
   const a = attendance(d.overview?.subjects?.find((r) => r.id === id));
   const grade = subjectGrade((d.grades || []).filter((g) => g.subjectId === id && g.score != null));
@@ -43,7 +42,7 @@ export default function Subject() {
 
   return (
     <>
-      <Screen tab="subjects" data={d} gap={24} head={<TopBar />}>
+      <Screen bar tab="subjects" data={d} gap={24}>
         {() => (
           <>
             <Clay fill={mix(s.color || t.c.brand, t.c.surface, 0.14)} style={{ padding: 16, gap: 12 }}>
@@ -70,7 +69,7 @@ export default function Subject() {
               <Part of={d.late.grades} height={140}><Tile center value={grade?.letter || 'No data'} valueSize={grade ? 36 : 26} label="Grade so far" onPress={() => router.push(`/grades/${id}`)} /></Part>
             </Grid2>
             {times.length && !s.isArchived ? <Button icon="check" onPress={markToday}>Mark attendance</Button> : null}
-            <Section title="Class schedule" small>
+            <Section title="Class schedule">
               <Card pad={4}>
                 {times.length ? times.map((x) => <ListRow key={x.id} icon="clock" title={x.day} sub={timeSpan(x.start, x.end)} value={roomText(x.room)} />)
                   : <EmptyState compact pose="timetable" title="No class times set" text="Add days, times and a room" />}

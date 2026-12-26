@@ -14,7 +14,6 @@ import Screen, { BackHeader, Section } from '@/ui/Screen';
 import { Part } from '@/ui/Status';
 import { ConfirmDelete, Sheet } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
 function HabitSheet({ habit, onClose }) {
@@ -70,7 +69,7 @@ export default function Habits() {
 
   return (
     <>
-      <Screen tab="progress" data={d} loadingTiles={0} head={<View style={{ gap: 20 }}><TopBar /><BackHeader title="Study streaks" right={<IconButton icon="plus" label="Add a habit" onPress={() => setSheet('new')} />} /></View>}>
+      <Screen bar tab="progress" data={d} loadingTiles={0} head={<BackHeader title="Study streaks" right={<IconButton icon="plus" label="Add a habit" onPress={() => setSheet('new')} />} />}>
         <Part of={d.late.focus}><Clay fill="sun" style={{ padding: 20 }}>
           <Row style={{ justifyContent: 'space-between', gap: 12 }}>
             <View style={{ flex: 1, gap: 4 }}>

@@ -13,7 +13,6 @@ import { DateField, Field, Select, TimeField } from '@/ui/Field';
 import Screen, { BackHeader, Grid2 } from '@/ui/Screen';
 import { ConfirmDelete, Sheet } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
 const VIEWS = [{ value: 'off', label: 'Days off' }, { value: 'moved', label: 'Moved classes' }];
@@ -107,9 +106,8 @@ export default function DaysOff() {
 
   return (
     <>
-      <Screen tab="progress" data={d} head={(
+      <Screen bar tab="progress" data={d} head={(
         <View style={{ gap: 20 }}>
-          <TopBar />
           <BackHeader title="Days off" right={canAdd ? <IconButton icon="plus" label={off ? 'Add days off' : 'Move a class'} onPress={() => setAdding(true)} /> : null} />
           <Segments label="Days off or moved classes" value={view} options={VIEWS} onChange={setView} />
         </View>

@@ -26,6 +26,6 @@ export const Problem = ({ children }) => (children ? <Txt v="label" c="focusInk"
 
 export const TextLink = ({ children, onPress, disabled, style }) => (
   <Press onPress={onPress} disabled={disabled} label={String(children)} role="link" hitSlop={12} style={style}>
-    <Txt v="bodySm" style={{ fontFamily: 'Nunito_800ExtraBold', textDecorationLine: 'underline' }}>{children}</Txt>
+    <Txt v="bodySm" style={{ fontFamily: 'Poppins_700Bold', textDecorationLine: 'underline' }}>{children}</Txt>
   </Press>
 );

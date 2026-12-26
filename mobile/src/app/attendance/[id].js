@@ -12,7 +12,6 @@ import Ring from '@/ui/Ring';
 import Screen, { BackHeader, Grid2, Section } from '@/ui/Screen';
 import { Sheet } from '@/ui/Sheet';
 import Tile from '@/ui/Tile';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
 const PAGE = 20;
@@ -47,7 +46,7 @@ export default function SubjectAttendance() {
   };
   return (
     <>
-      <Screen tab="progress" data={d} head={<View style={{ gap: 20 }}><TopBar /><BackHeader title={s?.name || 'Attendance'} dot={s ? <Dot color={s.color} size={12} /> : null} /></View>}
+      <Screen bar tab="progress" data={d} head={<BackHeader title={s?.name || 'Attendance'} dot={s ? <Dot color={s.color} size={12} /> : null} />}
         dock={s ? <Button icon="check" onPress={pick}>Mark a class</Button> : null}>
         <View style={{ alignItems: 'center', gap: 12, paddingVertical: 4 }}>
           <Ring size={160} stroke={12} value={a.pct || 0} label={a.pct == null ? 'Nothing marked yet' : `${a.pct} percent attendance`}><Txt v="hero" style={{ fontSize: 34, lineHeight: 42 }} maxFontSizeMultiplier={1.1}>{a.pct == null ? '--' : `${a.pct}%`}</Txt></Ring>

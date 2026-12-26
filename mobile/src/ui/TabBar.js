@@ -25,7 +25,7 @@ export default function TabBar({ current, onPress }) {
   if (typing) return null;
   const go = onPress || ((tab) => router.dismissTo(tab.href));
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: 8 + insets.bottom, alignItems: 'center' }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 10, right: 10, bottom: 8 + insets.bottom, alignItems: 'center' }}>
       <Clay fill="coral" shadow="clayBrand" radius={26} style={{ padding: 3, width: '100%', maxWidth: 640 }} accessibilityRole="tablist">
         <View style={{ flexDirection: 'row', gap: 2 }}>
           {TABS.map((tab) => {
@@ -34,7 +34,7 @@ export default function TabBar({ current, onPress }) {
               <Press key={tab.id} role="tab" label={tab.label} selected={on} onPress={() => go(tab)} style={{ flex: 1 }}>
                 <Clay fill={on ? 'surface' : 'transparent'} shadow={on ? 'neuSm' : null} radius={23} style={{ minHeight: 48, paddingVertical: 4, gap: 2, alignItems: 'center', justifyContent: 'center' }}>
                   <Icon name={tab.icon} size={19} c={on ? 'brandInk' : 'onBrand'} />
-                  <Txt v="micro" c={on ? 'brandInk' : 'onBrand'} style={{ fontFamily: 'Nunito_700Bold' }} numberOfLines={1} maxFontSizeMultiplier={1.1}>{tab.label}</Txt>
+                  <Txt v="micro" c={on ? 'brandInk' : 'onBrand'} style={{ fontFamily: 'Poppins_600SemiBold' }} numberOfLines={1} maxFontSizeMultiplier={1.1}>{tab.label}</Txt>
                 </Clay>
               </Press>
             );

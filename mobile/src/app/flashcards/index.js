@@ -10,7 +10,6 @@ import Button, { IconButton } from '@/ui/Button';
 import { Field, Select } from '@/ui/Field';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
 import { Sheet } from '@/ui/Sheet';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
 function NewDeck({ subjects, onClose }) {
@@ -42,7 +41,7 @@ export default function Flashcards() {
   const first = decks.find((x) => x.dueCount);
   return (
     <>
-      <Screen tab="progress" data={d} head={<View style={{ gap: 20 }}><TopBar /><BackHeader title="Flashcards" right={<IconButton icon="plus" label="Add a deck" onPress={() => setAdding(true)} />} /></View>}>
+      <Screen bar tab="progress" data={d} head={<BackHeader title="Flashcards" right={<IconButton icon="plus" label="Add a deck" onPress={() => setAdding(true)} />} />}>
         {!decks.length ? (
           <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>
             <EmptyState pose="book" title="No decks yet" text="Make a deck of questions and answers, then test yourself a little every day" />

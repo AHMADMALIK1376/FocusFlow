@@ -55,6 +55,9 @@ export function nearDay(s, now = new Date()) {
   return n > 1 && n < 7 ? dayName(parseYmd(s)) : fullDay(s);
 }
 
+// The time of a moment, like "10:50 AM".
+export const clockOf = (at) => { const x = new Date(at); return fmt12(`${x.getHours()}:${String(x.getMinutes()).padStart(2, '0')}`); };
+
 // "11:00 AM to 12:30 PM"
 export const timeSpan = (a, b) => [fmt12(a), fmt12(b)].filter(Boolean).join(' to ');
 // "9:00 to 10:30 AM" when both halves share AM or PM

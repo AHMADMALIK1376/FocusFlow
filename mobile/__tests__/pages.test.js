@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { isHere, openPage, PAGES, SETTINGS } from '@/lib/pages';
 
-const all = [...PAGES.flatMap((g) => g.items), SETTINGS];
+const all = [...PAGES, SETTINGS];
 const go = (href, from) => {
   const calls = [];
   const note = (name) => (x) => { calls.push(x ? `${name} ${x}` : name); };

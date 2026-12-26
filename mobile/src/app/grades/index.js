@@ -14,7 +14,6 @@ import Ring from '@/ui/Ring';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
 import { Dialog } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
-import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
 
 function Target({ open, onClose, value, update }) {
@@ -45,9 +44,8 @@ export default function Grades() {
   const past = pastTerms(d.gpa?.subjects, d.subjects);
   return (
     <>
-      <Screen tab="progress" data={d} head={(
+      <Screen bar tab="progress" data={d} head={(
         <View style={{ gap: 20 }}>
-          <TopBar />
           <BackHeader title="Grades" right={<IconButton icon="scan-line" label="Scan marks" onPress={() => router.push('/scan?kind=marks')} />} />
         </View>
       )}>
