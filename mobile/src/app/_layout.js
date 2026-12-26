@@ -18,6 +18,7 @@ import { listen, syncReminders } from '@/lib/notifications';
 import { usePrefs } from '@/lib/prefs';
 import { SessionProvider, useSession } from '@/lib/session';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
+import Splash from '@/ui/Splash';
 import { ToastProvider, useToast } from '@/ui/Toast';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -28,10 +29,12 @@ export function ErrorBoundary(props) {
 
 // Tells the alarm screen, which is not part of these screens, the app's colours and the student's buddy.
 function AlarmLook() {
-  const { c } = useTheme();
+  const { c, folder } = useTheme();
+  const { user } = useSession();
   const { prefs } = usePrefs();
   const buddy = prefs.profile.mascot || 'flo';
-  useEffect(() => { setLook({ buddy, colours: { heroStart: c.heroStart, brand: c.brand, brandInk: c.brandInk, surface: c.surface, ink: c.ink, logo: c.logo, sun: c.sun } }); }, [c, buddy]);
+  const name = String(prefs.profile.displayName || user?.fullName || '').trim().split(/\s+/)[0];
+  useEffect(() => { setLook({ buddy, name, colours: { heroStart: c.heroStart, brand: c.brand, brandInk: c.brandInk, onBrand: c.onBrand, surface: c.surface, ink: c.ink, muted: c.muted, logo: c.logo, canvas: c.canvas, highlight: c.highlight, folder: folder.brand.back } }); }, [c, folder, buddy, name]);
   return null;
 }
 
@@ -50,7 +53,6 @@ function Screens() {
     if (signedIn && needsSetup) router.replace('/setup');
     else if (!signedIn && !started.current) router.replace('/welcome');
     started.current = true;
-    SplashScreen.hideAsync().catch(() => {});
   }, [status, signedIn, needsSetup]);
   // Taps on notifications: the app may still be opening, so it waits for the sign-in to be known.
   const open = useRef(null);
@@ -96,6 +98,9 @@ function Screens() {
           <Stack.Screen name="days-off" />
           <Stack.Screen name="alarms/index" />
           <Stack.Screen name="alarms/sound" />
+          <Stack.Screen name="alarms/wake" />
+          <Stack.Screen name="alarms/background" />
+          <Stack.Screen name="answer" options={{ animation: 'fade' }} />
           <Stack.Screen name="focus" />
           <Stack.Screen name="focus-history" />
           <Stack.Screen name="settings/index" />
@@ -127,6 +132,8 @@ function Screens() {
   );
 }
 
+const Opening = () => <Splash ready={useSession().status !== 'loading'} />;
+
 export default function RootLayout() {
   const [loaded, failed] = useFonts({ Fredoka_600SemiBold, Fredoka_700Bold, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold });
   if (!loaded && !failed) return null;
@@ -136,6 +143,7 @@ export default function RootLayout() {
         <SessionProvider>
           <ToastProvider>
             <Screens />
+            <Opening />
           </ToastProvider>
         </SessionProvider>
       </ThemeProvider>

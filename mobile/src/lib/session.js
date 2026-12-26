@@ -22,11 +22,12 @@ export function SessionProvider({ children }) {
     setState({ status: 'in', user, needsSetup, notice: '' });
   }, []);
 
-  const leave = useCallback(async (notice = '', keepFocus = false) => {
-    if (keepFocus) await holdFocus((await readJson(KEY))?.user?.email); else forgetFocus();
+  // ranOut: the server ended the sign-in, not the student.
+  const leave = useCallback(async (notice = '', ranOut = false) => {
+    if (ranOut) await holdFocus((await readJson(KEY))?.user?.email); else forgetFocus();
     await remove(KEY);
     await clearData();
-    cancelLocal();
+    cancelLocal(ranOut);
     setState({ status: 'out', user: null, needsSetup: false, notice });
   }, []);
 

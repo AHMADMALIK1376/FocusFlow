@@ -1,14 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 import { router } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { fmt12 } from '@web/features/schedule/todayClasses';
 import AllowInSettings from '@/features/AllowInSettings';
-import { beforeText, changeAlarms, DEFAULTS, openPhoneSettings, planAlarms, setAlarms, supported, TONES, tryAlarm, useAlarms } from '@/lib/alarms';
+import { beforeText, changeAlarms, DEFAULTS, GROUPS, nextWake, openPhoneSettings, planAlarms, planWakes, saveWake, setAlarms, supported, TONES, tryAlarm, useAlarms, wakeDays, whenText } from '@/lib/alarms';
 import { useAction, useAll, useNow } from '@/lib/data';
 import { clockOf, nearDay, ymd } from '@/lib/dates';
+import { watchLms } from '@/lib/lmsWatch';
 import { allowNotifications } from '@/lib/notifications';
 import { usePrefs } from '@/lib/prefs';
 import { CALENDAR } from '@/lib/study';
-import { Card, Dot, Flo, Lines, ListRow, Row, Switch } from '@/ui/bits';
+import { alpha } from '@/theme/colour';
+import { FONT } from '@/theme/tokens';
+import { useTheme } from '@/theme/ThemeProvider';
+import { Card, Dot, Flo, Lines, ListRow, Row, Segments, Switch } from '@/ui/bits';
 import { BUDDIES } from '@/ui/buddies';
 import Button from '@/ui/Button';
 import Clay from '@/ui/Clay';
@@ -17,14 +23,10 @@ import Icon from '@/ui/Icon';
 import Press from '@/ui/Press';
 import Screen, { BackHeader, Grid2 } from '@/ui/Screen';
 import { Sheet } from '@/ui/Sheet';
-import { useToast } from '@/ui/Toast';
+import { LengthWheels, TimeWheels } from '@/ui/Wheel';
 import Txt from '@/ui/Txt';
 
-const CHOICES = {
-  beforeExam: { title: 'Ring before an exam', list: [30, 60, 120, 180, 1440], text: (m) => `${beforeText(m)} before` },
-  beforeDeadline: { title: 'Ring before a deadline', list: [60, 180, 360, 720, 1440], text: (m) => `${beforeText(m)} before it is due` },
-  snooze: { title: 'Snooze', list: [5, 10, 15], text: beforeText },
-};
+const SNOOZE = [5, 10, 15, 20, 30];
 // What the phone has to allow, in the order it matters. `on`: the name in useAlarms().phone.
 const ALLOW = [
   { on: 'notifications', title: 'Notifications', sub: 'An alarm cannot show without them' },
@@ -33,24 +35,51 @@ const ALLOW = [
   { on: 'volume', title: 'Alarm volume', sub: 'It is at zero, so you would hear nothing' },
 ];
 
+// When one kind of alarm rings: how long before or after, a time of day, or for LMS work as soon as it is found.
+function TimeSheet({ kind: k, value, onClose }) {
+  const [v, setV] = useState(value);
+  const said = k.when === 'found' ? (v ? `Tells you every day at ${fmt12(v)}` : 'Rings when it is found') : k.when === 'clock' ? `Rings at ${fmt12(v)}` : v ? `Rings ${beforeText(v)} ${k.each}` : `Rings ${whenText(k, 0).toLowerCase()}`;
+  return (
+    <Sheet open onClose={onClose} title={k.title}>
+      <View style={{ gap: 14 }}>
+        <Txt v="caption" c="muted">{k.ask}</Txt>
+        {k.when === 'found' ? (
+          <>
+            <Segments label={k.ask} value={v ? 'time' : 'found'} options={[{ value: 'found', label: 'When found' }, { value: 'time', label: 'Once a day' }]} onChange={(x) => setV(x === 'time' ? '18:00' : '')} />
+            <Txt v="caption" c="muted">Your phone looks about every 15 minutes, and less often when it saves battery.{v ? '' : ' What it finds at night rings at 7:00 AM.'}</Txt>
+          </>
+        ) : null}
+        {typeof v !== 'string' ? <LengthWheels value={v} onChange={setV} /> : v ? <TimeWheels value={v} onChange={setV} /> : null}
+        <Txt v="label" center>{said}</Txt>
+        <View style={{ gap: 12 }}>
+          <Button onPress={() => { changeAlarms({ [k.at]: v }); onClose(); }}>Save</Button>
+          <Button kind="neu" onPress={onClose}>Cancel</Button>
+        </View>
+      </View>
+    </Sheet>
+  );
+}
+
 export default function Alarms() {
-  const toast = useToast();
+  const t = useTheme();
   const now = useNow();
   const { prefs } = usePrefs();
   const alarms = useAlarms();
-  const [choosing, setChoosing] = useState(null); // a key of CHOICES
+  const [timing, setTiming] = useState(null); // one of KINDS
+  const [snoozing, setSnoozing] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  const d = useAll({ subjects: '/subjects', exams: '/exams', assignments: '/assignments' }, CALENDAR);
+  const d = useAll({ subjects: '/subjects', exams: '/exams', assignments: '/assignments' }, { ...CALENDAR, routines: '/routines', attendance: '/subject-attendance/all' });
   const s = alarms?.settings || DEFAULTS;
-  const { subjects, exams, assignments, overrides, moves } = d;
-  useEffect(() => { if (subjects && exams && assignments) setAlarms({ subjects, exams, assignments, calendar: { overrides, moves } }); }, [subjects, exams, assignments, overrides, moves]);
+  const { subjects, exams, assignments, routines, attendance, overrides, moves } = d;
+  useEffect(() => { if (subjects && exams && assignments) setAlarms({ subjects, exams, assignments, routines, attendance, calendar: { overrides, moves } }); }, [subjects, exams, assignments, routines, attendance, overrides, moves]);
 
-  const plan = planAlarms({ subjects, exams, assignments, calendar: d, settings: s, now });
-  const next = plan.find((a) => !s.off.includes(a.id));
+  const plan = planAlarms({ subjects, exams, assignments, routines, attendance, calendar: d, settings: s, now });
+  const wakes = planWakes(s.wakes, now);
+  const next = [...wakes, ...(s.on ? plan.filter((a) => !s.off.includes(a.id)) : [])].sort((a, b) => a.at - b.at)[0];
   const day = plan[0] && ymd(new Date(plan[0].at));
   const soon = plan.filter((a) => ymd(new Date(a.at)) === day);
-  const colourOf = (a) => (a.kind === 'class' ? subjects.find((x) => x.schedule?.some((k) => a.id.startsWith(`class:${k.id}:`)))?.color : null);
-  const missing = s.on && alarms?.phone ? ALLOW.filter((x) => !alarms.phone[x.on] && (x.on !== 'fullScreen' || s.full)) : [];
+  const colourOf = (a) => subjects?.find((x) => x.schedule?.some((k) => a.id.startsWith(`class:${k.id}:`) || a.id.startsWith(`att:${k.id}:`)))?.color;
+  const missing = (s.on || wakes.length) && alarms?.phone ? ALLOW.filter((x) => !alarms.phone[x.on] && (x.on !== 'fullScreen' || s.full)) : [];
 
   const allow = async (what) => {
     if (what !== 'notifications') openPhoneSettings(what);
@@ -58,15 +87,25 @@ export default function Alarms() {
   };
   const power = useAction(async () => {
     await changeAlarms({ on: !s.on });
+    watchLms();
     if (!s.on && !(await allowNotifications())) setBlocked(true);
   });
-  const ring = useAction(async () => { await tryAlarm(5); toast('Rings in 5 seconds. You can switch the screen off now.'); });
-  const row = (key, title, sub, choice) => (
-    <ListRow title={title} style={{ paddingHorizontal: 0 }} right={<Switch on={s[key]} onChange={(v) => changeAlarms({ [key]: v })} label={title} />}
-      subNode={choice ? <Press onPress={() => setChoosing(choice)} label={`${title}: ${sub}. Change`} hitSlop={10} style={{ alignSelf: 'flex-start' }}><Txt v="caption" c="brandInk" style={{ textDecorationLine: 'underline' }}>{sub}</Txt></Press> : <Txt v="caption" c="muted">{sub}</Txt>} />
-  );
+  const flip = async (key, on) => { await changeAlarms({ [key]: on }); if (key === 'lms') watchLms(); };
+  const row = (key, title, sub) => <ListRow key={key} title={title} sub={sub} style={{ paddingHorizontal: 0 }} right={<Switch on={s[key]} onChange={(v) => flip(key, v)} label={title} />} />;
+  const kindRow = (k) => {
+    const when = whenText(k, s[k.at]);
+    return (
+      <ListRow key={k.key} title={k.title} style={{ paddingHorizontal: 0 }} right={<Switch on={s[k.key]} onChange={(v) => flip(k.key, v)} label={k.title} />}
+        subNode={(
+          <Press onPress={() => setTiming(k)} label={`${k.title}: ${when}. Change the time`} hitSlop={6} style={{ alignSelf: 'flex-start', marginTop: 5 }}>
+            <Clay fill="surface2" shadow="neuSm" radius={17} style={{ minHeight: 34, paddingHorizontal: 12, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Icon name="clock" size={14} c="brandInk" /><Txt v="caption" style={{ flexShrink: 1, fontFamily: FONT.semi, fontSize: 12.5 }}>{when}</Txt><Icon name="chevron-down" size={14} c="brandInk" />
+            </Clay>
+          </Press>
+        )} />
+    );
+  };
   const mascot = BUDDIES.find((b) => b.id === (s.mascot || prefs.profile.mascot));
-  const choice = CHOICES[choosing];
 
   return (
     <>
@@ -76,7 +115,7 @@ export default function Alarms() {
           <Card tone="blush" pad={20}>
             <View style={{ gap: 12 }}>
               <Txt v="card">Alarms are off</Txt>
-              <Txt v="bodySm">Turn them on and your phone rings before every class, exam and deadline, also when it is locked and FocusFlow is closed.</Txt>
+              <Txt v="bodySm">Turn them on and your phone rings before every class, exam and deadline, also when it is locked and FocusFlow is closed. Wake-up alarms work without this.</Txt>
               <Button size="md" icon="bell" onPress={() => power.run()} busy={power.busy}>Turn on alarms</Button>
             </View>
           </Card>
@@ -90,9 +129,9 @@ export default function Alarms() {
             </View>
           </Card>
         ) : null}
-        {s.on ? (
-          <Folder tone="brand" icon="bell" label="Next alarm" badge={next ? nearDay(ymd(new Date(next.at)), now) : null} link="Hear it now" onPress={() => ring.run()}
-            name={next ? `Next alarm, ${nearDay(ymd(new Date(next.at)), now)} ${clockOf(next.at)}, ${next.title}. Hear it now` : 'No alarm this week. Hear how it rings'}>
+        {supported && (s.on || next) ? (
+          <Folder tone="brand" icon="bell" label="Next alarm" badge={next ? nearDay(ymd(new Date(next.at)), now) : null} link="See how it rings" onPress={() => tryAlarm(next?.kind || 'class', 1)}
+            name={next ? `Next alarm, ${nearDay(ymd(new Date(next.at)), now)} ${clockOf(next.at)}, ${next.title}. See how it rings` : 'No alarm this week. See how it rings'}>
             <FTxt v="huge">{next ? clockOf(next.at) : 'None'}</FTxt>
             <FTxt style={{ fontSize: 13.5, lineHeight: 19 }}>{next ? [next.title, next.hours, next.place].filter(Boolean).join(', ') : 'Nothing to ring for in the coming week'}</FTxt>
           </Folder>
@@ -105,32 +144,40 @@ export default function Alarms() {
           <Folder tone="sage" icon="user" label="Mascot" link="Change" onPress={() => router.push('/alarms/sound')} name={`Mascot: ${mascot?.name || 'Flo'}. Change`}>
             <Row style={{ gap: 10 }}>
               {mascot ? <Image source={mascot.image} style={{ width: 48, height: 48 }} resizeMode="contain" /> : <Flo size={50} />}
-              <View style={{ flex: 1, minWidth: 0 }}><FTxt v="mid">{mascot?.name || 'Flo'}</FTxt><FTxt>Plays the drum</FTxt></View>
+              <View style={{ flex: 1, minWidth: 0 }}><FTxt v="mid">{mascot?.name || 'Flo'}</FTxt><FTxt>On every alarm</FTxt></View>
             </Row>
           </Folder>
         </Grid2>
         <Card>
-          <Txt v="head">Ring before</Txt>
-          <Txt v="caption" c="muted">How long before each class</Txt>
-          <Row style={{ gap: 8, marginTop: 12 }}>
-            {[5, 10, 15, 30].map((m) => (
-              <Press key={m} onPress={() => changeAlarms({ before: m })} label={`${m} minutes before`} selected={s.before === m} style={{ flex: 1 }}>
-                <Clay fill={s.before === m ? 'coral' : 'surface2'} shadow={s.before === m ? 'clayBrand' : 'neuInset'} radius={18} style={{ minHeight: 46, alignItems: 'center', justifyContent: 'center' }}>
-                  <Txt v="card" c={s.before === m ? 'onBrand' : 'ink'} style={{ fontSize: 14, lineHeight: 18 }}>{`${m} min`}</Txt>
-                </Clay>
-              </Press>
-            ))}
+          <Row style={{ justifyContent: 'space-between', gap: 12 }}>
+            <Txt v="head" style={{ flex: 1 }}>Wake-up alarms</Txt>
+            <Press onPress={() => router.push('/alarms/wake')} label="Add a wake-up alarm" hitSlop={14}><Txt v="card" c="brandInk" style={{ fontSize: 14, lineHeight: 20 }}>Add</Txt></Press>
           </Row>
+          {s.wakes.length ? (
+            <Lines>
+              {[...s.wakes].sort((a, b) => a.time.localeCompare(b.time)).map((w) => {
+                const on = Boolean(nextWake(w, now)); // one that rings once is off after it rang
+                return (
+                  <ListRow key={w.id} title={<Txt v="card" style={{ fontSize: 20, lineHeight: 26 }}>{fmt12(w.time)}</Txt>} sub={[w.name, wakeDays(w.days)].filter(Boolean).join(' · ')} style={{ paddingHorizontal: 0 }}
+                    label={`${fmt12(w.time)}, ${wakeDays(w.days)}. Change`} onPress={() => router.push(`/alarms/wake?id=${w.id}`)} right={<Switch on={on} onChange={(v) => saveWake({ ...w, on: v })} label={`${fmt12(w.time)} wake-up alarm`} />} />
+                );
+              })}
+            </Lines>
+          ) : <Txt v="caption" c="muted" style={{ marginTop: 4 }}>Set one like on your phone: the time, the days, a name and a tone</Txt>}
         </Card>
-        <Card>
-          <Txt v="head">What to ring for</Txt>
-          <Lines>
-            {row('classes', 'Every class', 'Before each class in your timetable')}
-            {row('exams', 'Exams, quizzes and vivas', CHOICES.beforeExam.text(s.beforeExam), 'beforeExam')}
-            {row('deadlines', 'Deadlines', CHOICES.beforeDeadline.text(s.beforeDeadline), 'beforeDeadline')}
-          </Lines>
-        </Card>
-        {soon.length ? (
+        <Folder icon="palette" label="Alarm background" row onPress={() => router.push('/alarms/background')} name={`Alarm background: ${s.background}. Change`}>
+          <LinearGradient colors={s.background === 'plain' ? [t.c.canvas, t.c.canvas] : [t.c.heroStart, t.c.brandInk]} style={{ width: 40, height: 40, borderRadius: 14, borderWidth: 2, borderColor: alpha(t.c.border, 0.4) }} />
+          <View style={{ flex: 1, minWidth: 0 }}><FTxt v="mid">{s.background === 'plain' ? 'Plain' : 'Coral'}</FTxt><FTxt>Coral or plain</FTxt></View>
+          <Icon name="chevron-right" size={18} c="muted" />
+        </Folder>
+        {GROUPS.map((g) => (
+          <Card key={g.title}>
+            <Txt v="head">{g.title}</Txt>
+            {g.sub ? <Txt v="caption" c="muted">{g.sub}</Txt> : null}
+            <Lines>{g.kinds.map(kindRow)}</Lines>
+          </Card>
+        ))}
+        {s.on && soon.length ? (
           <Card>
             <Row style={{ justifyContent: 'space-between', gap: 12 }}>
               <Txt v="head" style={{ flex: 1 }}>{nearDay(day, now)}</Txt>
@@ -139,7 +186,7 @@ export default function Alarms() {
             <Lines>
               {soon.map((a) => (
                 <ListRow key={a.id} title={<Row style={{ gap: 8 }}><Dot color={colourOf(a)} /><Txt v="label" style={{ flex: 1 }}>{a.title}</Txt></Row>} style={{ paddingHorizontal: 0 }}
-                  sub={[`Rings ${clockOf(a.at)}`, a.kind === 'class' ? a.hours : `${a.kind === 'exam' ? 'Starts ' : ''}${a.hours}`, a.place].filter(Boolean).join(' · ')}
+                  sub={[`Rings ${clockOf(a.at)}`, a.kind === 'exam' ? `Starts ${a.hours}` : a.hours, a.place].filter(Boolean).join(' · ')}
                   right={<Switch on={!s.off.includes(a.id)} onChange={(v) => changeAlarms({ off: v ? s.off.filter((x) => x !== a.id) : [...s.off, a.id] })} label={`Ring for ${a.title}`} />} />
               ))}
             </Lines>
@@ -150,7 +197,7 @@ export default function Alarms() {
           <Lines>
             {row('full', 'Fill the whole screen', 'Also when the screen is off or locked')}
             {row('vibrate', 'Vibrate', 'Together with the tone')}
-            <ListRow title="Snooze" sub="Rings again after this long" style={{ paddingHorizontal: 0 }} onPress={() => setChoosing('snooze')} right={<Txt v="label" c="brandInk">{beforeText(s.snooze)}</Txt>} label={`Snooze, ${beforeText(s.snooze)}. Change`} />
+            <ListRow title="Snooze" sub="Rings again after this long" style={{ paddingHorizontal: 0 }} onPress={() => setSnoozing(true)} right={<Txt v="label" c="brandInk">{beforeText(s.snooze)}</Txt>} label={`Snooze, ${beforeText(s.snooze)}. Change`} />
           </Lines>
         </Card>
         <Card>
@@ -164,9 +211,10 @@ export default function Alarms() {
           </Row>
         </Card>
       </Screen>
-      <Sheet open={choosing} onClose={() => setChoosing(null)} title={choice?.title}>
+      {timing ? <TimeSheet kind={timing} value={s[timing.at]} onClose={() => setTiming(null)} /> : null}
+      <Sheet open={snoozing} onClose={() => setSnoozing(false)} title="Snooze">
         <View style={{ marginHorizontal: -12 }}>
-          {choice?.list.map((m) => <ListRow key={m} title={choice.text(m)} right={m === s[choosing] ? <Icon name="check" c="brandInk" /> : null} onPress={() => { setChoosing(null); changeAlarms({ [choosing]: m }); }} />)}
+          {SNOOZE.map((m) => <ListRow key={m} title={beforeText(m)} right={m === s.snooze ? <Icon name="check" c="brandInk" /> : null} onPress={() => { setSnoozing(false); changeAlarms({ snooze: m }); }} />)}
         </View>
       </Sheet>
       <AllowInSettings open={blocked} onClose={() => setBlocked(false)} />

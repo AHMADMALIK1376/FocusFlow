@@ -36,9 +36,14 @@ class AlarmModule : Module() {
       Alarms.add(context, JSONObject(alarm))
     }
 
-    AsyncFunction("clear") {
-      RingService.send(context, RingService.STOP)
-      Alarms.clear(context)
+    AsyncFunction("setWakes") { wakes: String, options: String ->
+      Alarms.saveOptions(context, options)
+      Alarms.replaceWakes(context, wakes)
+    }
+
+    AsyncFunction("clear") { keepWakes: Boolean ->
+      if (!keepWakes) RingService.send(context, RingService.STOP)
+      Alarms.clear(context, keepWakes)
     }
 
     // Which of the phone's own settings still stand in the way.

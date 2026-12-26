@@ -36,7 +36,7 @@ export default function AlarmSound() {
     changeAlarms({ tone });
     if (playing === tone) { stopTone(); setPlaying(null); } else { hearTone(tone); setPlaying(tone); }
   };
-  const ring = useAction(async () => { await stopTone(); setPlaying(null); await tryAlarm(5); toast('Rings in 5 seconds. You can switch the screen off now.'); });
+  const ring = useAction(async () => { await stopTone(); setPlaying(null); await tryAlarm('class', 5); toast('Rings in 5 seconds. You can switch the screen off now.'); });
   const row = (key, title, sub) => <ListRow title={title} sub={sub} style={{ paddingHorizontal: 0 }} right={<Switch on={s[key]} onChange={(v) => changeAlarms({ [key]: v })} label={title} />} />;
   const on = mix(t.c.brand, t.c.surface, 0.13);
 
@@ -69,7 +69,7 @@ export default function AlarmSound() {
       </Card>
       <Card>
         <Txt v="head">Who wakes you up</Txt>
-        <Txt v="caption" c="muted">Your pick plays the drum on the alarm screen</Txt>
+        <Txt v="caption" c="muted">Your pick appears on every alarm</Txt>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12, marginHorizontal: -5, rowGap: 10 }}>
           {[{ id: 'flo', name: 'Flo' }, ...BUDDIES].map((b) => (
             <View key={b.id} style={{ width: '33.33%', paddingHorizontal: 5 }}>

@@ -5,6 +5,7 @@ import * as Notifications from 'expo-notifications';
 import { alarmsOn, clearAlarms, setAlarms } from './alarms';
 import { api, post, put } from './api';
 import { refresh } from './data';
+import { lookForNews, watchLms } from './lmsWatch';
 import { planReminders } from './reminders';
 import { readJson, writeJson } from './storage';
 import { CALENDAR } from './study';
@@ -60,9 +61,9 @@ export async function turnOff() {
 
 const cancelAll = () => (ON ? Notifications.cancelAllScheduledNotificationsAsync().catch(() => {}) : undefined);
 let turn = 0; // goes up when the reminders are cleared, so a sync already under way does not put them back
-export async function cancelLocal() {
+export async function cancelLocal(keepWakes) {
   turn += 1;
-  if (ON) await clearAlarms();
+  if (ON) await Promise.all([clearAlarms(keepWakes), watchLms(false)]);
   await cancelAll();
 }
 
@@ -89,11 +90,13 @@ export async function syncReminders() {
   if (busy) { again = true; return busy; }
   busy = (async () => {
     const state = await reminderState();
+    watchLms();
+    lookForNews().catch(() => {});
     if (!state.on && !(await alarmsOn())) return;
     const mine = turn;
-    const [subjects, exams, assignments, attendance, settings, overrides, moves] = await Promise.all(['/subjects', '/exams', '/assignments', '/subject-attendance/all', '/notify/settings', CALENDAR.overrides, CALENDAR.moves].map((p) => api(p)));
+    const [subjects, exams, assignments, attendance, routines, settings, overrides, moves] = await Promise.all(['/subjects', '/exams', '/assignments', '/subject-attendance/all', '/routines', '/notify/settings', CALENDAR.overrides, CALENDAR.moves].map((p) => api(p)));
     if (mine !== turn) return;
-    await setAlarms({ subjects, exams, assignments, calendar: { overrides, moves } });
+    await setAlarms({ subjects, exams, assignments, attendance, routines, calendar: { overrides, moves } });
     if (!state.on) return;
     await setUp();
     const plan = planReminders({ subjects, exams, assignments, attendance, settings, calendar: { overrides, moves } });
@@ -118,6 +121,11 @@ export async function handleResponse(response) {
   if (action === Notifications.DEFAULT_ACTION_IDENTIFIER) return { url: data.url || '/' };
   await Notifications.dismissNotificationAsync(response.notification.request.identifier).catch(() => {});
   if (action === 'notYet') return { url: '/plan' };
+  return saveAnswer(action, data);
+}
+
+// action: 'Present', 'Absent', 'Cancelled' or 'submitted'. Also used by the buttons of an alarm (app/answer.js).
+export async function saveAnswer(action, data) {
   try {
     if (action === 'submitted' && data.assignmentId) await put(`/assignments/${data.assignmentId}/move`, { columnId: 'col-done', order: 0 });
     else if (action === 'submitted') {

@@ -14,7 +14,7 @@ export const DEFAULTS = {
 };
 
 export const SIT = ['Exam', 'Quiz', 'Test', 'Viva', 'Practical', 'Presentation'];
-const MARKED = ['Exam', 'Quiz', 'Test'];
+export const MARKED = ['Exam', 'Quiz', 'Test'];
 const at = (day, minutes) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(minutes / 60), minutes % 60);
 const before = (date, minutes) => new Date(date.getTime() - minutes * 60000);
 const minutesOf = (hhmm) => { const m = /^(\d{1,2}):(\d{2})/.exec(hhmm || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };

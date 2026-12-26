@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mascot holding a ringing clock</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+svg.stage{display:block;width:100%;height:100%}
+:root{--sleeve:#e8706c;--hand:#e8706c}
+.nod{transform-origin:160px 236px;animation:nod 1.3s ease-in-out infinite alternate}
+@keyframes nod{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(5px) rotate(2deg)}}
+.face2{animation:face 2.6s steps(1) infinite}
+@keyframes face{0%{opacity:0}70%{opacity:1}}
+.face1{animation:face1 2.6s steps(1) infinite}
+@keyframes face1{0%{opacity:1}70%{opacity:0}}
+.tock{transform-origin:160px 298px;animation:tock .24s ease-in-out infinite alternate}
+.mh,.hh{transform-origin:160px 244px;animation:turn 3s linear infinite}
+.hh{animation:none}
+@keyframes tock{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.face2,.hits{opacity:0}}
+</style>
+</head>
+<body>
+<svg class="stage" viewBox="0 0 320 300" role="img" aria-label="Your study buddy holding a ringing clock">
+<defs><clipPath id="floor"><rect x="-40" y="-60" width="400" height="322"/></clipPath></defs>
+<g clip-path="url(#floor)"><g class="nod"><svg class="face1 bust"><image/></svg><svg class="face2 bust"><image/></svg></g></g>
+<g class="tock"><path d="M126 282L114 298M194 282L206 298" stroke="#4a4557" stroke-width="9" stroke-linecap="round"/><circle cx="126" cy="203" r="15" fill="#ffd400"/><circle cx="194" cy="203" r="15" fill="#ffd400"/><path d="M160 196V186M150 185H170" stroke="#4a4557" stroke-width="6" stroke-linecap="round"/><circle cx="160" cy="244" r="50" fill="#3f8a63"/><circle cx="160" cy="244" r="39" fill="#fffdf9"/><path d="M160 211v6M160 271v6M127 244h6M187 244h6" stroke="#cbbfae" stroke-width="4" stroke-linecap="round"/><path class="hh" d="M160 244L176 252" stroke="#342e3e" stroke-width="6" stroke-linecap="round"/><path class="mh" d="M160 244V218" stroke="#ec706d" stroke-width="5" stroke-linecap="round"/><circle cx="160" cy="244" r="5" fill="#342e3e"/>
+<path d="M104 194C78 202 70 224 98 244" fill="none" style="stroke:var(--sleeve)" stroke-width="21" stroke-linecap="round"/><path d="M216 194C242 202 250 224 222 244" fill="none" style="stroke:var(--sleeve)" stroke-width="21" stroke-linecap="round"/><circle cx="106" cy="248" r="14" style="fill:var(--hand)" stroke="#342e3e" stroke-opacity=".18" stroke-width="1.5"/><circle cx="214" cy="248" r="14" style="fill:var(--hand)" stroke="#342e3e" stroke-opacity=".18" stroke-width="1.5"/></g>
+</svg>
+<script>
+// ?m=cap picks the mascot. Its picture holds two faces side by side; Flo's is taller than the others.
+(function () {
+  var who = {flo:["#e8706c","#e8706c"],cap:["#2f6b41","#f7c39b"],beard:["#26262c","#e9a578"],sloth:["#b39b7f","#8b7359"],radio:["#8a4a22","#e8d9b8"],rocket:["#d93a3f","#f3ead2"],goggle:["#ee7d1d","#4a4746"],toaster:["#8fc3f0","#c8d0da"],antenna:["#a5502c","#5b3324"],box:["#e2646c","#f3ece1"],violet:["#a98be0","#e6dcf5"]};
+  var id = new URLSearchParams(location.search).get("m");
+  if (!Object.prototype.hasOwnProperty.call(who, id)) id = "flo";
+  var root = document.documentElement.style, flo = id === "flo", h = flo ? 330 : 270;
+  root.setProperty("--sleeve", who[id][0]);
+  root.setProperty("--hand", who[id][1]);
+  document.querySelectorAll(".bust").forEach(function (box, i) {
+    var set = function (el, a) { for (var k in a) el.setAttribute(k, a[k]); };
+    set(box, { x: flo ? 60 : 25, y: flo ? 4 : -50, width: flo ? 200 : 270, height: flo ? 244 : 270, viewBox: i * 270 + " 0 270 " + h });
+    set(box.firstElementChild, { href: "faces/" + id + ".webp", width: 540, height: h });
+  });
+})();
+</script>
+</body>
+</html>

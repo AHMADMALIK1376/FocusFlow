@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mascot holding a calendar under the moon</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+svg.stage{display:block;width:100%;height:100%}
+:root{--sleeve:#e8706c;--hand:#e8706c}
+.nod{transform-origin:160px 236px;animation:nod 1.3s ease-in-out infinite alternate}
+@keyframes nod{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(5px) rotate(2deg)}}
+.face2{animation:face 2.6s steps(1) infinite}
+@keyframes face{0%{opacity:0}70%{opacity:1}}
+.face1{animation:face1 2.6s steps(1) infinite}
+@keyframes face1{0%{opacity:1}70%{opacity:0}}
+.s2{animation-delay:-.7s!important}
+.s3{animation-delay:-1.3s!important}
+.spk{transform-box:fill-box;transform-origin:center;animation:spk 1.8s ease-in-out infinite}
+.cal{transform-origin:160px 290px;animation:cal 1.6s ease-in-out infinite alternate}
+.moon{transform-box:fill-box;transform-origin:center;animation:cal 2.4s ease-in-out infinite alternate}
+@keyframes spk{0%,100%{transform:scale(1)}50%{transform:scale(.35);opacity:.4}}
+@keyframes cal{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.face2,.hits{opacity:0}}
+</style>
+</head>
+<body>
+<svg class="stage" viewBox="0 0 320 300" role="img" aria-label="Your study buddy holding a calendar under the moon">
+<defs><clipPath id="floor"><rect x="-40" y="-60" width="400" height="322"/></clipPath></defs>
+<g clip-path="url(#floor)"><g class="nod"><svg class="face1 bust"><image/></svg><svg class="face2 bust"><image/></svg></g></g>
+<g class="cal"><path d="M104 194C74 200 64 222 78 246" fill="none" style="stroke:var(--sleeve)" stroke-width="21" stroke-linecap="round"/><path d="M216 194C246 200 256 222 242 246" fill="none" style="stroke:var(--sleeve)" stroke-width="21" stroke-linecap="round"/><rect x="88" y="202" width="144" height="94" rx="13" fill="#fffdf9" stroke="#342e3e" stroke-opacity=".12" stroke-width="1.5"/><path d="M88 228V215Q88 202 101 202H219Q232 202 232 215V228Z" fill="#6c5bb0"/><path d="M118 195V212M202 195V212" stroke="#342e3e" stroke-width="7" stroke-linecap="round"/><path d="M142 253C142 238 178 238 178 253C178 264 160 262 160 273" fill="none" stroke="#6c5bb0" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="160" cy="286" r="5" fill="#6c5bb0"/><circle cx="84" cy="250" r="14" style="fill:var(--hand)" stroke="#342e3e" stroke-opacity=".18" stroke-width="1.5"/><circle cx="236" cy="250" r="14" style="fill:var(--hand)" stroke="#342e3e" stroke-opacity=".18" stroke-width="1.5"/></g>
+<path class="moon" d="M284 66A24 24 0 1 0 296 104A20 20 0 0 1 284 66Z" fill="#ffd400"/><g fill="#f0b400"><path class="spk" d="M36 96l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/><path class="spk s2" d="M56 146l2.500 6.500 6.500 2.500-6.500 2.500-2.500 6.500-2.500-6.500-6.500-2.500 6.500-2.500Z"/><path class="spk s3" d="M300 140l2.500 6.500 6.500 2.500-6.500 2.500-2.500 6.500-2.500-6.500-6.500-2.500 6.500-2.500Z"/></g>
+</svg>
+<script>
+// ?m=cap picks the mascot. Its picture holds two faces side by side; Flo's is taller than the others.
+(function () {
+  var who = {flo:["#e8706c","#e8706c"],cap:["#2f6b41","#f7c39b"],beard:["#26262c","#e9a578"],sloth:["#b39b7f","#8b7359"],radio:["#8a4a22","#e8d9b8"],rocket:["#d93a3f","#f3ead2"],goggle:["#ee7d1d","#4a4746"],toaster:["#8fc3f0","#c8d0da"],antenna:["#a5502c","#5b3324"],box:["#e2646c","#f3ece1"],violet:["#a98be0","#e6dcf5"]};
+  var id = new URLSearchParams(location.search).get("m");
+  if (!Object.prototype.hasOwnProperty.call(who, id)) id = "flo";
+  var root = document.documentElement.style, flo = id === "flo", h = flo ? 330 : 270;
+  root.setProperty("--sleeve", who[id][0]);
+  root.setProperty("--hand", who[id][1]);
+  document.querySelectorAll(".bust").forEach(function (box, i) {
+    var set = function (el, a) { for (var k in a) el.setAttribute(k, a[k]); };
+    set(box, { x: flo ? 60 : 25, y: flo ? 4 : -50, width: flo ? 200 : 270, height: flo ? 244 : 270, viewBox: i * 270 + " 0 270 " + h });
+    set(box.firstElementChild, { href: "faces/" + id + ".webp", width: 540, height: h });
+  });
+})();
+</script>
+</body>
+</html>

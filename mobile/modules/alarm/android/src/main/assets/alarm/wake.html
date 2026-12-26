@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mascot beating a drum</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+svg.stage{display:block;width:100%;height:100%}
+:root{--sleeve:#e8706c;--hand:#e8706c}
+.nod{transform-origin:160px 236px;animation:nod .36s ease-in-out infinite alternate}
+@keyframes nod{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(5px) rotate(2deg)}}
+.face2{animation:face .72s steps(1) infinite}
+@keyframes face{0%{opacity:0}50%{opacity:1}}
+.face1{animation:face1 .72s steps(1) infinite}
+@keyframes face1{0%{opacity:1}50%{opacity:0}}
+.arm{transform-origin:104px 176px;animation:arm .36s ease-in infinite alternate}
+.stick{transform-origin:60px 168px;animation:stick .36s ease-in infinite alternate}
+.R .arm,.R .stick{animation-direction:alternate-reverse}
+.skin{transform-origin:160px 210px;animation:skin .18s ease-in-out infinite alternate}
+.hits{animation:hits .36s steps(2,jump-none) infinite}
+@keyframes arm{from{transform:rotate(15deg)}to{transform:rotate(0)}}
+@keyframes stick{from{transform:rotate(-30deg)}to{transform:rotate(0)}}
+@keyframes skin{to{transform:scaleY(.86)}}
+@keyframes hits{from{opacity:.95}to{opacity:.15}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.face2,.hits{opacity:0}}
+</style>
+</head>
+<body>
+<svg class="stage" viewBox="0 0 320 300" role="img" aria-label="Your study buddy beating a drum">
+<defs><clipPath id="floor"><rect x="-40" y="-60" width="400" height="322"/></clipPath></defs>
+<g clip-path="url(#floor)"><g class="nod"><svg class="face1 bust"><image/></svg><svg class="face2 bust"><image/></svg></g></g>
+<g class="drum"><path d="M66 214V268C66 290 254 290 254 268V214Z" fill="#c94b48"/><path d="M66 214V268C66 275 84 280 108 283V214Z" fill="#fff" opacity=".12"/><path d="M68 232L99 276L130 240L160 284L190 240L221 276L252 232" fill="none" stroke="#fff3dc" stroke-width="4" stroke-linejoin="round"/><path d="M64 262C64 292 256 292 256 262V272C256 300 64 300 64 272Z" fill="#ffd400"/><path d="M62 212C62 240 258 240 258 212V222C258 251 62 251 62 222Z" fill="#ffd400"/><ellipse cx="160" cy="211" rx="98" ry="21" fill="#ffe250"/><ellipse class="skin" cx="160" cy="210" rx="87" ry="16" fill="#fffdf9"/></g><g class="L" transform="translate(0 14)"><g class="arm"><path d="M104 176C78 186 62 190 58 172" fill="none" style="stroke:var(--sleeve)" stroke-width="21" stroke-linecap="round"/><g class="stick"><path d="M50 160L128 206" stroke="#8a5a34" stroke-width="7" stroke-linecap="round"/><path d="M52 160L124 202.500" stroke="#c98f57" stroke-width="3" stroke-linecap="round"/><circle cx="129" cy="206.500" r="7.500" fill="#fff3dc" stroke="#8a5a34" stroke-width="2"/><circle cx="60" cy="168" r="14" style="fill:var(--hand)" stroke="#342e3e" stroke-opacity=".18" stroke-width="1.500"/></g></g></g><g class="R" transform="translate(320 14) scale(-1 1)"><g class="arm"><path d="M104 176C78 186 62 190 58 172" fill="none" style="stroke:var(--sleeve)" stroke-width="21" stroke-linecap="round"/><g class="stick"><path d="M50 160L128 206" stroke="#8a5a34" stroke-width="7" stroke-linecap="round"/><path d="M52 160L124 202.500" stroke="#c98f57" stroke-width="3" stroke-linecap="round"/><circle cx="129" cy="206.500" r="7.500" fill="#fff3dc" stroke="#8a5a34" stroke-width="2"/><circle cx="60" cy="168" r="14" style="fill:var(--hand)" stroke="#342e3e" stroke-opacity=".18" stroke-width="1.500"/></g></g></g><g class="hits" stroke="#f0b400" stroke-width="5" stroke-linecap="round"><path d="M104 188L90 172M216 188L230 172"/></g>
+</svg>
+<script>
+// ?m=cap picks the mascot. Its picture holds two faces side by side; Flo's is taller than the others.
+(function () {
+  var who = {flo:["#e8706c","#e8706c"],cap:["#2f6b41","#f7c39b"],beard:["#26262c","#e9a578"],sloth:["#b39b7f","#8b7359"],radio:["#8a4a22","#e8d9b8"],rocket:["#d93a3f","#f3ead2"],goggle:["#ee7d1d","#4a4746"],toaster:["#8fc3f0","#c8d0da"],antenna:["#a5502c","#5b3324"],box:["#e2646c","#f3ece1"],violet:["#a98be0","#e6dcf5"]};
+  var id = new URLSearchParams(location.search).get("m");
+  if (!Object.prototype.hasOwnProperty.call(who, id)) id = "flo";
+  var root = document.documentElement.style, flo = id === "flo", h = flo ? 330 : 270;
+  root.setProperty("--sleeve", who[id][0]);
+  root.setProperty("--hand", who[id][1]);
+  document.querySelectorAll(".bust").forEach(function (box, i) {
+    var set = function (el, a) { for (var k in a) el.setAttribute(k, a[k]); };
+    set(box, { x: flo ? 60 : 25, y: flo ? 4 : -50, width: flo ? 200 : 270, height: flo ? 244 : 270, viewBox: i * 270 + " 0 270 " + h });
+    set(box.firstElementChild, { href: "faces/" + id + ".webp", width: 540, height: h });
+  });
+})();
+</script>
+</body>
+</html>
