@@ -3,7 +3,7 @@ import { weekPlan } from '@web/features/subjects/weekPlan';
 import { SHORT } from './dates';
 import { attendance, isCurrent } from './study';
 
-// Attendance per subject, from the same list of days the skyline is drawn from: [{ id, name, pct }], with nothing for a
+// Attendance per subject, from the list of marked days: [{ id, name, pct }], with nothing for a
 // subject that has no marked class yet.
 export function attendanceBySubject(days, subjects) {
   const counts = {};
@@ -32,9 +32,3 @@ export const weekBadge = (subjects) => {
 
 // Assignments and exams in the shape the website's rules read.
 export const asTasks = (assignments) => (assignments || []).map((a) => ({ id: a.id, title: a.title, date: a.dueDate, completed: a.columnId === 'col-done' }));
-
-// Towers in few pieces: the flat tiles of empty days as three shapes, then each real tower on top.
-export function skylinePieces(towers) {
-  const path = (key) => towers.filter((x) => !x.attended).map((x) => `M${x[key].replace(/ /g, 'L')}Z`).join('');
-  return { flat: { top: path('top'), right: path('right'), left: path('left') }, towers: towers.filter((x) => x.attended) };
-}

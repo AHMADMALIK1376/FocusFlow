@@ -5,7 +5,6 @@ import AttendanceSheet, { useMark } from '@/features/AttendanceSheet';
 import { Assignments, Classes, Routine, YourWeek } from '@/features/home/Cards';
 import Folders from '@/features/home/Folders';
 import Greeting from '@/features/home/Greeting';
-import Skyline from '@/features/home/Skyline';
 import StreakCard from '@/features/StreakCard';
 import { useAll, useNow } from '@/lib/data';
 import { dayName, greeting, minutesNow, MONTHS, timeSpanShort, ymd } from '@/lib/dates';
@@ -107,7 +106,6 @@ export default function Today() {
             ) : null}
 
             <Folders now={now} classes={classes} attendance={attendanceBySubject(d.attendance, d.subjects)} gpa={d.gpa} target={targetGpa(prefs.profile)} exam={exam} waiting={{ gpa: d.late.gpa.loading, exams: d.late.exams.loading }} />
-            <Skyline days={d.attendance} now={now} />
             <Classes classes={classes} marks={marks} now={now} note={dayOff(d, date)} />
             {d.late.routines.error ? null : <Part of={d.late.routines} height={260}><Routine routines={d.routines} now={now} /></Part>}
             <YourWeek subjects={d.subjects} now={now} />
