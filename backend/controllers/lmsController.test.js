@@ -331,3 +331,16 @@ test('attendance import: no subject, text with nothing in it, and a subject that
     assert.equal(calls.filter((c) => /INSERT/.test(c.sql)).length, 0);
   } finally { restore(); }
 });
+
+test('new: what the LMS added lately, only for this student; nothing without the tables', async () => {
+  rows = [{ ID: 'a1', KIND: 'assignment', TITLE: 'SQL lab', D: '2026-11-13', T: null, SUBJECT_NAME: 'Database Systems' }];
+  let r = res(); await ctl.getNew(req(), r);
+  assert.deepEqual(r.body, [{ id: 'a1', kind: 'assignment', title: 'SQL lab', date: '2026-11-13', time: null, subjectName: 'Database Systems' }]);
+  assert.deepEqual(calls[0].params, { userId: 'u1' });
+  failWith = '42P01';
+  r = res(); await ctl.getNew(req(), r);
+  assert.deepEqual([r.statusCode, r.body], [200, []]);
+  failWith = 'XX000';
+  r = res(); await ctl.getNew(req(), r);
+  assert.equal(r.statusCode, 500);
+});
