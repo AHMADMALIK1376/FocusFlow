@@ -55,7 +55,7 @@ export default function Assignments({ assignments, now }) {
         {list.map((a) => (
           <Swipe key={a.id} label={to ? label(to) : ''} disabled={!to || move.busy} onSwipe={() => move.run(a, to)}>
             <Card tone={isLate(a, now) ? 'blush' : 'plain'} onPress={() => router.push(`/assignment?id=${a.id}`)} label={`${a.title}, ${dueText(a, now)}`} style={{ gap: 8, paddingRight: to ? 72 : 16 }}>
-              {a.subjectName ? <Row style={{ gap: 6 }}><Dot color={a.subjectColor} /><Txt v="bodySm" numberOfLines={1} style={{ flex: 1 }}>{a.subjectName}</Txt></Row> : null}
+              {a.subjectName ? <Row style={{ gap: 6 }}><Dot color={a.subjectColor} /><Txt v="bodySm" style={{ flex: 1 }}>{a.subjectName}</Txt></Row> : null}
               <Row style={{ gap: 8 }}><Txt v="card" style={{ fontSize: 17, flexShrink: 1 }}>{a.title}</Txt>{a.files?.length ? <Icon name="paperclip" size={18} c="muted" /> : null}</Row>
               <Row style={{ gap: 8, flexWrap: 'wrap' }}>{isLate(a, now) ? <Badge tone="focus" icon="triangle-alert">Overdue</Badge> : null}{a.dueDate ? <Txt v="caption">{dueText(a, now)}</Txt> : null}</Row>
             </Card>

@@ -31,8 +31,8 @@ export default function Settings() {
           <Row style={{ gap: 16 }}>
             <Avatar name={name} profile={prefs.profile} size={52} />
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Txt v="card" style={{ fontSize: 18 }} numberOfLines={1}>{name}</Txt>
-              <Txt v="bodySm" numberOfLines={1}>{user?.email}</Txt>
+              <Txt v="card" style={{ fontSize: 18 }}>{name}</Txt>
+              <Txt v="bodySm">{user?.email}</Txt>
             </View>
             <Icon name="chevron-right" size={18} />
           </Row>
@@ -41,12 +41,13 @@ export default function Settings() {
           <Lines>
             <Item icon="bell" title="Reminders" right={reminders ? value(reminders.on ? 'On' : 'Off') : null} onPress={() => router.push('/settings/reminders')} />
             <Item icon="palette" title="Appearance" right={value(look)} onPress={() => router.push('/settings/appearance')} />
+            <Item icon="school" title="University LMS" onPress={() => router.push('/settings/lms')} />
             <Item icon="languages" title="Language" right={value('English')} onPress={() => router.push('/settings/language')} />
           </Lines>
         </Card>
         <Card>
           <Lines>
-            <Item icon="globe" title="FocusFlow on the web" sub="Flashcards, days off and your routine are there" onPress={() => openWeb()} />
+            <Item icon="globe" title="FocusFlow on the web" onPress={() => openWeb()} />
             <Item icon="message-circle" title="Send feedback" onPress={() => sendFeedback()} />
             <Item icon="lock" title="Privacy and Terms" onPress={() => router.push('/privacy')} />
           </Lines>

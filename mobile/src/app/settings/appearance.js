@@ -49,7 +49,7 @@ export default function Appearance() {
                       </Row>
                     </Clay>
                   </View>
-                  <Txt v="caption" center numberOfLines={1}>{p.name}</Txt>
+                  <Txt v="caption" center>{p.name}</Txt>
                 </Press>
               );
             })}

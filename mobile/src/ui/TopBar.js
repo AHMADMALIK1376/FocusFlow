@@ -61,7 +61,7 @@ export default function TopBar({ menu, plain }) {
           <Press onPress={() => setShow('pages')} label="Open menu"><Logo /></Press>
           <Press onPress={() => setShow('spaces')} label={`Workspace: ${active.name}. Switch workspace`} style={{ flexShrink: 1, minWidth: 0, minHeight: 48, paddingLeft: 12, justifyContent: 'center' }}>
             <Row style={{ gap: 6 }}>
-              <Txt v="card" numberOfLines={1} style={{ flexShrink: 1 }}>{active.name}</Txt>
+              <Txt v="card" style={{ flexShrink: 1 }}>{active.name}</Txt>
               <Icon name="chevron-down" size={18} c="muted" />
             </Row>
           </Press>
@@ -94,8 +94,8 @@ export default function TopBar({ menu, plain }) {
                     <Txt v="card" c={i ? 'logo' : 'onBrand'} style={{ fontSize: 16 }}>{([...d.name.trim()][0] || 'W').toUpperCase()}</Txt>
                   </Clay>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Txt v="label" numberOfLines={1} style={{ fontSize: 15, fontFamily: 'Nunito_800ExtraBold' }}>{d.name}</Txt>
-                    {on && line ? <Txt v="caption" c="muted" numberOfLines={1} style={{ fontSize: 13, lineHeight: 18 }}>{line}</Txt> : null}
+                    <Txt v="label" style={{ fontSize: 15, fontFamily: 'Nunito_800ExtraBold' }}>{d.name}</Txt>
+                    {on && line ? <Txt v="caption" c="muted" style={{ fontSize: 13, lineHeight: 18 }}>{line}</Txt> : null}
                   </View>
                   {on ? <Icon name="check" size={22} c="brandInk" /> : null}
                 </Row>

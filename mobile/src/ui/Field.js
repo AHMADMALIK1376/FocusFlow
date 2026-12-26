@@ -24,7 +24,8 @@ const useBox = (focused, error) => {
   };
 };
 
-export function Field({ label, hint, error, multiline, secure, right, inputRef, editable = true, style, ...input }) {
+// `grow`: one line that becomes taller when a long name needs it, so the whole name can be read.
+export function Field({ label, hint, error, multiline, grow, secure, right, inputRef, editable = true, style, ...input }) {
   const t = useTheme();
   const [focused, setFocused] = useState(false);
   const [shown, setShown] = useState(false);
@@ -40,7 +41,8 @@ export function Field({ label, hint, error, multiline, secure, right, inputRef, 
           selectionColor={t.c.ring}
           maxFontSizeMultiplier={1.4}
           editable={editable}
-          multiline={multiline}
+          multiline={multiline || grow}
+          submitBehavior={grow ? 'blurAndSubmit' : undefined}
           secureTextEntry={secure && !shown}
           onFocus={() => setFocused(true)}
           {...input}
@@ -70,7 +72,7 @@ function TapBox({ label, text, placeholder, icon = 'chevron-down', onPress, erro
       <Label>{label}</Label>
       <Press onPress={onPress} label={`${label || ''}, ${text || placeholder || 'not set'}`} scale={0.99}>
         <View style={[box, { flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 14, gap: 8 }]}>
-          <Txt c={text ? 'ink' : 'muted'} numberOfLines={1} style={{ flex: 1 }}>{text || placeholder}</Txt>
+          <Txt c={text ? 'ink' : 'muted'} style={{ flex: 1 }}>{text || placeholder}</Txt>
           <Icon name={icon} size={18} c="muted" />
         </View>
       </Press>
@@ -114,7 +116,7 @@ function Picker({ mode, label, value, onChange, clearable, ...rest }) {
   const [open, setOpen] = useState(false);
   if (Platform.OS === 'web') {
     // Only for looking at the app in a browser while building it.
-    return <Field {...rest} label={label} defaultValue={mode === 'date' ? value : fmt12(value)} onEndEditing={(e) => onChange(mode === 'date' ? e.nativeEvent.text : parseTime(e.nativeEvent.text))} />;
+    return <Field {...rest} label={label} defaultValue={mode === 'date' ? value : fmt12(value)} onBlur={(e) => onChange(mode === 'date' ? e.target.value : parseTime(e.target.value))} />;
   }
   return (
     <>

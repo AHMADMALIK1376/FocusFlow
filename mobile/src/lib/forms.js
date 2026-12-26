@@ -17,3 +17,9 @@ export const CODE_LENGTH = 4;
 
 // What is wrong with a class time: no start, or an end that is not after it.
 export const slotProblem = (x) => (!x.start ? 'Pick a start time' : x.end && x.end <= x.start ? 'Ends before it starts' : '');
+
+// The subjects to pick from in a form: this term's, and the one already chosen (`keep`) even if it is archived.
+export const subjectOptions = (subjects, keep) => [
+  { value: null, label: 'No subject' },
+  ...(subjects || []).filter((s) => !s.isArchived || s.id === keep).map((s) => ({ value: s.id, label: s.name })),
+];

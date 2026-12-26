@@ -13,6 +13,7 @@ import Button, { IconButton } from '@/ui/Button';
 import Clay from '@/ui/Clay';
 import Ring from '@/ui/Ring';
 import Screen, { goBack, Grid2, Section } from '@/ui/Screen';
+import { Part } from '@/ui/Status';
 import Tile from '@/ui/Tile';
 import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
@@ -23,7 +24,7 @@ export default function Subject() {
   const t = useTheme();
   const now = useNow();
   const [sheet, setSheet] = useState(null);
-  const d = useAll({ subjects: '/subjects', overview: '/subject-attendance/overview', all: '/subject-attendance/all', grades: '/grades', exams: '/exams', assignments: '/assignments' }, CALENDAR);
+  const d = useAll({ subjects: '/subjects', overview: '/subject-attendance/overview', all: '/subject-attendance/all' }, CALENDAR, { grades: '/grades', exams: '/exams', assignments: '/assignments' });
   const s = d.subjects?.find((x) => x.id === id);
 
   if (d.subjects && !s) {
@@ -66,7 +67,7 @@ export default function Subject() {
             <Grid2>
               {a.pct == null ? <Tile center value="No data" valueSize={26} label="Attendance" onPress={() => router.push(`/attendance/${id}`)} />
                 : <Tile label="Attendance" onPress={() => router.push(`/attendance/${id}`)} name={`Attendance ${a.pct} percent`} ring={<Ring size={88} stroke={8} value={a.pct}><Txt v="stat" style={{ fontSize: 18, lineHeight: 22 }}>{`${a.pct}%`}</Txt></Ring>} />}
-              <Tile center value={grade?.letter || 'No data'} valueSize={grade ? 36 : 26} label="Grade so far" onPress={() => router.push(`/grades/${id}`)} />
+              <Part of={d.late.grades} height={140}><Tile center value={grade?.letter || 'No data'} valueSize={grade ? 36 : 26} label="Grade so far" onPress={() => router.push(`/grades/${id}`)} /></Part>
             </Grid2>
             {times.length && !s.isArchived ? <Button icon="check" onPress={markToday}>Mark attendance</Button> : null}
             <Section title="Class schedule" small>
@@ -76,12 +77,12 @@ export default function Subject() {
               </Card>
             </Section>
             <Section title="Deadlines" small right={due.length ? <TextLink onPress={() => router.dismissTo('/plan')}>See all</TextLink> : null}>
-              <Card tone={due.length ? 'sage' : 'blush'} pad={4}>
+              <Part of={d.late.exams.loading || d.late.exams.error ? d.late.exams : d.late.assignments}><Card tone={due.length ? 'sage' : 'blush'} pad={4}>
                 {due.length ? due.slice(0, 5).map((x) => (
                   <ListRow key={x.key} icon={x.kind === 'exam' ? 'calendar-clock' : 'square-kanban'} title={x.title} sub={nearDay(x.date, now)} right={<Badge tone={soonTone(x.date, now)} icon="clock">{countdownShort(x.date, now)}</Badge>}
                     onPress={() => (x.kind === 'exam' ? router.dismissTo(`/plan?open=${x.key}`) : router.push(`/assignment?id=${x.id}`))} />
                 )) : <EmptyState compact pose="calendar" title="No deadlines yet" text="Exams and assignments will show here" />}
-              </Card>
+              </Card></Part>
             </Section>
           </>
         )}

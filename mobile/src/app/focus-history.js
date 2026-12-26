@@ -57,7 +57,7 @@ export default function FocusHistory() {
               <Section key={g.key} title={g.key === 'unknown' ? 'Earlier' : nearDay(g.key, now)}>
                 <Card pad={12} tone={g.label === 'Yesterday' ? 'blush' : 'plain'}>
                   {g.items.map((s) => (
-                    <ListRow key={s.id} title={<Row style={{ gap: 8 }}><Dot color={colourOf(s.activityName, d.subjects)} /><Txt v="label" numberOfLines={1} style={{ fontSize: 15, flexShrink: 1 }}>{s.activityName}</Txt></Row>}
+                    <ListRow key={s.id} title={<Row style={{ gap: 8 }}><Dot color={colourOf(s.activityName, d.subjects)} /><Txt v="label" style={{ fontSize: 15, flexShrink: 1 }}>{s.activityName}</Txt></Row>}
                       sub={[`${minutesOf(s)} min`, timeOf(s)].filter(Boolean).join(' · ')}
                       right={<Button kind="neu" size="sm" icon="rotate-ccw" label={`Repeat ${s.activityName}`} onPress={() => again(s)}>Repeat</Button>} />
                   ))}

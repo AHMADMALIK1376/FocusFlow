@@ -12,6 +12,7 @@ import Bars from '@/ui/Bars';
 import { IconButton } from '@/ui/Button';
 import Ring from '@/ui/Ring';
 import Screen, { Grid2, ScreenTitle } from '@/ui/Screen';
+import { Part } from '@/ui/Status';
 import Tile from '@/ui/Tile';
 import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
@@ -21,7 +22,7 @@ export default function Progress() {
   const scroll = useRef(null);
   useScrollToTop(scroll);
   const { prefs } = usePrefs();
-  const d = useAll({ gpa: '/grades/gpa', overview: '/subject-attendance/overview', focus: '/focus/sessions' });
+  const d = useAll({ gpa: '/grades/gpa', overview: '/subject-attendance/overview' }, {}, { focus: '/focus/sessions' });
   const target = targetGpa(prefs.profile);
   const cgpa = d.gpa?.cgpa;
   const rows = (d.overview?.subjects || []).map((s) => ({ ...s, a: attendance(s) })).filter((s) => s.a.pct != null).sort((x, y) => x.a.pct - y.a.pct);
@@ -59,7 +60,7 @@ export default function Progress() {
           ) : null}
         </View>
       </Card>
-      <Card pad={20} onPress={() => router.push('/habits')} label={`${streak.current} day streak, best ${streak.best}`}>
+      <Part of={d.late.focus} height={96}><Card pad={20} onPress={() => router.push('/habits')} label={`${streak.current} day streak, best ${streak.best}`}>
         <Row style={{ justifyContent: 'space-between', gap: 12 }}>
           <View style={{ flex: 1, gap: 2 }}>
             <Txt v="card" style={{ fontSize: 22, lineHeight: 28 }}>{streak.current ? `${streak.current} day streak` : 'Fresh start today'}</Txt>
@@ -67,11 +68,11 @@ export default function Progress() {
           </View>
           {streak.current ? <Badge tone="sun" icon="flame">Keep going</Badge> : null}
         </Row>
-      </Card>
-      <Grid2>
+      </Card></Part>
+      {d.late.focus.error ? null : <Part of={d.late.focus}><Grid2>
         <Tile icon="timer" value={hoursMinutes(week)} label="Focus this week" onPress={() => router.push('/focus-history')} />
         <Tile icon="flame" value={daysText(streak.current)} label="Study streak" onPress={() => router.push('/habits')} />
-      </Grid2>
+      </Grid2></Part>}
     </Screen>
   );
 }

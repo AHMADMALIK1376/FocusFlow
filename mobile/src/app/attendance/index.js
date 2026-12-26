@@ -35,7 +35,7 @@ export default function Attendance() {
                 const level = attendanceLevel(s.a);
                 return (
                   <ListRow key={s.id} onPress={() => router.push(`/attendance/${s.id}`)} label={`${s.name}, ${s.a.pct == null ? 'nothing marked' : `${s.a.pct} percent, ${level.label}`}`}
-                    title={<Row style={{ gap: 8 }}><Dot color={s.color} /><Txt v="label" style={{ fontSize: 15, flex: 1 }} numberOfLines={1}>{s.name}</Txt></Row>}
+                    title={<Row style={{ gap: 8 }}><Dot color={s.color} /><Txt v="label" style={{ fontSize: 15, flex: 1 }}>{s.name}</Txt></Row>}
                     sub={s.a.pct == null ? 'Nothing marked yet' : `${s.a.pct}% attended`} right={<Badge tone={level.tone} icon={level.icon}>{level.label}</Badge>} />
                 );
               })}

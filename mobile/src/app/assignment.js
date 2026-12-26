@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { API_URL, del, post, put } from '@/lib/api';
 import { useAction, useAll } from '@/lib/data';
+import { subjectOptions } from '@/lib/forms';
 import { openWeb } from '@/lib/links';
 import { afterChange } from '@/lib/save';
 import { columnOf, COLUMNS } from '@/lib/study';
@@ -13,7 +14,6 @@ import FormScreen from '@/ui/FormScreen';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
 import { useToast } from '@/ui/Toast';
 import Txt from '@/ui/Txt';
-import { subjectOptions } from './deadline';
 
 export default function EditAssignment() {
   const { id, subjectId } = useLocalSearchParams();
@@ -50,7 +50,7 @@ function Form({ item, subjects, subjectId }) {
           <Card pad={4}>{item.files.map((f) => <ListRow key={f.id || f.name} icon="paperclip" title={f.name} sub="Opens in your browser. Log in there once" chevron onPress={() => openWeb(`${API_URL}/lms/file/${encodeURIComponent(f.id)}`)} />)}</Card>
         </Section>
       ) : null}>
-      <Field label="Title" placeholder="e.g. Lab report" value={v.title} onChangeText={(title) => form.set({ title })} error={tried && !v.title.trim() ? 'Type a title' : ''} maxLength={200} />
+      <Field grow label="Title" placeholder="e.g. Lab report" value={v.title} onChangeText={(title) => form.set({ title })} error={tried && !v.title.trim() ? 'Type a title' : ''} maxLength={200} />
       <Select label="Subject" value={v.subjectId} options={options} onChange={(x) => form.set({ subjectId: x })} />
       <View style={{ gap: 8 }}>
         <Txt v="label">Status</Txt>

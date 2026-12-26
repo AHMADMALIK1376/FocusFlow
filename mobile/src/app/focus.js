@@ -91,7 +91,7 @@ function Running({ run, subjects, onDone }) {
           <Flo pose="focus" size={72} />
           <Row style={{ gap: 8, justifyContent: 'center', paddingHorizontal: 16 }}>
             <Dot color={colourOf(run.task, subjects)} />
-            <Txt v="section" numberOfLines={2} style={{ flexShrink: 1 }}>{run.task}</Txt>
+            <Txt v="section" style={{ flexShrink: 1 }}>{run.task}</Txt>
           </Row>
         </View>
         <Dial value={(left / run.total) * 100} time={clockText(left)} label={`${Math.ceil(left / 60)} minutes left`} />
@@ -138,8 +138,8 @@ function Finished({ session, sessions, waiting, onAgain }) {
 
 export default function Focus() {
   const { ready, run, waiting } = useFocusRun();
-  const d = useAll({ subjects: '/subjects', sessions: '/focus/sessions' }, CALENDAR);
   const [finished, setFinished] = useState(null);
+  const d = useAll({ subjects: '/subjects' }, CALENDAR, { sessions: finished ? '/focus/sessions' : null });
   const onDone = useCallback((s) => setFinished(s), []);
   if (!ready) return <Screen onRefresh={null} />;
   const setup = !run && !finished;

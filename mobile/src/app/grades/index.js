@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { TextLink } from '@/features/AuthFrame';
+import LmsMarks from '@/features/LmsMarks';
 import { useAction, useAll } from '@/lib/data';
 import { toNumber } from '@/lib/forms';
 import { setProfile, usePrefs } from '@/lib/prefs';
@@ -35,7 +36,7 @@ function Target({ open, onClose, value, update }) {
 }
 
 export default function Grades() {
-  const d = useAll({ gpa: '/grades/gpa', subjects: '/subjects' });
+  const d = useAll({ gpa: '/grades/gpa', subjects: '/subjects' }, {}, { lms: '/lms/grades' });
   const { prefs, update } = usePrefs();
   const [editing, setEditing] = useState(false);
   const target = targetGpa(prefs.profile);
@@ -72,13 +73,14 @@ export default function Grades() {
                 <Card pad={4}>
                   {rows.map((s) => (
                     <ListRow key={s.subjectId} onPress={() => router.push(`/grades/${s.subjectId}`)} label={`${s.name}, ${s.letter || 'no marks yet'}`}
-                      title={<Row style={{ gap: 8 }}><Dot color={s.color} /><Txt v="label" style={{ fontSize: 15, flex: 1 }} numberOfLines={1}>{s.name}</Txt></Row>}
+                      title={<Row style={{ gap: 8 }}><Dot color={s.color} /><Txt v="label" style={{ fontSize: 15, flex: 1 }}>{s.name}</Txt></Row>}
                       sub={s.percent == null ? 'No marks yet' : `${Math.round(s.percent)}% · ${gpaText(s.points)} grade points`}
                       right={<Badge tone={s.letter ? 'sage' : 'muted'}>{s.letter || 'Add'}</Badge>} />
                   ))}
                 </Card>
               </Section>
             ) : null}
+            <LmsMarks groups={d.lms} />
             {past.length ? (
               <Section title="Past terms">
                 <Txt v="bodySm" style={{ marginTop: -6, paddingHorizontal: 4 }}>Still counted in your CGPA</Txt>

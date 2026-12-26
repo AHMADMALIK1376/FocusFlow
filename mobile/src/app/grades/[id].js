@@ -53,7 +53,7 @@ function MarksSheet({ open, item, subjectId, onClose }) {
             <Txt v="label">Type</Txt>
             <Row style={{ flexWrap: 'wrap', gap: 8 }}>{KINDS.map((k) => <Pill key={k} active={k === v.category} onPress={() => set({ category: k })}>{k}</Pill>)}</Row>
           </View>
-          <Field label="Name" placeholder="Quiz 3" value={v.title} onChangeText={(title) => set({ title })} maxLength={120} />
+          <Field grow label="Name" placeholder="Quiz 3" value={v.title} onChangeText={(title) => set({ title })} maxLength={120} />
           <Grid2>
             <Field label="Marks you got" placeholder="8" value={v.score} onChangeText={(score) => set({ score })} keyboardType="decimal-pad" maxLength={7} hint="Leave empty if not yet" />
             <Field label="Out of" placeholder="10" value={v.maxScore} onChangeText={(maxScore) => set({ maxScore })} keyboardType="decimal-pad" maxLength={7} />

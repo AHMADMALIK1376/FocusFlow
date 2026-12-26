@@ -50,7 +50,7 @@ export function BackHeader({ title, onBack, right, dot, icon = 'chevron-left' })
       <Row style={{ gap: 12, flex: 1, minWidth: 0 }}>
         <IconButton icon={icon} label={icon === 'x' ? 'Close' : 'Back'} onPress={onBack || (() => goBack())} />
         {dot}
-        <Txt v="title" style={{ flex: 1 }} numberOfLines={2} accessibilityRole="header">{title}</Txt>
+        <Txt v="title" style={{ flex: 1 }} accessibilityRole="header">{title}</Txt>
       </Row>
       {right}
     </Row>

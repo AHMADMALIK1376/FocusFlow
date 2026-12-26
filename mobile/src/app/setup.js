@@ -91,14 +91,14 @@ export default function Setup() {
 
       {step === 'study' ? (
         <View style={{ gap: 16 }}>
-          <Field label="University or workspace name" placeholder="Iqra University" value={v.university} onChangeText={(university) => set({ university })} autoCapitalize="words" maxLength={60} error={tried ? bad.university : ''} />
+          <Field grow label="University or workspace name" placeholder="Iqra University" value={v.university} onChangeText={(university) => set({ university })} autoCapitalize="words" maxLength={60} error={tried ? bad.university : ''} />
           <Select label="Program" value={v.program} placeholder="Choose your program" options={PROGRAMS} onChange={(program) => set({ program })} />
           <Select label="Semester" value={v.semester} placeholder="Choose your semester" options={SEMESTERS} onChange={(semester) => set({ semester })} />
         </View>
       ) : null}
       {step === 'you' ? (
         <View style={{ gap: 16 }}>
-          <Field label="Full name" placeholder="Your name" value={v.name} onChangeText={(name) => set({ name })} autoCapitalize="words" autoComplete="name" maxLength={80} error={tried ? bad.name : ''} />
+          <Field grow label="Full name" placeholder="Your name" value={v.name} onChangeText={(name) => set({ name })} autoCapitalize="words" autoComplete="name" maxLength={80} error={tried ? bad.name : ''} />
           <Field label="Username" placeholder="Pick a username" value={v.username} onChangeText={(username) => set({ username: username.replace(/\s/g, '') })} autoCapitalize="none" autoCorrect={false} maxLength={30} />
           <Field label="Age" placeholder="Your age" value={v.age} onChangeText={(x) => set({ age: x })} keyboardType="number-pad" maxLength={3} error={tried ? bad.age : ''} />
           <View style={{ gap: 10 }}>
@@ -170,7 +170,7 @@ function TimetablePicture() {
           {FOUND.map(([name, time, color]) => (
             <View key={name} style={{ borderRadius: 99, overflow: 'hidden', backgroundColor: color, paddingLeft: 8 }}>
               <View style={{ backgroundColor: t.c.surface, borderRadius: 99, paddingVertical: 8, paddingHorizontal: 12 }}>
-                <Txt v="caption" numberOfLines={1} style={{ fontFamily: 'Nunito_800ExtraBold' }}>{name}</Txt>
+                <Txt v="caption" style={{ fontFamily: 'Nunito_800ExtraBold' }}>{name}</Txt>
                 <Txt v="micro" c="muted">{time}</Txt>
               </View>
             </View>

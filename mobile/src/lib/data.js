@@ -88,21 +88,30 @@ export function useData(path) {
 
 // Several paths at once: loading until all have something to show; the error only when one has nothing.
 // `extra` paths are nice to have: the screen still shows when one of them fails.
-export function useAll(paths, extra = {}) {
-  const list = Object.entries({ ...paths, ...extra });
+// `later` paths are for what is further down the screen: asked for only once the first ones are here, and never waited
+// for. `late` has each one's { loading, error, reload }, for <Part> to show.
+export function useAll(paths, extra = {}, later = {}) {
+  const first = Object.entries({ ...paths, ...extra });
   // eslint-disable-next-line react-hooks/rules-of-hooks -- the same paths, in the same order, on every render
-  const results = list.map(([, p]) => useData(p));
+  const results = first.map(([, p]) => useData(p));
+  const loading = results.some((r) => r.loading);
+  const ready = !loading && !results.slice(0, Object.keys(paths).length).some((r) => r.data === undefined);
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- as above
+  const rest = Object.entries(later).map(([k, p]) => [k, useData(ready ? p : null)]);
+  const list = first;
   const needed = results.slice(0, Object.keys(paths).length);
   const out = {};
   list.forEach(([k], i) => { out[k] = results[i].data; });
+  rest.forEach(([k, r]) => { out[k] = r.data; });
   return {
     ...out,
-    loading: results.some((r) => r.loading),
+    loading,
+    late: Object.fromEntries(rest.map(([k, r]) => [k, { loading: r.data === undefined && !r.error, error: r.error, reload: r.reload }])),
     error: needed.find((r) => r.error)?.error || null,
     stale: needed.find((r) => r.stale)?.stale || null,
     savedAt: Math.min(...needed.map((r) => r.savedAt || Infinity)),
     refreshing: results.some((r) => r.refreshing),
-    reload: () => Promise.all(results.map((r) => r.reload())),
+    reload: () => Promise.all([...results, ...rest.map(([, r]) => r)].map((r) => r.reload())),
   };
 }
 

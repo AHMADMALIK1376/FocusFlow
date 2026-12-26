@@ -59,8 +59,8 @@ export default function Sidebar({ open, onClose, name, profile }) {
           <Press onPress={() => go('/settings/profile')} label={`${name || 'Your profile'}. View profile`} style={{ paddingHorizontal: 16, gap: 12 }}>
             <Avatar name={name} profile={profile} size={64} />
             <View style={{ gap: 2 }}>
-              <Txt v="card" style={{ fontSize: 22, lineHeight: 28 }} numberOfLines={2}>{name || 'Your profile'}</Txt>
-              {line ? <Txt v="bodySm" c="muted" numberOfLines={2}>{line}</Txt> : null}
+              <Txt v="card" style={{ fontSize: 22, lineHeight: 28 }}>{name || 'Your profile'}</Txt>
+              {line ? <Txt v="bodySm" c="muted">{line}</Txt> : null}
               <Txt v="label" c="brandInk" style={{ marginTop: 4 }}>View profile</Txt>
             </View>
           </Press>

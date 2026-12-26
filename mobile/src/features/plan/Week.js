@@ -10,7 +10,7 @@ import Press from '@/ui/Press';
 import Txt from '@/ui/Txt';
 import Empty from './Empty';
 
-const HOUR = 64;
+const MIN_HOUR = 64;
 
 // Classes that overlap sit side by side: each gets a lane and the number of lanes in its group.
 export function withLanes(classes) {
@@ -35,9 +35,13 @@ export default function Week({ subjects, now }) {
   const used = DAYS.filter((d) => classesOn(subjects, d).length);
   const days = DAYS.filter((d, i) => i < 5 || used.includes(d) || (i === 5 && !used.includes('Sunday')));
   const [day, setDay] = useState(days.includes(today) ? today : 'Monday');
+  const [tall, setTall] = useState({});
   const classes = withLanes(classesOn(subjects, day));
   const from = Math.min(8, ...classes.map((c) => Math.floor(c.start / 60)));
   const to = Math.max(16, ...classes.map((c) => Math.ceil(c.end / 60)));
+  // An hour grows until the longest name fits in its own block, so nothing is cut off.
+  const idOf = (c) => `${day}${c.slot.id || `${c.subject.id}${c.start}`}`;
+  const HOUR = Math.max(MIN_HOUR, ...classes.map((c) => (((tall[idOf(c)] || 0) + 20) / Math.max(15, c.end - c.start)) * 60));
   const pills = <Row style={{ gap: 6 }}>{days.map((d) => <Pill key={d} flex active={d === day} label={d} onPress={() => setDay(d)}>{SHORT[d]}</Pill>)}</Row>;
   if (!used.length) return <>{pills}<Empty pose="timetable" title="No class times yet" text="Scan your timetable and your week fills in" scan="Scan timetable" kind="timetable" /></>;
   if (!classes.length) return <>{pills}<EmptyState pose="happy" title={`No classes on ${day}`} text="Nothing scheduled. Your day is yours." /></>;
@@ -56,9 +60,11 @@ export default function Week({ subjects, now }) {
         {classes.map((c) => (
           <Press key={c.slot.id || `${c.subject.id}${c.start}`} onPress={() => router.push(`/subject/${c.subject.id}`)} label={`${c.subject.name}, ${timeSpanShort(c.startTime, c.endTime)}, ${roomText(c.room)}`} scale={0.985}
             style={{ position: 'absolute', top: (c.start / 60 - from) * HOUR + 2, height: Math.max(40, ((c.end - c.start) / 60) * HOUR - 4), left: `${(c.lane / c.lanes) * 100}%`, width: `${100 / c.lanes - (c.lanes > 1 ? 1 : 0)}%` }}>
-            <View style={{ flex: 1, gap: 2, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20, borderLeftWidth: 5, borderLeftColor: c.subject.color || t.c.brand, backgroundColor: mix(c.subject.color || t.c.brand, t.c.surface, 0.14), boxShadow: `0 8px 16px -8px ${alpha(t.c.shadowColor, 0.4)}`, overflow: 'hidden' }}>
-              <Txt v="label" style={{ fontSize: 15 }} numberOfLines={1}>{c.subject.name}</Txt>
-              <Txt v="caption" numberOfLines={2}>{[timeSpanShort(c.startTime, c.endTime), roomText(c.room)].filter(Boolean).join(' · ')}</Txt>
+            <View style={{ flex: 1, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20, borderLeftWidth: 5, borderLeftColor: c.subject.color || t.c.brand, backgroundColor: mix(c.subject.color || t.c.brand, t.c.surface, 0.14), boxShadow: `0 8px 16px -8px ${alpha(t.c.shadowColor, 0.4)}`, overflow: 'hidden' }}>
+              <View style={{ gap: 2 }} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); setTall((o) => (o[idOf(c)] === h ? o : { ...o, [idOf(c)]: h })); }}>
+                <Txt v="label" style={{ fontSize: 15 }}>{c.subject.name}</Txt>
+                <Txt v="caption">{[timeSpanShort(c.startTime, c.endTime), roomText(c.room)].filter(Boolean).join(' · ')}</Txt>
+              </View>
             </View>
           </Press>
         ))}

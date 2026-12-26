@@ -42,7 +42,7 @@ export default function Reminders() {
   });
   const test = useAction(async () => { await sendTest(); toast('Test sent. Look at the top of your phone.'); });
   const row = (key, title, sub) => (
-    <ListRow title={title} titleLines={2} sub={sub} style={{ paddingHorizontal: 4 }} right={<Switch on={Boolean(s[key])} onChange={(v) => save({ [key]: v })} label={title} />} />
+    <ListRow title={title} sub={sub} style={{ paddingHorizontal: 4 }} right={<Switch on={Boolean(s[key])} onChange={(v) => save({ [key]: v })} label={title} />} />
   );
   const set = phone.lastSet ? new Date(phone.lastSet) : null;
   const when = set ? `Set for the week ahead, ${nearDay(ymd(set)).toLowerCase()} ${fmt12(`${set.getHours()}:${String(set.getMinutes()).padStart(2, '0')}`)}` : 'Your classes are being set now';
@@ -67,7 +67,7 @@ export default function Reminders() {
         <Section title="How to reach you" small>
           <Card>
             <Lines>
-              <ListRow icon="bell" iconFill="canvas" title="Phone notifications" titleLines={2} style={{ paddingHorizontal: 4 }} right={<Switch on={phone.on} disabled={power.busy} onChange={() => power.run()} label="Phone notifications" />} />
+              <ListRow icon="bell" iconFill="canvas" title="Phone notifications" style={{ paddingHorizontal: 4 }} right={<Switch on={phone.on} disabled={power.busy} onChange={() => power.run()} label="Phone notifications" />} />
               <ListRow icon="mail" iconFill="canvas" title="Email" sub={user?.email} style={{ paddingHorizontal: 4 }} right={<Switch on={Boolean(s.emailEnabled)} onChange={(emailEnabled) => save({ emailEnabled })} label="Email" />} />
             </Lines>
           </Card>

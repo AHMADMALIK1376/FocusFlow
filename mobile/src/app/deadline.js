@@ -3,9 +3,9 @@ import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { del, post, put } from '@/lib/api';
 import { useAction, useAll } from '@/lib/data';
-import { toNumber } from '@/lib/forms';
+import { subjectOptions, toNumber } from '@/lib/forms';
 import { afterChange } from '@/lib/save';
-import { isCurrent, TYPES } from '@/lib/study';
+import { TYPES } from '@/lib/study';
 import { useForm } from '@/lib/useForm';
 import { Pill, Row } from '@/ui/bits';
 import { DateField, Field, Select, TimeField } from '@/ui/Field';
@@ -13,11 +13,6 @@ import FormScreen from '@/ui/FormScreen';
 import Screen, { BackHeader, Grid2 } from '@/ui/Screen';
 import { useToast } from '@/ui/Toast';
 import Txt from '@/ui/Txt';
-
-export const subjectOptions = (subjects, keep) => [
-  { value: null, label: 'No subject' },
-  ...(subjects || []).filter((s) => isCurrent(s) || s.id === keep).map((s) => ({ value: s.id, label: s.name })),
-];
 
 export default function EditDeadline() {
   const { id, subjectId } = useLocalSearchParams();
@@ -48,7 +43,7 @@ function Form({ item, subjects, subjectId }) {
   const remove = useAction(async () => { await del(`/exams/${item.id}`); await afterChange(); toast('Deadline deleted'); router.dismissTo('/plan'); });
   return (
     <FormScreen title={item ? 'Edit deadline' : 'Add deadline'} form={form} save={save} remove={item ? remove : null} ask={item ? { title: `Delete ${item.title}?`, text: 'Its reminders go with it. This cannot be undone.' } : null}>
-      <Field label="Title" placeholder="e.g. Midterm" value={v.title} onChangeText={(title) => form.set({ title })} error={tried && !v.title.trim() ? 'Type a title' : ''} maxLength={200} />
+      <Field grow label="Title" placeholder="e.g. Midterm" value={v.title} onChangeText={(title) => form.set({ title })} error={tried && !v.title.trim() ? 'Type a title' : ''} maxLength={200} />
       <View style={{ gap: 8 }}>
         <Txt v="label">Type</Txt>
         <Row style={{ flexWrap: 'wrap', gap: 8 }}>{TYPES.map((x) => <Pill key={x} active={x === v.type} onPress={() => form.set({ type: x })}>{x}</Pill>)}</Row>

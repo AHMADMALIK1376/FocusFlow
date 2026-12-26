@@ -81,3 +81,15 @@ export function StaleBanner({ error, savedAt, onRetry }) {
     </Card>
   );
 }
+
+// A part of a screen that arrives after the rest (`later` in useAll): grey until then, and it says so if it failed.
+export function Part({ of, height = 120, children }) {
+  if (of.loading) return <Skeleton height={height} radius={28} />;
+  if (!of.error) return children;
+  return (
+    <Card pad={12} onPress={of.reload} label="This part did not load. Try again">
+      <Txt v="label" center>This part did not load</Txt>
+      <Txt v="caption" c="muted" center>Tap to try again</Txt>
+    </Card>
+  );
+}

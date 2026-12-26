@@ -11,6 +11,7 @@ import Clay from '@/ui/Clay';
 import { Field } from '@/ui/Field';
 import Press from '@/ui/Press';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
+import { Part } from '@/ui/Status';
 import { ConfirmDelete, Sheet } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
 import TopBar from '@/ui/TopBar';
@@ -33,7 +34,7 @@ function HabitSheet({ habit, onClose }) {
     <>
       <Sheet open={!deleting} onClose={onClose} title={old ? 'Edit habit' : 'New habit'}>
         <View style={{ gap: 16 }}>
-          <Field label="Habit name" placeholder="Revise notes daily" value={name} onChangeText={setName} maxLength={80} error={save.error} autoFocus={!old} />
+          <Field grow label="Habit name" placeholder="Revise notes daily" value={name} onChangeText={setName} maxLength={80} error={save.error} autoFocus={!old} />
           <Button icon={old ? undefined : 'plus'} onPress={save.run} busy={save.busy}>{old ? 'Save' : 'Add habit'}</Button>
           {old ? <Button kind="ghost" size="md" icon="trash-2" ink="danger" onPress={() => setDeleting(true)}>Delete habit</Button> : null}
         </View>
@@ -47,7 +48,7 @@ export default function Habits() {
   const now = useNow();
   const toast = useToast();
   const [sheet, setSheet] = useState(null);
-  const d = useAll({ habits: '/habits', focus: '/focus/sessions' });
+  const d = useAll({ habits: '/habits' }, {}, { focus: '/focus/sessions' });
   const today = ymd(now);
   const streak = studyStreak(d.focus, now);
   const habits = d.habits || [];
@@ -70,7 +71,7 @@ export default function Habits() {
   return (
     <>
       <Screen tab="progress" data={d} loadingTiles={0} head={<View style={{ gap: 20 }}><TopBar /><BackHeader title="Study streaks" right={<IconButton icon="plus" label="Add a habit" onPress={() => setSheet('new')} />} /></View>}>
-        <Clay fill="sun" style={{ padding: 20 }}>
+        <Part of={d.late.focus}><Clay fill="sun" style={{ padding: 20 }}>
           <Row style={{ justifyContent: 'space-between', gap: 12 }}>
             <View style={{ flex: 1, gap: 4 }}>
               <Txt v="stat" c="onSun" style={{ fontSize: 30, lineHeight: 38 }}>{streak.current ? `${streak.current} day streak` : 'Fresh start today'}</Txt>
@@ -78,7 +79,7 @@ export default function Habits() {
             </View>
             <Flo pose="habit" size={88} />
           </Row>
-        </Clay>
+        </Clay></Part>
         {!habits.length ? (
           <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>
             <EmptyState pose="habit" title="No habits tracked yet" text="Add a habit to get started" />

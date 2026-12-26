@@ -63,7 +63,7 @@ function Form({ prefs, update }) {
           <Avatar name={v.name} profile={v} size={96} />
           <TextLink onPress={() => setPicking(true)}>Change picture</TextLink>
         </View>
-        <Field label="Name" value={v.name} onChangeText={(name) => form.set({ name })} autoCapitalize="words" maxLength={80} />
+        <Field grow label="Name" value={v.name} onChangeText={(name) => form.set({ name })} autoCapitalize="words" maxLength={80} />
         <Field label="Email" value={user?.email || ''} editable={false} right={<Icon name="lock" c="muted" />} />
         <Field label="University" value={v.university} onChangeText={(university) => form.set({ university })} autoCapitalize="words" maxLength={60} />
         <Select label="Program" value={v.program} placeholder="Choose your program" options={withCurrent(PROGRAMS, v.program)} onChange={(program) => form.set({ program })} />

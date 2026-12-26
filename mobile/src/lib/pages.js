@@ -12,7 +12,10 @@ export const PAGES = [
     { href: '/attendance', label: 'Attendance', icon: 'list-checks' },
     { href: '/grades', label: 'Grades', icon: 'award' },
     { href: '/habits', label: 'Study streaks', icon: 'flame' },
+    { href: '/flashcards', label: 'Flashcards', icon: 'layers' },
+    { href: '/routine', label: 'Daily routine', icon: 'repeat' },
     { href: '/focus', label: 'Focus timer', icon: 'timer' },
+    { href: '/days-off', label: 'Days off and moved classes', icon: 'calendar' },
     { href: '/scan', label: 'Scan a screenshot', icon: 'scan-line' },
   ] },
 ];

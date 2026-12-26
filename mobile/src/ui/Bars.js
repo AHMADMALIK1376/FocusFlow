@@ -26,7 +26,7 @@ export default function Bars({ items, height = 160, barWidth = 40, radius = 14, 
           </Clay>
         ) : (
           <>
-            {!limit || !roomy ? <Txt v="caption" style={[bold, { marginBottom: 6 }]} numberOfLines={1} maxFontSizeMultiplier={1.1}>{x.text}</Txt> : null}
+            {!limit || !roomy ? <Txt v="caption" style={[bold, { marginBottom: 6 }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>{x.text}</Txt> : null}
             <View style={{ width: '100%', maxWidth: barWidth, height: h, borderTopLeftRadius: radius, borderTopRightRadius: radius, borderBottomLeftRadius: limit ? 8 : radius, borderBottomRightRadius: limit ? 8 : radius, backgroundColor: paint, alignItems: 'center' }}>
               {limit && roomy ? <Txt v="caption" style={[bold, { marginTop: 8 }]} maxFontSizeMultiplier={1.1}>{x.text}</Txt> : null}
             </View>
@@ -35,7 +35,7 @@ export default function Bars({ items, height = 160, barWidth = 40, radius = 14, 
         const cell = (
           <View style={{ height, alignItems: 'center', justifyContent: 'flex-end' }}>
             {bar}
-            <View style={{ height: foot, justifyContent: 'flex-end' }}><Txt v="micro" c="muted" style={bold} numberOfLines={1} maxFontSizeMultiplier={1.1}>{x.label}</Txt></View>
+            <View style={{ height: foot, justifyContent: 'flex-end' }}><Txt v="micro" c="muted" style={bold} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>{x.label}</Txt></View>
           </View>
         );
         const style = tube ? { width: 76 } : { flex: 1, minWidth: 0 };

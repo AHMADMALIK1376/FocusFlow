@@ -20,6 +20,7 @@ import Icon from '@/ui/Icon';
 import Press from '@/ui/Press';
 import Ring from '@/ui/Ring';
 import Screen, { Grid2, ScreenTitle, Section } from '@/ui/Screen';
+import { Part } from '@/ui/Status';
 import Tile from '@/ui/Tile';
 import TopBar from '@/ui/TopBar';
 import Txt from '@/ui/Txt';
@@ -94,11 +95,11 @@ function ClassRow({ c, mark }) {
       <View style={[{ borderRadius: 20 }, now && { backgroundColor: t.c.surface2, boxShadow: t.shadow.neuInset }]}>
         <Row style={{ gap: 12, minHeight: 56, paddingVertical: 10, paddingHorizontal: 6 }}>
           <View style={{ width: 48 }}>
-            <Txt v="label" c={done ? 'muted' : 'ink'}>{time(c.startTime)}</Txt>
-            <Txt v="caption" c="muted">{time(c.endTime)}</Txt>
+            <Txt v="label" c={done ? 'muted' : 'ink'} maxFontSizeMultiplier={1.15}>{time(c.startTime)}</Txt>
+            <Txt v="caption" c="muted" maxFontSizeMultiplier={1.15}>{time(c.endTime)}</Txt>
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-            <Row style={{ gap: 8 }}><Dot color={c.subject.color} /><Txt v="label" c={done ? 'muted' : 'ink'} style={{ fontSize: 15, flex: 1 }} numberOfLines={1}>{c.subject.name}</Txt></Row>
+            <Row style={{ gap: 8 }}><Dot color={c.subject.color} /><Txt v="label" c={done ? 'muted' : 'ink'} style={{ fontSize: 15, flex: 1 }}>{c.subject.name}</Txt></Row>
             <Row style={{ gap: 8, flexWrap: 'wrap' }}>
               {done ? <Badge tone={status?.tone || 'success'} icon={status?.icon || 'check'}>{status?.label || 'Done'}</Badge> : null}
               {now ? <Badge tone="brand" icon="clock">On now</Badge> : null}
@@ -121,7 +122,7 @@ export default function Today() {
   const { prefs } = usePrefs();
   const reminders = useReminders();
   const [sheet, setSheet] = useState(null);
-  const d = useAll({ subjects: '/subjects', exams: '/exams', attendance: '/subject-attendance/all', gpa: '/grades/gpa', focus: '/focus/sessions' }, CALENDAR);
+  const d = useAll({ subjects: '/subjects', attendance: '/subject-attendance/all' }, CALENDAR, { exams: '/exams', gpa: '/grades/gpa', focus: '/focus/sessions' });
 
   const date = ymd(now);
   const nowMin = minutesNow(now);
@@ -190,12 +191,12 @@ export default function Today() {
 
             <View style={{ gap: 12 }}>
               <Grid2>
-                <Tile fill="snapBlush" center onPress={() => router.push('/grades')} label="CGPA" sub={target ? `Target ${gpaText(target)}` : 'See your grades'}
-                  ring={<Ring size={88} stroke={8} value={((d.gpa?.cgpa || 0) / GPA_MAX) * 100} label={d.gpa?.cgpa == null ? 'No CGPA yet' : `CGPA ${gpaText(d.gpa.cgpa)} of 4.0`}><Txt v="stat" style={{ fontSize: 18, lineHeight: 22 }}>{gpaText(d.gpa?.cgpa) || '--'}</Txt></Ring>} />
-                <Tile icon="calendar-clock" value={exam ? countdown(exam.date, now) : 'None'} label="Next exam" sub={exam ? itemTitle(exam) : 'Nothing coming up'} onPress={() => router.navigate(exam ? `/plan?open=${exam.key}` : '/plan')} />
+                <Part of={d.late.gpa} height={156}><Tile fill="snapBlush" center onPress={() => router.push('/grades')} label="CGPA" sub={target ? `Target ${gpaText(target)}` : 'See your grades'}
+                  ring={<Ring size={88} stroke={8} value={((d.gpa?.cgpa || 0) / GPA_MAX) * 100} label={d.gpa?.cgpa == null ? 'No CGPA yet' : `CGPA ${gpaText(d.gpa.cgpa)} of 4.0`}><Txt v="stat" style={{ fontSize: 18, lineHeight: 22 }}>{gpaText(d.gpa?.cgpa) || '--'}</Txt></Ring>} /></Part>
+                <Part of={d.late.exams} height={156}><Tile icon="calendar-clock" value={exam ? countdown(exam.date, now) : 'None'} label="Next exam" sub={exam ? itemTitle(exam) : 'Nothing coming up'} onPress={() => router.navigate(exam ? `/plan?open=${exam.key}` : '/plan')} /></Part>
               </Grid2>
               <Grid2>
-                <Tile icon="flame" value={daysText(streak.current)} label="Study streak" sub={streak.best ? `Best ${daysText(streak.best)}` : 'Fresh start today'} onPress={() => router.navigate('/progress')} />
+                <Part of={d.late.focus} height={136}><Tile icon="flame" value={daysText(streak.current)} label="Study streak" sub={streak.best ? `Best ${daysText(streak.best)}` : 'Fresh start today'} onPress={() => router.navigate('/progress')} /></Part>
                 <Tile fill="sage" icon="calendar-days" value={classes.length ? `${classes.length} class${classes.length === 1 ? '' : 'es'}` : 'Free day'} label="Classes today"
                   sub={!classes.length ? 'See your week' : next ? `Next at ${fmt12(next.startTime)}` : left ? 'Last one now' : 'All done'} onPress={() => router.navigate('/plan?view=week')} />
               </Grid2>
@@ -206,7 +207,7 @@ export default function Today() {
                 <Card pad={10}><Lines>{classes.map((c) => <ClassRow key={`${c.slot.id}${c.start}`} c={c} mark={marks[c.subject.id]} />)}</Lines></Card>
               </Section>
             ) : null}
-            <StreakCard streak={streak} now={now} onPress={() => router.push('/habits')} onStart={() => router.push('/focus')} />
+            {d.late.focus.error ? null : <Part of={d.late.focus} height={190}><StreakCard streak={streak} now={now} onPress={() => router.push('/habits')} onStart={() => router.push('/focus')} /></Part>}
           </>
         ))}
       </Screen>

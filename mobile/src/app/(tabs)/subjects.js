@@ -24,7 +24,7 @@ function SubjectCard({ s, row, now, calendar }) {
     <Press onPress={() => router.push(`/subject/${s.id}`)} label={`${s.name}, attendance ${a.pct == null ? 'not marked yet' : `${a.pct} percent`}, ${nextClassText(next)}`} style={{ flexGrow: 1 }}>
       <Clay fill={mix(s.color || t.c.brand, t.c.surface, 0.14)} style={{ padding: 16, gap: 8, flexGrow: 1 }}>
         {s.code ? <Txt v="overline">{s.code}</Txt> : null}
-        <Txt v="card" style={{ fontSize: 16, lineHeight: 22, flexGrow: 1 }} numberOfLines={3}>{s.name}</Txt>
+        <Txt v="card" style={{ fontSize: 16, lineHeight: 22, flexGrow: 1 }}>{s.name}</Txt>
         {next?.room ? <Txt v="caption">{roomText(next.room)}</Txt> : null}
         {a.below ? <Badge tone={level.tone} icon="triangle-alert">{`Low ${a.pct}%`}</Badge>
           : a.pct == null ? <Txt v="caption">Attendance not marked yet</Txt>

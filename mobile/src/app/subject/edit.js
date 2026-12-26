@@ -8,17 +8,13 @@ import { slotProblem, toNumber } from '@/lib/forms';
 import { afterChange } from '@/lib/save';
 import { asksAfter, NEVER_ASK } from '@/lib/study';
 import { useForm } from '@/lib/useForm';
-import { onColour } from '@/theme/colour';
-import { LIGHT, SUBJECT_COLOURS } from '@/theme/tokens';
-import { useTheme } from '@/theme/ThemeProvider';
-import { Card, ListRow, Row, Switch } from '@/ui/bits';
+import { SUBJECT_COLOURS } from '@/theme/tokens';
+import { Card, ListRow, Switch } from '@/ui/bits';
+import ColourPick from '@/ui/ColourPick';
 import { Field, Select } from '@/ui/Field';
 import FormScreen from '@/ui/FormScreen';
-import Icon from '@/ui/Icon';
-import Press from '@/ui/Press';
 import Screen, { BackHeader, Grid2, Section } from '@/ui/Screen';
 import { useToast } from '@/ui/Toast';
-import Txt from '@/ui/Txt';
 
 const GRADES = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C'];
 const LEADS = [[null, 'Use my usual time'], [5, '5 minutes before'], [10, '10 minutes before'], [15, '15 minutes before'], [30, '30 minutes before'], [60, '1 hour before']].map(([value, label]) => ({ value, label }));
@@ -32,7 +28,6 @@ export default function EditSubject() {
 }
 
 function Form({ s, count }) {
-  const t = useTheme();
   const toast = useToast();
   const [tried, setTried] = useState(false);
   const form = useForm({
@@ -85,21 +80,9 @@ function Form({ s, count }) {
           ) : null}
         </>
       )}>
-      <Field label="Subject name" placeholder="e.g. Data Structures" value={v.name} onChangeText={(name) => form.set({ name })} error={tried && !v.name.trim() ? 'Type the subject name' : ''} maxLength={120} />
+      <Field grow label="Subject name" placeholder="e.g. Data Structures" value={v.name} onChangeText={(name) => form.set({ name })} error={tried && !v.name.trim() ? 'Type the subject name' : ''} maxLength={120} />
       <Field label="Code" placeholder="CS201" value={v.code} onChangeText={(code) => form.set({ code })} autoCapitalize="characters" maxLength={30} />
-      <View style={{ gap: 8 }}>
-        <Txt v="label">Colour</Txt>
-        <Row style={{ flexWrap: 'wrap', gap: 6 }}>
-          {[...SUBJECT_COLOURS, ...(SUBJECT_COLOURS.some((c) => c.hex.toLowerCase() === v.color.toLowerCase()) ? [] : [{ name: 'Current colour', hex: v.color }])].map((c) => {
-            const on = c.hex.toLowerCase() === v.color.toLowerCase();
-            return (
-              <Press key={c.hex} label={c.name} selected={on} onPress={() => form.set({ color: c.hex })} style={{ padding: 2, borderRadius: 99, borderWidth: 3, borderColor: on ? t.c.ink : 'transparent' }}>
-                <View style={{ width: 38, height: 38, borderRadius: 99, backgroundColor: c.hex, alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon name="check" c={onColour(c.hex, t.c.onBrand, LIGHT.c.logo)} /> : null}</View>
-              </Press>
-            );
-          })}
-        </Row>
-      </View>
+      <ColourPick value={v.color} options={SUBJECT_COLOURS} onChange={(color) => form.set({ color })} />
       <Field label="Teacher" placeholder="Dr. Khan" value={v.instructor} onChangeText={(instructor) => form.set({ instructor })} autoCapitalize="words" maxLength={120} />
       <Grid2>
         <Field label="Credits" placeholder="3" value={v.creditHours} onChangeText={(creditHours) => form.set({ creditHours })} keyboardType="decimal-pad" maxLength={4} />

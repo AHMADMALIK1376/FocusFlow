@@ -13,6 +13,7 @@ import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Crash from '@/features/Crash';
 import { settleFocus } from '@/lib/focusRun';
+import { freshenLms } from '@/lib/lms';
 import { listen, syncReminders } from '@/lib/notifications';
 import { SessionProvider, useSession } from '@/lib/session';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -49,12 +50,14 @@ function Screens() {
     let last = Date.now();
     syncReminders();
     settleFocus();
+    freshenLms();
     // Android can keep the app open for weeks, so coming back to it also sets the week ahead again.
     const back = AppState.addEventListener('change', (s) => {
       if (s !== 'active' || Date.now() - last < 3600000) return;
       last = Date.now();
       syncReminders();
       settleFocus();
+      freshenLms();
     });
     const stop = listen((x) => open.current(x));
     return () => { back.remove(); stop(); };
@@ -76,12 +79,17 @@ function Screens() {
           <Stack.Screen name="attendance/index" />
           <Stack.Screen name="attendance/[id]" />
           <Stack.Screen name="habits" />
+          <Stack.Screen name="flashcards/index" />
+          <Stack.Screen name="flashcards/[id]" />
+          <Stack.Screen name="routine" />
+          <Stack.Screen name="days-off" />
           <Stack.Screen name="focus" />
           <Stack.Screen name="focus-history" />
           <Stack.Screen name="settings/index" />
           <Stack.Screen name="settings/profile" />
           <Stack.Screen name="settings/reminders" />
           <Stack.Screen name="settings/appearance" />
+          <Stack.Screen name="settings/lms" />
           <Stack.Screen name="settings/language" />
           <Stack.Screen name="settings/delete" />
         </Stack.Protected>

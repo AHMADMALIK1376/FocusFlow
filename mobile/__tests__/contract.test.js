@@ -30,7 +30,7 @@ test('every address the app uses exists on the server', () => {
   for (const code of sources) {
     for (const m of code.matchAll(/\b(api|post|put|del|authPost)\((['"`])(\/[^'"`]+)\2/g)) used.add(`${{ api: 'GET', post: 'POST', put: 'PUT', del: 'DELETE', authPost: 'POST' }[m[1]]} ${m[1] === 'authPost' ? '/auth' : ''}${clean(m[3])}`);
     for (const m of code.matchAll(/useData\((['"`])(\/[^'"`]+)\1/g)) used.add(`GET ${clean(m[2])}`);
-    for (const m of code.matchAll(/useAll\(\{([^}]+)\}/g)) for (const p of m[1].matchAll(/'(\/[^']+)'/g)) used.add(`GET ${clean(p[1])}`);
+    for (const m of code.matchAll(/useAll\(([^;]+)\);/g)) for (const p of m[1].matchAll(/'(\/[^']+)'/g)) used.add(`GET ${clean(p[1])}`);
     for (const m of code.matchAll(/PATH = '(\/[^']+)'/g)) { used.add(`GET ${m[1]}`); used.add(`PUT ${m[1]}`); }
   }
   used.delete('GET /auth*'); // authPost itself

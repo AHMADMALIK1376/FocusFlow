@@ -8,7 +8,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import Clay from './Clay';
 import Icon from './Icon';
 import Press from './Press';
-import Txt from './Txt';
+import Txt, { useBigText } from './Txt';
 import { floXml } from './floArt';
 import { BUDDIES } from './buddies';
 
@@ -33,7 +33,7 @@ export function Badge({ tone = 'muted', icon, children, style }) {
       style={[{ paddingHorizontal: 12, paddingVertical: 4, alignSelf: 'flex-start' }, style]} accessible accessibilityLabel={String(children)}>
       <Row style={{ gap: 4 }}>
         {icon ? <Icon name={icon} size={14} c={colour} /> : null}
-        <Txt v="overline" c={colour} style={{ letterSpacing: 0 }} numberOfLines={1}>{children}</Txt>
+        <Txt v="overline" c={colour} style={{ letterSpacing: 0 }}>{children}</Txt>
       </Row>
     </Clay>
   );
@@ -45,7 +45,7 @@ export function Pill({ active, onPress, children, flex, label }) {
     <Press onPress={onPress} label={label || String(children)} selected={Boolean(active)} style={flex ? { flex: 1 } : null} hitSlop={6}>
       <Clay fill={active ? 'coral' : 'surface'} shadow={active ? null : 'neuSm'} radius={999}
         style={[{ minHeight: 36, paddingVertical: 8, paddingHorizontal: flex ? 0 : 16, alignItems: 'center', justifyContent: 'center' }, active && { boxShadow: `0 6px 16px ${alpha(t.c.brand, 0.35)}` }]}>
-        <Txt v="label" c={active ? 'onBrand' : 'ink'} numberOfLines={1}>{children}</Txt>
+        <Txt v="label" c={active ? 'onBrand' : 'ink'} maxFontSizeMultiplier={flex ? 1.1 : 1.4}>{children}</Txt>
       </Clay>
     </Press>
   );
@@ -71,7 +71,7 @@ export function Segments({ value, options, onChange, label }) {
             <Press key={o.value} onPress={() => onChange(o.value)} label={o.label} selected={on} role="tab" style={{ flex: 1 }}>
               <Clay fill={on ? 'coral' : 'transparent'} shadow={null} radius={14}
                 style={[{ minHeight: 40, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' }, on && { boxShadow: `0 2px 6px ${alpha(t.c.brand, 0.35)}` }]}>
-                <Txt v="label" c={on ? 'onBrand' : 'muted'} numberOfLines={1}>{o.label}</Txt>
+                <Txt v="label" c={on ? 'onBrand' : 'muted'} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>{o.label}</Txt>
               </Clay>
             </Press>
           );
@@ -124,17 +124,24 @@ export function IconTile({ name, fill = 'sageBtn', c = 'onSage', size = 40, radi
 }
 
 // One line in a list: an icon tile, a title with a smaller line, and something at the end.
-export function ListRow({ icon, iconFill, tile, title, sub, subNode, value, right, chevron, onPress, label, tone, titleLines = 1, style }) {
+export function ListRow({ icon, iconFill, tile, title, sub, subNode, value, right, chevron, onPress, label, tone, style }) {
+  const under = useBigText();
   const colour = tone === 'danger' ? 'brandInk' : tone === 'muted' ? 'muted' : 'ink';
+  const end = (
+    <>
+      {value ? <Txt v="label" style={{ flexShrink: 0 }}>{value}</Txt> : null}
+      {right ? <View style={under ? { alignSelf: 'flex-start', marginTop: 6 } : null}>{right}</View> : null}
+    </>
+  );
   const body = (
     <Row style={[{ gap: 12, minHeight: 56, padding: 12 }, style]}>
       {icon || tile ? <IconTile name={icon} fill={iconFill} c={iconFill ? colour : 'onSage'} flat={Boolean(iconFill)} radius={iconFill ? 12 : 16}>{tile}</IconTile> : null}
       <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-        {typeof title === 'string' ? <Txt v="label" c={colour} numberOfLines={titleLines} style={{ fontSize: 15 }}>{title}</Txt> : title}
-        {subNode || (sub ? <Txt v="caption" c="muted" numberOfLines={2}>{sub}</Txt> : null)}
+        {typeof title === 'string' ? <Txt v="label" c={colour} style={{ fontSize: 15 }}>{title}</Txt> : title}
+        {subNode || (sub ? <Txt v="caption" c="muted">{sub}</Txt> : null)}
+        {under ? end : null}
       </View>
-      {value ? <Txt v="label" style={{ flexShrink: 0 }}>{value}</Txt> : null}
-      {right ? <View>{right}</View> : null}
+      {under ? null : end}
       {chevron ? <Icon name="chevron-right" size={18} c="muted" /> : null}
     </Row>
   );
@@ -231,7 +238,7 @@ export function Logo({ size = 50, withName, name = 'FocusFlow' }) {
       <Clay fill="coral" shadow="clayBrand" radius={size * 0.3} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
         <Image source={require('../../assets/mark.png')} style={{ width: size * 0.85, height: size * 0.85 }} accessibilityLabel="FocusFlow" />
       </Clay>
-      {withName ? <Txt v="card" numberOfLines={1} style={{ flexShrink: 1 }}>{name}</Txt> : null}
+      {withName ? <Txt v="card" style={{ flexShrink: 1 }}>{name}</Txt> : null}
     </Row>
   );
 }
