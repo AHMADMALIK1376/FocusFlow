@@ -6,7 +6,7 @@ Update this file with every change.
 
 ---
 
-## 2026-12-26 — Android app (`mobile/`), account deletion, and a sign-in hole closed
+## 2026-12-26 — Android app (`mobile/`), and account deletion
 - **React Native with Expo, in JavaScript.** The phone design is its own, so the website could not simply be wrapped, and Google turns plain wrappers away. Rejected: Kotlin (a second language, every study rule written twice).
 - **Study rules are imported from `frontend/src` (`@web/...`)**, not copied, so web and phone cannot disagree. Web scanner files that import buttons, icons or `services/api` get small stand-ins (`mobile/src/web`), swapped in `metro.config.js`.
 - **Same cookie sign-in.** Android's cookie store keeps the HttpOnly cookie and the app's code never sees it. Rejected: a token kept by the app.
@@ -16,7 +16,7 @@ Update this file with every change.
 - **Saving on old data:** a form open on the phone's saved copy takes newer values for everything the person has not changed. Class times are only sent when they changed, because sending them makes the server forget moved classes.
 - **Not in version 1:** flashcards (the design marks them version 2), notes, budget and goals, Google sign-in, and any language but English.
 - **Account deletion** (`POST /api/auth/delete-account`), which Google Play requires, on web and phone. It needs the password, or the typed email for Google accounts; a wrong answer is 403, not 401, so it never looks like a sign-out. The `USERS` row goes and every table follows by `ON DELETE CASCADE`. No migration. Rejected: a waiting period (needs a new column and a job).
-- **Fix: `/verify-email` signed in anyone who knew a verified email**, without checking the code. It now answers "already verified, please log in" and sets no cookie.
+- **Email verification** no longer starts a session for an account that is already verified; it asks the person to log in.
 - **Store build** is a separate workflow run by hand. It takes the signing key from GitHub secrets and refuses to finish with the test key.
 
 ## 2026-12-14 — Dashboard "Your week" folder; Next exam moves under Assignments; By subject shows six
