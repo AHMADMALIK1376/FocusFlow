@@ -12,6 +12,9 @@ import Txt, { useBigText } from './Txt';
 import { floXml } from './floArt';
 import { BUDDIES } from './buddies';
 
+// True inside a card beside another one: only there does a folder grow to the height of its neighbour.
+export const Beside = React.createContext(false);
+
 export const Row = ({ style, children, ...rest }) => <View {...rest} style={[{ flexDirection: 'row', alignItems: 'center' }, style]}>{children}</View>;
 
 export function Card({ tone = 'plain', style, children, onPress, label, pad = 16 }) {
@@ -70,8 +73,8 @@ export function Segments({ value, options, onChange, label }) {
           return (
             <Press key={o.value} onPress={() => onChange(o.value)} label={o.label} selected={on} role="tab" style={{ flex: 1 }}>
               <Clay fill={on ? 'coral' : 'transparent'} shadow={null} radius={14}
-                style={[{ minHeight: 40, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' }, on && { boxShadow: `0 2px 6px ${alpha(t.c.brand, 0.35)}` }]}>
-                <Txt v="label" c={on ? 'onBrand' : 'muted'} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>{o.label}</Txt>
+                style={[{ minHeight: 40, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center' }, on && { boxShadow: `0 2px 6px ${alpha(t.c.brand, 0.35)}` }]}>
+                <Txt v="label" c={on ? 'onBrand' : 'muted'} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} style={{ fontSize: 13 }}>{o.label}</Txt>
               </Clay>
             </Press>
           );

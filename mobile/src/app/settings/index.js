@@ -8,7 +8,8 @@ import { usePrefs } from '@/lib/prefs';
 import { useSession } from '@/lib/session';
 import { useReminders } from '@/lib/useReminders';
 import { useTheme } from '@/theme/ThemeProvider';
-import { Avatar, Card, Lines, ListRow, Row } from '@/ui/bits';
+import { Avatar, Card, Lines, ListRow } from '@/ui/bits';
+import Folder, { FTxt } from '@/ui/Folder';
 import Icon from '@/ui/Icon';
 import Screen, { BackHeader } from '@/ui/Screen';
 import { LogOut } from '@/ui/TopBar';
@@ -29,16 +30,11 @@ export default function Settings() {
   return (
     <>
       <Screen bar onRefresh={null} head={<BackHeader title="Settings" />}>
-        <Card tone="sage" onPress={() => router.push('/settings/profile')} label={`Profile, ${name}`}>
-          <Row style={{ gap: 16 }}>
-            <Avatar name={name} profile={prefs.profile} size={52} />
-            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Txt v="card" style={{ fontSize: 18 }}>{name}</Txt>
-              <Txt v="bodySm">{user?.email}</Txt>
-            </View>
-            <Icon name="chevron-right" size={18} />
-          </Row>
-        </Card>
+        <Folder tone="sage" row icon="user" label="Profile" onPress={() => router.push('/settings/profile')} name={`Profile, ${name}`}>
+          <Avatar name={name} profile={prefs.profile} size={52} />
+          <View style={{ flex: 1, minWidth: 0 }}><FTxt v="mid">{name}</FTxt><FTxt>{user?.email}</FTxt></View>
+          <Icon name="chevron-right" size={18} c="paperInk" />
+        </Folder>
         <Card>
           <Lines>
             <Item icon="bell" title="Reminders" right={reminders ? value(reminders.on ? 'On' : 'Off') : null} onPress={() => router.push('/settings/reminders')} />

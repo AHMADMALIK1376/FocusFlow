@@ -3,34 +3,28 @@ import { View } from 'react-native';
 import { router, useScrollToTop } from 'expo-router';
 import { useAll, useNow } from '@/lib/data';
 import { attendance, attendanceLevel, CALENDAR, isCurrent, nextClassOf, nextClassText, roomText } from '@/lib/study';
-import { mix } from '@/theme/colour';
-import { useTheme } from '@/theme/ThemeProvider';
 import { Badge, Card, EmptyState, ListRow, Row } from '@/ui/bits';
 import Button, { IconButton } from '@/ui/Button';
-import Clay from '@/ui/Clay';
 import Fab from '@/ui/Fab';
+import Folder, { FTxt, MixCard } from '@/ui/Folder';
 import Icon from '@/ui/Icon';
-import Press from '@/ui/Press';
-import Screen, { ScreenTitle } from '@/ui/Screen';
-import Txt from '@/ui/Txt';
+import Screen, { Pairs, ScreenTitle } from '@/ui/Screen';
 
-function SubjectCard({ s, row, now, calendar }) {
-  const t = useTheme();
+const LOOKS = ['filled', 'simple', 'simple', 'filled', 'plain'];
+
+function SubjectCard({ s, row, now, calendar, look }) {
   const a = attendance(row);
   const level = attendanceLevel(a);
   const next = nextClassOf(s, now, calendar);
   return (
-    <Press onPress={() => router.push(`/subject/${s.id}`)} label={`${s.name}, attendance ${a.pct == null ? 'not marked yet' : `${a.pct} percent`}, ${nextClassText(next)}`} style={{ flexGrow: 1 }}>
-      <Clay fill={mix(s.color || t.c.brand, t.c.surface, 0.14)} style={{ padding: 16, gap: 8, flexGrow: 1 }}>
-        {s.code ? <Txt v="overline">{s.code}</Txt> : null}
-        <Txt v="card" style={{ fontSize: 16, lineHeight: 22, flexGrow: 1 }}>{s.name}</Txt>
-        {next?.room ? <Txt v="caption">{roomText(next.room)}</Txt> : null}
-        {a.below ? <Badge tone={level.tone} icon="triangle-alert">{`Low ${a.pct}%`}</Badge>
-          : a.pct == null ? <Txt v="caption">Attendance not marked yet</Txt>
-            : <Row style={{ alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}><Txt v="stat" style={{ fontSize: 20, lineHeight: 26 }}>{`${a.pct}%`}</Txt><Txt v="caption">attendance</Txt></Row>}
-        <Txt v="caption" style={{ fontFamily: 'Poppins_600SemiBold' }}>{nextClassText(next)}</Txt>
-      </Clay>
-    </Press>
+    <MixCard look={look} color={s.color} dot={s.color} label={s.code || 'Subject'} link={nextClassText(next)} onPress={() => router.push(`/subject/${s.id}`)}
+      name={`${s.name}, attendance ${a.pct == null ? 'not marked yet' : `${a.pct} percent`}, ${nextClassText(next)}`}>
+      <FTxt v="mid">{s.name}</FTxt>
+      {next?.room ? <FTxt>{roomText(next.room)}</FTxt> : null}
+      {a.below ? <Badge tone={level.tone} icon="triangle-alert" style={{ marginTop: 4 }}>{`Low ${a.pct}%`}</Badge>
+        : a.pct == null ? <FTxt>Nothing marked yet</FTxt>
+          : <Row style={{ alignItems: 'baseline', gap: 5, flexWrap: 'wrap', marginTop: 2 }}><FTxt v="mid" style={{ fontSize: 18 }}>{`${a.pct}%`}</FTxt><FTxt>attendance</FTxt></Row>}
+    </MixCard>
   );
 }
 
@@ -43,8 +37,6 @@ export default function Subjects() {
   const current = (d.subjects || []).filter(isCurrent);
   const old = (d.subjects || []).filter((s) => !isCurrent(s));
   const rowOf = (s) => d.overview?.subjects?.find((r) => r.id === s.id);
-  const pairs = [];
-  for (let i = 0; i < current.length; i += 2) pairs.push(current.slice(i, i + 2));
 
   return (
     <>
@@ -55,14 +47,10 @@ export default function Subjects() {
         </View>
       )}>
         {current.length ? (
-          <View style={{ gap: 12 }}>
-            {pairs.map((pair) => (
-              <View key={pair[0].id} style={{ flexDirection: 'row', gap: 12 }}>
-                {pair.map((s) => <View key={s.id} style={{ flex: 1, minWidth: 0 }}><SubjectCard calendar={d} s={s} row={rowOf(s)} now={now} /></View>)}
-                {pair.length === 1 ? <View style={{ flex: 1 }} /> : null}
-              </View>
-            ))}
-          </View>
+          <Pairs>
+            {current.map((s, i) => <SubjectCard key={s.id} calendar={d} s={s} row={rowOf(s)} now={now} look={LOOKS[i % LOOKS.length]} />)}
+            <Folder key="add" tone="sun" icon="plus" label="New" link="Add" onPress={() => router.push('/subject/edit')} name="Add a subject"><FTxt v="mid">Add a subject</FTxt><FTxt>Scan your timetable or type it in</FTxt></Folder>
+          </Pairs>
         ) : (
           <View style={{ flex: 1, justifyContent: 'flex-end', gap: 4, paddingBottom: 24 }}>
             <EmptyState pose="book" title="No subjects yet" text="Import your timetable from a screenshot, or add courses one by one" />

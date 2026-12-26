@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { GUTTER } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 import { IconButton } from './Button';
-import { Row } from './bits';
+import { Beside, Row } from './bits';
 import TabBar from './TabBar';
 import TopBar, { BAR_ROOM } from './TopBar';
 import { LoadError, Loading, StaleBanner } from './Status';
@@ -91,4 +91,12 @@ export const Section = ({ title, right, children }) => (
 );
 
 // Two cards beside each other, as high as the highest.
-export const Grid2 = ({ children }) => <View style={{ flexDirection: 'row', gap: 12 }}>{React.Children.map(children, (ch) => (ch ? <View style={{ flex: 1, minWidth: 0 }}>{ch}</View> : null))}</View>;
+export const Grid2 = ({ children }) => <Beside.Provider value><View style={{ flexDirection: 'row', gap: 12 }}>{React.Children.map(children, (ch) => (ch ? <View style={{ flex: 1, minWidth: 0 }}>{ch}</View> : null))}</View></Beside.Provider>;
+
+// Any number of cards in rows of two. One left over takes the whole row.
+export function Pairs({ children }) {
+  const list = React.Children.toArray(children).filter(Boolean);
+  const rows = [];
+  for (let i = 0; i < list.length; i += 2) rows.push(list.slice(i, i + 2));
+  return <View style={{ gap: 14 }}>{rows.map((pair) => <Grid2 key={pair[0].key}>{pair}</Grid2>)}</View>;
+}

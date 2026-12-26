@@ -10,8 +10,9 @@ import { GPA_MAX, gpaText, pastTerms, targetGpa } from '@/lib/study';
 import { Badge, Card, Dot, EmptyState, ListRow, Row } from '@/ui/bits';
 import Button, { IconButton } from '@/ui/Button';
 import { Field } from '@/ui/Field';
+import Folder, { FTxt } from '@/ui/Folder';
 import Ring from '@/ui/Ring';
-import Screen, { BackHeader, Section } from '@/ui/Screen';
+import Screen, { BackHeader, Pairs, Section } from '@/ui/Screen';
 import { Dialog } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
 import Txt from '@/ui/Txt';
@@ -44,11 +45,7 @@ export default function Grades() {
   const past = pastTerms(d.gpa?.subjects, d.subjects);
   return (
     <>
-      <Screen bar tab="progress" data={d} head={(
-        <View style={{ gap: 20 }}>
-          <BackHeader title="Grades" right={<IconButton icon="scan-line" label="Scan marks" onPress={() => router.push('/scan?kind=marks')} />} />
-        </View>
-      )}>
+      <Screen bar tab="progress" data={d} head={<BackHeader title="Grades" right={<IconButton icon="scan-line" label="Scan marks" onPress={() => router.push('/scan?kind=marks')} />} />}>
         {!d.gpa?.subjects?.length ? (
           <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>
             <EmptyState pose="paper" title="No subjects yet" text="Add subjects and grade items to see your CGPA" />
@@ -82,7 +79,7 @@ export default function Grades() {
             {past.length ? (
               <Section title="Past terms">
                 <Txt v="bodySm" style={{ marginTop: -6, paddingHorizontal: 4 }}>Still counted in your CGPA</Txt>
-                <Card tone="blush" pad={4}>{past.map((x) => <ListRow key={x.term} title={x.term} sub={`GPA ${gpaText(x.gpa)}`} />)}</Card>
+                <Pairs>{past.map((x, i) => <Folder key={x.term} tone={i % 2 ? 'neutral' : 'sage'} icon="archive" label={x.term}><FTxt v="big">{gpaText(x.gpa)}</FTxt><FTxt>GPA</FTxt></Folder>)}</Pairs>
               </Section>
             ) : null}
           </>

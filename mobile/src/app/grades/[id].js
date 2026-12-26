@@ -11,16 +11,18 @@ import { gpaText, targetLine } from '@/lib/study';
 import { Badge, Card, Dot, EmptyState, ListRow, Pill, Row } from '@/ui/bits';
 import Button from '@/ui/Button';
 import { Field } from '@/ui/Field';
-import Screen, { BackHeader, Grid2, Section } from '@/ui/Screen';
+import Folder, { FTxt } from '@/ui/Folder';
+import Screen, { BackHeader, Grid2, Pairs, Section } from '@/ui/Screen';
 import { ConfirmDelete, Sheet } from '@/ui/Sheet';
-import Tile from '@/ui/Tile';
 import { useToast } from '@/ui/Toast';
 import Txt from '@/ui/Txt';
 
-const GROUPS = [['Quiz', 'Quizzes'], ['Assignment', 'Assignments'], ['Midterm', 'Midterm'], ['Final', 'Final'], ['Project', 'Project'], ['Other', 'Other']];
-const KINDS = GROUPS.map(([k]) => k);
+const SECTIONS = [['Quizzes', ['Quiz']], ['Assignments', ['Assignment']], ['Exams', ['Midterm', 'Final']], ['Project', ['Project']], ['Other', ['Other']]];
+const KINDS = SECTIONS.flatMap(([, kinds]) => kinds);
 const kindOf = (g) => (KINDS.includes(g.category) ? g.category : 'Other');
 const plain = (n) => String(Math.round(Number(n) * 100) / 100);
+const marksOf = (x) => (x.score == null ? 'Not yet' : `${plain(x.score)} / ${plain(x.maxScore)}`);
+const weightOf = (x) => (Number(x.weight) ? `Weight ${plain(x.weight)}%` : 'No weight set');
 
 // X3: add or change one result.
 function MarksSheet({ open, item, subjectId, onClose }) {
@@ -83,22 +85,28 @@ export default function SubjectGrades() {
     <>
       <Screen bar tab="progress" data={d} head={<BackHeader title={s?.name || 'Grades'} dot={s ? <Dot color={s.color} size={12} /> : null} />}
         dock={s ? <Button icon="plus" onPress={() => setSheet('new')}>Add marks</Button> : null}>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          {[['Percentage', g ? `${Math.round(g.percent)}%` : '--', 'coral'], ['Letter', g?.letter || '--', 'sage'], ['Grade points', g ? gpaText(g.points) : '--', 'surface']].map(([label, value, fill]) => (
-            <View key={label} style={{ flex: 1, minWidth: 0 }}><Tile pad={12} fill={fill} value={value} label={label} /></View>
-          ))}
-        </View>
+        <Grid2>
+          <Folder tone="brand" icon="chart-column" label="Percentage"><FTxt v="huge">{g ? `${Math.round(g.percent)}%` : '--'}</FTxt><FTxt>of marks so far</FTxt></Folder>
+          <Folder tone="sage" icon="award" label="Letter"><FTxt v="huge">{g?.letter || '--'}</FTxt><FTxt>{g ? `${gpaText(g.points)} grade points` : 'No marks yet'}</FTxt></Folder>
+        </Grid2>
         {target ? <Badge tone="sun" icon="target">{target}</Badge> : null}
         {!items.length ? <EmptyState pose="paper" title="No marks yet" text="Add your first quiz, assignment or exam result" /> : null}
-        {GROUPS.map(([kind, title]) => {
-          const list = items.filter((x) => kindOf(x) === kind);
-          return list.length ? (
-            <Section key={kind} title={title}>
-              <Card pad={4} tone={kind === 'Midterm' ? 'blush' : kind === 'Project' ? 'sage' : 'plain'}>
-                {list.map((x) => <ListRow key={x.id} title={x.title} sub={Number(x.weight) ? `Weight ${plain(x.weight)}%` : 'No weight set'} value={x.score == null ? 'Not yet' : `${plain(x.score)} / ${plain(x.maxScore)}`} onPress={() => setSheet(x)} />)}
-              </Card>
+        {SECTIONS.map(([title, kinds]) => {
+          const list = items.filter((x) => kinds.includes(kindOf(x)));
+          if (!list.length) return null;
+          return (
+            <Section key={title} title={title}>
+              {title === 'Exams' ? (
+                <Pairs>
+                  {list.map((x) => (
+                    <Folder key={x.id} tone={x.category === 'Midterm' ? 'coral' : 'neutral'} icon="graduation-cap" label={x.category} onPress={() => setSheet(x)} name={`${x.title}, ${marksOf(x)}. Change`}>
+                      <FTxt v={x.score == null ? 'mid' : 'big'}>{marksOf(x)}</FTxt><FTxt>{[x.title === x.category ? '' : x.title, weightOf(x)].filter(Boolean).join(' · ')}</FTxt>
+                    </Folder>
+                  ))}
+                </Pairs>
+              ) : <Card pad={4}>{list.map((x) => <ListRow key={x.id} title={x.title} sub={weightOf(x)} value={marksOf(x)} onPress={() => setSheet(x)} />)}</Card>}
             </Section>
-          ) : null;
+          );
         })}
       </Screen>
       {sheet ? <MarksSheet key={sheet.id || 'new'} open item={sheet === 'new' ? null : sheet} subjectId={id} onClose={() => setSheet(null)} /> : null}

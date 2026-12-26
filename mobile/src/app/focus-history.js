@@ -10,6 +10,7 @@ import { colourOf, focusBySubject, shortName } from '@/lib/study';
 import Bars from '@/ui/Bars';
 import { Card, Dot, EmptyState, ListRow, Row } from '@/ui/bits';
 import Button from '@/ui/Button';
+import Folder, { FTxt } from '@/ui/Folder';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
 import { ConfirmDelete } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
@@ -27,6 +28,7 @@ export default function FocusHistory() {
   const clear = useAction(async () => { await del('/focus/sessions'); setClearing(false); refresh(); toast('History cleared'); });
   const sessions = d.sessions || [];
   const bars = focusBySubject(sessions, d.subjects, now).slice(0, 4);
+  const stats = focusStats(sessions, now);
   const again = (s) => router.navigate({ pathname: '/focus', params: { task: s.activityName, minutes: Math.max(1, Math.round((Number(s.durationSetSeconds) || 1500) / 60)) } });
 
   return (
@@ -39,14 +41,14 @@ export default function FocusHistory() {
           </View>
         ) : (
           <>
-            <View>
-              <Txt v="stat" style={{ fontSize: 40, lineHeight: 48 }}>{hoursMinutes(focusStats(sessions, now).weekSeconds)}</Txt>
-              <Txt>this week</Txt>
-            </View>
+            <Folder tone="brand" icon="timer" label="This week">
+              <FTxt v="huge">{hoursMinutes(stats.weekSeconds)}</FTxt>
+              <FTxt>of focus</FTxt>
+            </Folder>
             {bars.length ? (
               <Card pad={20}>
                 <View style={{ gap: 20 }}>
-                  <Txt v="card">Hours by subject</Txt>
+                  <Txt v="head">Hours by subject</Txt>
                   <Bars height={170} barWidth={48} radius={16} items={bars.map((b) => ({ key: b.name, label: shortName(b.name), color: b.color, value: (b.seconds / bars[0].seconds) * 100, text: hoursMinutes(b.seconds) }))}
                     label={bars.map((b) => `${b.name}: ${hoursMinutes(b.seconds)}`).join(', ')} />
                 </View>
@@ -54,7 +56,7 @@ export default function FocusHistory() {
             ) : null}
             {groupByDay(sessions, now).slice(0, days).map((g) => (
               <Section key={g.key} title={g.key === 'unknown' ? 'Earlier' : nearDay(g.key, now)}>
-                <Card pad={12} tone={g.label === 'Yesterday' ? 'blush' : 'plain'}>
+                <Card pad={4}>
                   {g.items.map((s) => (
                     <ListRow key={s.id} title={<Row style={{ gap: 8 }}><Dot color={colourOf(s.activityName, d.subjects)} /><Txt v="label" style={{ fontSize: 15, flexShrink: 1 }}>{s.activityName}</Txt></Row>}
                       sub={[`${minutesOf(s)} min`, timeOf(s)].filter(Boolean).join(' · ')}

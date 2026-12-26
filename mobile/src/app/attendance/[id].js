@@ -8,8 +8,9 @@ import { attendance, attendanceAdvice, attendanceLevel, STATUS } from '@/lib/stu
 import { Badge, Card, Dot, EmptyState, ListRow } from '@/ui/bits';
 import Button from '@/ui/Button';
 import { DateField } from '@/ui/Field';
+import Folder, { FTxt } from '@/ui/Folder';
 import Ring from '@/ui/Ring';
-import Screen, { BackHeader, Grid2, Section } from '@/ui/Screen';
+import Screen, { BackHeader, Pairs, Section } from '@/ui/Screen';
 import { Sheet } from '@/ui/Sheet';
 import Tile from '@/ui/Tile';
 import Txt from '@/ui/Txt';
@@ -53,10 +54,12 @@ export default function SubjectAttendance() {
           <Badge tone={level.tone} icon={level.icon} style={{ alignSelf: 'center' }}>{level.label}</Badge>
           <Txt center style={{ paddingHorizontal: 12 }}>{attendanceAdvice(sum)}</Txt>
         </View>
-        <View style={{ gap: 12 }}>
-          <Grid2><Tile fill="sage" icon="circle-check" value={String(sum?.present || 0)} label="Attended" /><Tile icon="clock" value={String(sum?.late || 0)} label="Late" /></Grid2>
-          <Grid2><Tile icon="circle-x" value={String(sum?.absent || 0)} label="Missed" /><Tile icon="shield-check" value={String(sum?.excused || 0)} label="Excused" /></Grid2>
-        </View>
+        <Pairs>
+          <Folder tone="sage" icon="circle-check" label="Attended"><FTxt v="big">{String(sum?.present || 0)}</FTxt><FTxt>classes</FTxt></Folder>
+          <Tile icon="clock" value={String(sum?.late || 0)} label="Late" />
+          <Tile icon="circle-x" value={String(sum?.absent || 0)} label="Missed" />
+          <Folder icon="shield-check" label="Excused"><FTxt v="big">{String(sum?.excused || 0)}</FTxt><FTxt>classes</FTxt></Folder>
+        </Pairs>
         <Section title="Classes">
           <Card pad={4}>
             {records.length ? records.slice(0, shown).map((r) => {

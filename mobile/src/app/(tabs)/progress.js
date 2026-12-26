@@ -6,14 +6,13 @@ import { daysText } from '@/features/StreakCard';
 import { useAll, useNow } from '@/lib/data';
 import { hoursMinutes } from '@/lib/dates';
 import { usePrefs } from '@/lib/prefs';
-import { attendance, GPA_MAX, gpaText, shortName, studyStreak, targetGpa } from '@/lib/study';
-import { Badge, Card, Row } from '@/ui/bits';
+import { attendance, gpaText, shortName, studyStreak, targetGpa } from '@/lib/study';
+import { Card } from '@/ui/bits';
 import Bars from '@/ui/Bars';
 import { IconButton } from '@/ui/Button';
-import Ring from '@/ui/Ring';
+import Folder, { FTxt } from '@/ui/Folder';
 import Screen, { Grid2, ScreenTitle } from '@/ui/Screen';
 import { Part } from '@/ui/Status';
-import Tile from '@/ui/Tile';
 import Txt from '@/ui/Txt';
 
 export default function Progress() {
@@ -34,20 +33,20 @@ export default function Progress() {
         <ScreenTitle title="Progress" right={<IconButton icon="settings" label="Settings" onPress={() => router.push('/settings')} />} />
       </View>
     )}>
-      <Card tone="coral" pad={20} onPress={() => router.push('/grades')} label={cgpa == null ? 'CGPA, no marks yet' : `CGPA ${gpaText(cgpa)} of 4.0`}>
-        <Row style={{ gap: 20 }}>
-          <Ring size={96} stroke={8} value={((cgpa || 0) / GPA_MAX) * 100}><Txt v="stat" style={{ fontSize: 20, lineHeight: 26 }}>{gpaText(cgpa) || '--'}</Txt></Ring>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Txt v="overline" c="onBrand" style={{ textTransform: 'uppercase' }}>CGPA</Txt>
-            <Txt v="card" c="onBrand" style={{ fontSize: 22, lineHeight: 28 }}>{cgpa == null ? 'No marks yet' : `${gpaText(cgpa)} of 4.0`}</Txt>
-            <Txt v="bodySm" c="onBrand">{target ? `Target ${gpaText(target)}` : cgpa == null ? 'Add your first marks' : 'Tap to set a target'}</Txt>
-          </View>
-        </Row>
-      </Card>
-      <Card tone="sage" pad={20} onPress={() => router.push('/attendance')} label={`Attendance. ${rows.slice(0, 3).map((s) => `${s.name} ${s.a.pct} percent`).join(', ') || 'Nothing marked yet'}`}>
+      <Grid2>
+        <Folder tone="brand" icon="award" label="CGPA" link="See grades" onPress={() => router.push('/grades')} name={cgpa == null ? 'CGPA, no marks yet' : `CGPA ${gpaText(cgpa)} of 4.0`}>
+          <FTxt v="huge">{gpaText(cgpa) || '--'}</FTxt>
+          <FTxt>{cgpa == null ? 'Add your first marks' : `of 4.0${target ? `, target ${gpaText(target)}` : ''}`}</FTxt>
+        </Folder>
+        <Part of={d.late.focus} height={160}><Folder tone="sun" icon="flame" label="Study streak" link={streak.current ? 'Keep going' : 'See streaks'} onPress={() => router.push('/habits')} name={`${streak.current} day streak, best ${streak.best}`}>
+          <FTxt v="huge" style={{ fontSize: 30 }}>{daysText(streak.current)}</FTxt>
+          <FTxt>{streak.best ? `Best ${streak.best}` : 'One focus session begins a streak'}</FTxt>
+        </Folder></Part>
+      </Grid2>
+      <Card pad={20} onPress={() => router.push('/attendance')} label={`Attendance. ${rows.slice(0, 3).map((s) => `${s.name} ${s.a.pct} percent`).join(', ') || 'Nothing marked yet'}`}>
         <View style={{ gap: 16 }}>
           <View style={{ gap: 2 }}>
-            <Txt v="card">Attendance</Txt>
+            <Txt v="head">Attendance</Txt>
             <Txt v="bodySm">{!rows.length ? 'Mark a class to see it here' : low ? `${low} subject${low === 1 ? ' needs' : 's need'} attention` : 'Every subject is on track'}</Txt>
           </View>
           {rows.length ? (
@@ -58,19 +57,9 @@ export default function Progress() {
           ) : null}
         </View>
       </Card>
-      <Part of={d.late.focus} height={96}><Card pad={20} onPress={() => router.push('/habits')} label={`${streak.current} day streak, best ${streak.best}`}>
-        <Row style={{ justifyContent: 'space-between', gap: 12 }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Txt v="card" style={{ fontSize: 22, lineHeight: 28 }}>{streak.current ? `${streak.current} day streak` : 'Fresh start today'}</Txt>
-            <Txt v="bodySm">{streak.best ? `Best ${streak.best}` : 'One focus session begins a streak'}</Txt>
-          </View>
-          {streak.current ? <Badge tone="sun" icon="flame">Keep going</Badge> : null}
-        </Row>
-      </Card></Part>
-      {d.late.focus.error ? null : <Part of={d.late.focus}><Grid2>
-        <Tile icon="timer" value={hoursMinutes(week)} label="Focus this week" onPress={() => router.push('/focus-history')} />
-        <Tile icon="flame" value={daysText(streak.current)} label="Study streak" onPress={() => router.push('/habits')} />
-      </Grid2></Part>}
+      {d.late.focus.error ? null : <Part of={d.late.focus} height={130}><Folder icon="timer" label="Focus this week" link="See history" onPress={() => router.push('/focus-history')} name={`Focus this week: ${hoursMinutes(week)}. See history`}>
+        <FTxt v="huge" style={{ fontSize: 28 }}>{hoursMinutes(week)}</FTxt>
+      </Folder></Part>}
     </Screen>
   );
 }

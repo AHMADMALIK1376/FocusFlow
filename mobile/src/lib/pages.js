@@ -10,9 +10,9 @@ export const PAGES = [
   { href: '/attendance', label: 'Attendance', icon: 'list-checks' },
   { href: '/focus', label: 'Focus timer', icon: 'timer' },
   { href: '/habits', label: 'Study streaks', icon: 'flame' },
+  { href: '/alarms', label: 'Alarms', icon: 'bell' },
   { href: '/flashcards', label: 'Flashcards', icon: 'layers' },
   { href: '/routine', label: 'Daily routine', icon: 'repeat' },
-  { href: '/alarms', label: 'Alarms', icon: 'bell' },
   { href: '/days-off', label: 'Days off and moved classes', icon: 'calendar' },
   { href: '/scan', label: 'Scan a screenshot', icon: 'scan-line' },
 ];

@@ -7,10 +7,11 @@ import { useAction } from '@/lib/data';
 import { countdown, countdownShort, daysUntil, fullDay, nearDay } from '@/lib/dates';
 import { afterChange } from '@/lib/save';
 import { deadlines, FILTERS, itemTitle, minutesText, nextDeadline, roomText, TYPE_TONE } from '@/lib/study';
-import { Badge, Card, Dot, EmptyState, ListRow, Pill, PillRow, Row, Flo } from '@/ui/bits';
+import { Badge, Card, Dot, EmptyState, ListRow, Pill, Row, Flo } from '@/ui/bits';
 import Button from '@/ui/Button';
 import Clay from '@/ui/Clay';
-import { Grid2 } from '@/ui/Screen';
+import Folder, { FTxt } from '@/ui/Folder';
+import { Grid2, Pairs } from '@/ui/Screen';
 import { Sheet } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
 import Txt from '@/ui/Txt';
@@ -87,26 +88,40 @@ export default function Deadlines({ exams, assignments, now, open, onOpen, onClo
   const list = all.filter((x) => FILTERS.find((f) => f.id === filter).has(typeOf(x)));
   const late = list.filter((x) => daysUntil(x.date, now) < 0);
   const coming = list.filter((x) => daysUntil(x.date, now) >= 0);
+  const rest = [...late.slice(2), ...coming.slice(2)]; // the first ones are folders
   return (
     <>
       {next ? (
-        <Card tone="coral" pad={20} onPress={() => show(next)} label={`Next up: ${itemTitle(next)}, ${countdown(next.date, now)}`}>
-          <View style={{ gap: 4, paddingRight: 64 }}>
-            <Txt v="overline" c="onBrand" style={{ textTransform: 'uppercase' }}>Next up</Txt>
-            <Txt v="card" c="onBrand" style={{ fontSize: 20, lineHeight: 26 }}>{itemTitle(next)}</Txt>
-            <Txt v="stat" c="onBrand" style={{ fontSize: 32, lineHeight: 40 }}>{countdown(next.date, now)}</Txt>
-            <Txt v="bodySm" c="onBrand">{[nearDay(next.date, now), fmt12(next.time), roomText(next.location)].filter(Boolean).join(' · ')}</Txt>
+        <Folder tone="brand" row icon="clock" label="Next up" onPress={() => show(next)} name={`Next up: ${itemTitle(next)}, ${countdown(next.date, now)}`}>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <FTxt v="mid" style={{ fontSize: 18, lineHeight: 23 }}>{itemTitle(next)}</FTxt>
+            <FTxt v="huge" style={{ fontSize: 30, lineHeight: 36 }}>{countdown(next.date, now)}</FTxt>
+            <FTxt>{[nearDay(next.date, now), fmt12(next.time), roomText(next.location)].filter(Boolean).join(' · ')}</FTxt>
           </View>
-          <Clay fill="surface" shadow="neuSm" radius={32} style={{ position: 'absolute', right: 16, bottom: 16, width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }}><Flo pose="deadline" size={50} /></Clay>
-        </Card>
+          <Clay fill="surface" shadow={null} radius={38} style={{ width: 76, height: 76, alignItems: 'center', justifyContent: 'center' }}><Flo pose="deadline" size={58} /></Clay>
+        </Folder>
       ) : null}
       <Button kind="neu" size="md" icon={month ? 'list-checks' : 'calendar-days'} onPress={() => setMonth((x) => !x)}>{month ? 'Show as a list' : 'Show the calendar'}</Button>
-      <View style={{ marginVertical: -6 }}>
-        <PillRow>{FILTERS.map((f) => <Pill key={f.id} active={f.id === filter} onPress={() => setFilter(f.id)}>{f.label}</Pill>)}</PillRow>
-      </View>
+      <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+        {FILTERS.map((f) => <Pill key={f.id} active={f.id === filter} onPress={() => setFilter(f.id)}>{f.label}</Pill>)}
+      </Row>
       {month ? <Month items={list} now={now} renderDay={(x) => <Item key={x.key} x={x} now={now} late={daysUntil(x.date, now) < 0} onPress={() => show(x)} />} /> : null}
-      {!month && late.length ? <Card tone="blush" pad={4}>{late.map((x) => <Item key={x.key} x={x} now={now} late onPress={() => show(x)} />)}</Card> : null}
-      {!month && coming.length ? <Card pad={4}>{coming.map((x) => <Item key={x.key} x={x} now={now} onPress={() => show(x)} />)}</Card> : null}
+      {!month ? late.slice(0, 2).map((x) => (
+        <Folder key={x.key} tone="coral" row icon="triangle-alert" label="Overdue" onPress={() => show(x)} name={`${x.title}, ${countdown(x.date, now)}`}>
+          <View style={{ flex: 1, minWidth: 0 }}><FTxt v="mid">{x.title}</FTxt><FTxt>{[x.subjectName, typeOf(x)].filter(Boolean).join(' · ')}</FTxt></View>
+          <FTxt v="link" style={{ textDecorationLine: 'none' }}>{countdownShort(x.date, now)}</FTxt>
+        </Folder>
+      )) : null}
+      {!month && coming.length ? (
+        <Pairs>
+          {coming.slice(0, 2).map((x, i) => (
+            <Folder key={x.key} tone={i ? 'neutral' : 'sage'} icon={x.kind === 'exam' ? 'graduation-cap' : 'file-text'} label={typeOf(x)} link={countdown(x.date, now)} onPress={() => show(x)} name={`${x.title}, ${x.subjectName || typeOf(x)}, ${countdown(x.date, now)}`}>
+              <FTxt v="mid">{x.title}</FTxt>{x.subjectName ? <FTxt>{x.subjectName}</FTxt> : null}
+            </Folder>
+          ))}
+        </Pairs>
+      ) : null}
+      {!month && rest.length ? <Card pad={4}>{rest.map((x) => <Item key={x.key} x={x} now={now} late={daysUntil(x.date, now) < 0} onPress={() => show(x)} />)}</Card> : null}
       {!month && !list.length ? <EmptyState compact pose="happy" title="None of these" text="Pick another filter, or tap plus to add one" /> : null}
       {sheet}
     </>

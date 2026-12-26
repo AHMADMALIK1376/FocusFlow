@@ -1,10 +1,11 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { alpha, mix } from '@/theme/colour';
 import { FONT } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
-import { Row } from './bits';
+import { Beside, Dot, Row } from './bits';
+import Clay from './Clay';
 import Icon from './Icon';
 import Press from './Press';
 import Txt from './Txt';
@@ -29,24 +30,26 @@ const Colours = React.createContext(null);
 export default function Folder({ tone = 'neutral', color, plain, icon, label, badge, chip, link, onPress, name, row, children, style }) {
   const t = useTheme();
   const k = useTone(tone, color, plain);
+  const grow = React.useContext(Beside) ? { flexGrow: 1 } : null;
+  const narrow = useWindowDimensions().width < 350;
   const body = (
     <Colours.Provider value={k}>
-      <View style={{ flexGrow: 1 }}>
+      <View style={grow}>
         <Svg width={112} height={16} viewBox="0 0 112 16" style={{ position: 'absolute', top: 0, left: 0 }}><Path d={TAB} fill={k.back} /></Svg>
         <View style={[StyleSheet.absoluteFill, { top: 15, borderRadius: 20, borderTopLeftRadius: 0, backgroundColor: k.back }]} />
         <Row style={{ marginTop: 24, marginHorizontal: 10, paddingHorizontal: 9, paddingTop: 7, paddingBottom: 14, borderRadius: 10, gap: 6, alignItems: 'flex-start', backgroundColor: t.c.paper }}>
           {icon ? <Icon name={icon} size={14} c={t.scheme === 'dark' ? 'paperInk' : k.accent} /> : null}
-          <Txt v="overline" c="paperInk" maxFontSizeMultiplier={1.2} style={{ flex: 1, fontFamily: FONT.display, textTransform: 'uppercase', letterSpacing: 0.55, fontSize: 11, lineHeight: 15 }}>{label}</Txt>
+          <Txt v="overline" c="paperInk" maxFontSizeMultiplier={1.2} style={{ flex: 1, fontFamily: FONT.display, textTransform: 'uppercase', letterSpacing: narrow ? 0 : 0.55, fontSize: narrow ? 10 : 11, lineHeight: 15 }}>{label}</Txt>
           {badge ? <Txt v="micro" c={chip ? k.accent : 'muted'} maxFontSizeMultiplier={1.2} style={[{ fontFamily: FONT.bold, fontSize: 10.5, lineHeight: 15 }, chip && { paddingHorizontal: 8, borderRadius: 99, backgroundColor: mix(k.accent, t.c.paper, 0.14) }]}>{badge}</Txt> : null}
         </Row>
-        <View style={[{ flexGrow: 1, marginTop: -8, borderRadius: 18, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 15, gap: 2, backgroundColor: k.front, boxShadow: `0 -3px 6px -4px ${alpha(t.c.shade, 0.5)}, 0 12px 20px -12px ${alpha(t.c.shadowColor, 0.6)}` }, row && { flexDirection: 'row', alignItems: 'center', gap: 12 }, style]}>
+        <View style={[grow, { marginTop: -8, borderRadius: 18, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 15, gap: 2, backgroundColor: k.front, boxShadow: `0 -3px 6px -4px ${alpha(t.c.shade, 0.5)}, 0 12px 20px -12px ${alpha(t.c.shadowColor, 0.6)}` }, row && { flexDirection: 'row', alignItems: 'center', gap: 12 }, style]}>
           {children}
           {link ? <View style={{ flexGrow: 1, justifyContent: 'flex-end', paddingTop: 9 }}><FTxt v="link">{link}</FTxt></View> : null}
         </View>
       </View>
     </Colours.Provider>
   );
-  return onPress ? <Press onPress={onPress} label={name || label} scale={0.985} style={{ flexGrow: 1 }}>{body}</Press> : body;
+  return onPress ? <Press onPress={onPress} label={name || label} scale={0.985} style={grow}>{body}</Press> : body;
 }
 
 const TEXT = {
@@ -56,9 +59,33 @@ const TEXT = {
   sub: { fontFamily: FONT.body, fontSize: 12, lineHeight: 17 },
   link: { fontFamily: FONT.display, fontSize: 12.5, lineHeight: 17 },
 };
+// A name with a very long word gets smaller letters, so the word stays in one piece in half a screen's width.
+const fitWord = (text, width) => {
+  const room = Math.floor(((width - 36) / 2 - 28) / 9); // letters that fit beside each other
+  const n = Math.max(0, ...(typeof text === 'string' ? text.split(/\s+/).map((w) => w.length) : []));
+  const size = Math.max(11, (TEXT.mid.fontSize * room) / n);
+  return n > room ? { fontSize: size, lineHeight: size * 1.25 } : null;
+};
 // Text on a folder's pocket, in the colour that reads on it.
-export function FTxt({ v = 'sub', style, ...rest }) {
-  const k = React.useContext(Colours);
+export function FTxt({ v = 'sub', style, children, ...rest }) {
+  const { width } = useWindowDimensions();
+  const plain = useTheme().folder.neutral;
+  const k = React.useContext(Colours) || plain; // on a simple card there is no folder around it
+  const size = v === 'mid' ? fitWord(children, width) : null;
   const c = v === 'sub' ? k.sub : v === 'link' ? k.link : k.ink;
-  return <Txt v={v === 'sub' || v === 'link' ? 'caption' : 'card'} c={c} {...rest} style={[TEXT[v], v === 'link' && c === k.ink && { textDecorationLine: 'underline' }, style]} />;
+  return <Txt v={v === 'sub' || v === 'link' ? 'caption' : 'card'} c={c} android_hyphenationFrequency="normal" {...rest} style={[TEXT[v], size, v === 'link' && c === k.ink && { textDecorationLine: 'underline' }, style]}>{children}</Txt>;
+}
+
+// Lists of cards mix three looks: a folder filled with colour, a folder with only its back coloured, and a simple card.
+export function MixCard({ look, tone, color, label, dot, onPress, name, link, row, style, children, ...rest }) {
+  const grow = React.useContext(Beside) ? { flexGrow: 1 } : null;
+  if (look !== 'simple') return <Folder tone={look === 'plain' ? 'neutral' : tone} color={color} plain={look === 'plain'} label={label} onPress={onPress} name={name} link={link} row={row} style={style} {...rest}>{children}</Folder>;
+  const body = (
+    <Clay style={[grow, { padding: 14, gap: 2 }, style]}>
+      {label ? <Row style={{ gap: 8, marginBottom: 2 }}>{dot ? <Dot color={dot} size={9} /> : null}<Txt v="caption" c="muted" style={{ flex: 1, fontFamily: FONT.bold }}>{label}</Txt></Row> : null}
+      {children}
+      {link ? <View style={{ flexGrow: 1, justifyContent: 'flex-end', paddingTop: 9 }}><FTxt v="link">{link}</FTxt></View> : null}
+    </Clay>
+  );
+  return onPress ? <Press onPress={onPress} label={name} scale={0.985} style={grow}>{body}</Press> : body;
 }
