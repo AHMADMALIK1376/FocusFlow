@@ -13,7 +13,7 @@ export const DEFAULTS = {
   leadMinutes: 60, attendanceDelay: 0, submitPrompts: true, submitLead: 180, quizFollowups: true, quizFollowupDelay: 20,
 };
 
-const SIT = ['Exam', 'Quiz', 'Test', 'Viva', 'Practical', 'Presentation'];
+export const SIT = ['Exam', 'Quiz', 'Test', 'Viva', 'Practical', 'Presentation'];
 const MARKED = ['Exam', 'Quiz', 'Test'];
 const at = (day, minutes) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(minutes / 60), minutes % 60);
 const before = (date, minutes) => new Date(date.getTime() - minutes * 60000);

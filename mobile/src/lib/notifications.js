@@ -2,6 +2,7 @@
 // answer when "Yes" or "No" is tapped on one.
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { alarmsOn, clearAlarms, setAlarms } from './alarms';
 import { api, post, put } from './api';
 import { refresh } from './data';
 import { planReminders } from './reminders';
@@ -34,6 +35,13 @@ export async function reminderState() {
   return { on: Boolean(saved.on) && await allowed(), lastSet: saved.lastSet || null, supported: ON };
 }
 
+// Alarms show as a notification too, so they need the same permission, but not the reminders.
+export async function allowNotifications() {
+  if (!ON) return false;
+  await setUp();
+  return (await Notifications.requestPermissionsAsync()).granted;
+}
+
 // true when Android said yes. Android only asks twice; after that the person must use the phone's Settings.
 export async function turnOn() {
   if (!ON) return false;
@@ -45,14 +53,17 @@ export async function turnOn() {
 }
 
 export async function turnOff() {
-  await cancelLocal();
+  turn += 1;
+  await cancelAll();
   await writeJson(KEY, { on: false, lastSet: null });
 }
 
+const cancelAll = () => (ON ? Notifications.cancelAllScheduledNotificationsAsync().catch(() => {}) : undefined);
 let turn = 0; // goes up when the reminders are cleared, so a sync already under way does not put them back
 export async function cancelLocal() {
   turn += 1;
-  if (ON) await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
+  if (ON) await clearAlarms();
+  await cancelAll();
 }
 
 const show = (r, trigger) => Notifications.scheduleNotificationAsync({
@@ -73,20 +84,23 @@ export const clearFocusEnd = () => (ON ? Notifications.cancelScheduledNotificati
 
 let busy = null;
 let again = false;
-// Replaces this phone's reminders with the coming week's. Called when the app opens and after a change.
+// Replaces this phone's reminders and alarms with the coming week's. Called when the app opens and after a change.
 export async function syncReminders() {
   if (busy) { again = true; return busy; }
   busy = (async () => {
     const state = await reminderState();
-    if (!state.on) return;
+    if (!state.on && !(await alarmsOn())) return;
     const mine = turn;
     const [subjects, exams, assignments, attendance, settings, overrides, moves] = await Promise.all(['/subjects', '/exams', '/assignments', '/subject-attendance/all', '/notify/settings', CALENDAR.overrides, CALENDAR.moves].map((p) => api(p)));
+    if (mine !== turn) return;
+    await setAlarms({ subjects, exams, assignments, calendar: { overrides, moves } });
+    if (!state.on) return;
     await setUp();
     const plan = planReminders({ subjects, exams, assignments, attendance, settings, calendar: { overrides, moves } });
     const set = await Notifications.getAllScheduledNotificationsAsync();
     await Promise.all(set.filter((n) => n.identifier !== 'focus').map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
     for (const r of plan) { // one by one: Android drops some when they are set all at once
-      if (mine !== turn) { await cancelLocal(); return; } // signed out or switched off meanwhile
+      if (mine !== turn) { await cancelAll(); return; } // signed out or switched off meanwhile
       await showAt(r);
     }
     if (mine === turn) await writeJson(KEY, { on: true, lastSet: Date.now() });
