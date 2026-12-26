@@ -34,7 +34,7 @@
       "expo-font",
       [
         "expo-splash-screen",
-        { "backgroundColor": "#f5efe6", "image": "./assets/splash-icon.png", "imageWidth": 140 }
+        { "backgroundColor": "#f5efe6", "image": "./assets/splash-empty.png", "imageWidth": 140, "dark": { "backgroundColor": "#1a1716", "image": "./assets/splash-empty.png" } }
       ],
       "@react-native-community/datetimepicker",
       "expo-web-browser",
