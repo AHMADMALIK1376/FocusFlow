@@ -9,6 +9,9 @@ import { load, patchData, useData } from './data';
 
 const PATH = '/preferences';
 
+export const PROGRAMS = ['BS Computer Science', 'BS Software Engineering', 'BS Data Science', 'BBA', 'Other'];
+export const SEMESTERS = Array.from({ length: 8 }, (_, i) => `Semester ${i + 1}`);
+
 export function usePrefs() {
   const { data, loading, error, reload } = useData(PATH);
   const prefs = useMemo(() => migratePreferences(data?.data ?? null), [data]);

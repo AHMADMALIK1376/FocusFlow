@@ -1,0 +1,65 @@
+import React, { useState } from 'react';
+import { View } from 'react-native';
+import { router } from 'expo-router';
+import Constants from 'expo-constants';
+import { openWeb, sendFeedback } from '@/lib/links';
+import { usePrefs } from '@/lib/prefs';
+import { useSession } from '@/lib/session';
+import { useReminders } from '@/lib/useReminders';
+import { useTheme } from '@/theme/ThemeProvider';
+import { Avatar, Card, Lines, ListRow, Row } from '@/ui/bits';
+import Icon from '@/ui/Icon';
+import Screen, { BackHeader } from '@/ui/Screen';
+import TopBar, { LogOut } from '@/ui/TopBar';
+import Txt from '@/ui/Txt';
+
+const Item = (p) => <ListRow {...p} iconFill="canvas" chevron style={{ paddingHorizontal: 4 }} />;
+const value = (text) => <Txt v="bodySm" c="muted" style={{ fontFamily: 'Nunito_700Bold' }}>{text}</Txt>;
+
+export default function Settings() {
+  const t = useTheme();
+  const { user } = useSession();
+  const { prefs } = usePrefs();
+  const reminders = useReminders();
+  const [leaving, setLeaving] = useState(false);
+  const name = prefs.profile.displayName || user?.fullName || 'Your profile';
+  const look = { light: 'Light', dark: 'Dark', system: 'System' }[t.look.mode];
+  return (
+    <>
+      <Screen onRefresh={null} head={<View style={{ gap: 20 }}><TopBar plain /><BackHeader title="Settings" /></View>}>
+        <Card tone="sage" onPress={() => router.push('/settings/profile')} label={`Profile, ${name}`}>
+          <Row style={{ gap: 16 }}>
+            <Avatar name={name} profile={prefs.profile} size={52} />
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Txt v="card" style={{ fontSize: 18 }} numberOfLines={1}>{name}</Txt>
+              <Txt v="bodySm" numberOfLines={1}>{user?.email}</Txt>
+            </View>
+            <Icon name="chevron-right" size={18} />
+          </Row>
+        </Card>
+        <Card>
+          <Lines>
+            <Item icon="bell" title="Reminders" right={reminders ? value(reminders.on ? 'On' : 'Off') : null} onPress={() => router.push('/settings/reminders')} />
+            <Item icon="palette" title="Appearance" right={value(look)} onPress={() => router.push('/settings/appearance')} />
+            <Item icon="languages" title="Language" right={value('English')} onPress={() => router.push('/settings/language')} />
+          </Lines>
+        </Card>
+        <Card>
+          <Lines>
+            <Item icon="globe" title="FocusFlow on the web" sub="Notes, budget and goals are there for now" onPress={() => openWeb()} />
+            <Item icon="message-circle" title="Send feedback" onPress={() => sendFeedback()} />
+            <Item icon="lock" title="Privacy and Terms" onPress={() => router.push('/privacy')} />
+          </Lines>
+        </Card>
+        <Card>
+          <Lines>
+            <Item icon="log-out" title="Log out" onPress={() => setLeaving(true)} />
+            <Item icon="trash-2" title="Delete account" tone="danger" onPress={() => router.push('/settings/delete')} />
+          </Lines>
+        </Card>
+        <Txt v="caption" c="muted" center>{`FocusFlow version ${Constants.expoConfig?.version || ''}`}</Txt>
+      </Screen>
+      <LogOut open={leaving} onClose={() => setLeaving(false)} />
+    </>
+  );
+}

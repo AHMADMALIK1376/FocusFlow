@@ -6,13 +6,16 @@ import CodeBoxes, { useCooldown } from '@/features/CodeBoxes';
 import { authPost } from '@/lib/api';
 import { useAction } from '@/lib/data';
 import { newPasswordProblem } from '@/lib/forms';
+import { useSession } from '@/lib/session';
 import Button from '@/ui/Button';
 import { Field } from '@/ui/Field';
+import { goBack } from '@/ui/Screen';
 import { useToast } from '@/ui/Toast';
 
 export default function Reset() {
   const { email } = useLocalSearchParams();
   const toast = useToast();
+  const { status } = useSession(); // signed in: opened from Profile, "Change password"
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [tried, setTried] = useState(false);
@@ -22,6 +25,7 @@ export default function Reset() {
     setTried(true);
     if (bad || code.length < 6) return;
     await authPost('/reset-password', { email, code, newPassword: password });
+    if (status === 'in') { toast('Password changed'); goBack('/settings/profile'); return; }
     router.dismissTo({ pathname: '/login', params: { email, saved: 1 } });
   });
   const resend = useAction(async () => { await authPost('/forgot-password', { email }); restart(); toast('We sent a new code'); });

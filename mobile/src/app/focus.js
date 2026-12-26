@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, BackHandler, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useKeepAwake } from 'expo-keep-awake';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useAction, useAll } from '@/lib/data';
 import { clockText, finishFocus, isOver, leftOf, MAX_MINUTES, pauseFocus, resumeFocus, sendFocus, startFocus, useFocusRun } from '@/lib/focusRun';
 import { toNumber } from '@/lib/forms';
@@ -64,7 +64,11 @@ function Setup({ subjects }) {
 }
 
 function Running({ run, subjects, onDone }) {
-  useKeepAwake();
+  // The screen stays on while the timer is showing.
+  useEffect(() => {
+    const on = activateKeepAwakeAsync('focus').catch(() => {});
+    return () => { on.then(() => deactivateKeepAwake('focus')).catch(() => {}); };
+  }, []);
   const [now, setNow] = useState(() => Date.now());
   const [asking, setAsking] = useState(false);
   const left = leftOf(run, now);
