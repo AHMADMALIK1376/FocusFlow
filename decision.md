@@ -16,8 +16,10 @@ Update this file with every change.
 - **Saving on old data:** a form open on the phone's saved copy takes newer values for everything the person has not changed. Class times are only sent when they changed, because sending them makes the server forget moved classes.
 - **Not in version 1:** flashcards (the design marks them version 2), notes, budget and goals, Google sign-in, and any language but English.
 - **Account deletion** (`POST /api/auth/delete-account`), which Google Play requires, on web and phone. It needs the password, or the typed email for Google accounts; a wrong answer is 403, not 401, so it never looks like a sign-out. The `USERS` row goes and every table follows by `ON DELETE CASCADE`. No migration. Rejected: a waiting period (needs a new column and a job).
-- **Email verification** no longer starts a session for an account that is already verified; it asks the person to log in.
 - **Store build** is a separate workflow run by hand. It takes the signing key from GitHub secrets and refuses to finish with the test key.
+
+## 2026-12-26 — Email verification asks verified people to log in
+- **`/verify-email`** no longer starts a session for an account that is already verified; it answers 400 `ALREADY_VERIFIED` and asks the person to log in. A correct code on a new account still signs in. Rejected: a silent sign-in for convenience.
 
 ## 2026-12-14 — Dashboard "Your week" folder; Next exam moves under Assignments; By subject shows six
 - **Your week** (`components/dashboard/folder/WeekFolder.js`) on the dashboard's right rail, where Next exam was: a tube per weekday with a bead per class in its subject's colour, today ringed, "11 subjects · 19 cr" and "13 classes · Mon is busiest". A folder with a plain front like the rest of the rail. Pointing at or tabbing to a bead pops up `SubjectPop` (the Subjects timetable's pop-up): times, room, teacher, credits, attendance ring and count, and how many classes get it back to 75%; clicking opens the subject. Built from `weekPlan()` and the attendance overview the dashboard already loads; `useSubjects` loads the schedules.

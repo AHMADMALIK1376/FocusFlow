@@ -372,3 +372,5 @@ LMS sign-in card: step 1 button calls registerHandler (navigator.registerProtoco
 8. **Builds:** `.github/workflows/android.yml` makes the APK, `android-store.yml` the signed AAB, and the `mobile` job in `ci.yml` runs lint, tests and a bundle.
 
 **Deleting an account:** web Settings (`features/account/DeleteAccount.js`) or the app (`settings/delete.js`) → `POST /auth/delete-account` → password or email checked → `DELETE FROM USERS` for the signed-in id (everything cascades) → `forgetUser()` clears the sign-in cache → the cookie is cleared.
+
+**Email verification:** `/verify` → `POST /auth/verify-email` → a new account with the right code is verified and signed in; an already verified one is asked to log in.

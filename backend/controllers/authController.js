@@ -215,7 +215,7 @@ exports.verifyEmail = async (req, res) => {
         const user = result.rows[0];
         
         if (user.IS_VERIFIED === 1) {
-            // No code was checked here, so nobody is signed in: only a password (or Google) can do that now.
+            // Already done: they log in with their password (or Google).
             return res.status(400).json({ error: 'This email is already verified. Please log in.', code: 'ALREADY_VERIFIED' });
         }
         
