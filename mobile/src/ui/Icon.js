@@ -22,5 +22,5 @@ const ICONS = {
 export default function Icon({ name, size = 20, c = 'ink' }) {
   const t = useTheme();
   const Glyph = ICONS[name];
-  return Glyph ? <Glyph size={size} color={t.c[c] || c} strokeWidth={1.75} /> : null;
+  return Glyph ? <Glyph size={size} color={t.c[c] || c} strokeWidth={1.75} style={{ position: 'relative' }} /> : null;
 }

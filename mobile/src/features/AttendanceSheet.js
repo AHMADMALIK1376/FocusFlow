@@ -1,9 +1,9 @@
 import React from 'react';
 import { View } from 'react-native';
 import { api, del, post } from '@/lib/api';
-import { refresh, useAction } from '@/lib/data';
+import { useAction } from '@/lib/data';
 import { fullDay, timeSpan } from '@/lib/dates';
-import { syncReminders } from '@/lib/notifications';
+import { afterChange } from '@/lib/save';
 import { roomText } from '@/lib/study';
 import Button from '@/ui/Button';
 import { Grid2 } from '@/ui/Screen';
@@ -17,8 +17,7 @@ export function useMark() {
   return useAction(async ({ subjectId, date, status, before }) => {
     const send = (s) => post(`/subject-attendance/subjects/${subjectId}`, { date, status: s });
     await send(status);
-    refresh();
-    syncReminders();
+    afterChange();
     toast('Attendance saved', {
       action: 'Undo',
       onAction: async () => {
@@ -29,7 +28,7 @@ export function useMark() {
             const saved = records.find((r) => r.date === date);
             if (saved) await del(`/subject-attendance/records/${saved.id}`);
           }
-          await refresh();
+          await afterChange();
         } catch (e) { toast(e.message, { tone: 'focus' }); }
       },
     });

@@ -1,6 +1,6 @@
 // The small shared parts of the design: cards, badges, rows, pills, switches and so on.
-import React, { useEffect } from 'react';
-import { Animated, Easing, Image, ScrollView, useAnimatedValue, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Animated, Easing, Image, ScrollView, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { FONT } from '@/theme/tokens';
 import { alpha, mix } from '@/theme/colour';
@@ -82,7 +82,7 @@ export function Segments({ value, options, onChange, label }) {
 }
 
 export function Switch({ on, onChange, label, disabled }) {
-  const x = useAnimatedValue(on ? 1 : 0);
+  const [x] = useState(() => new Animated.Value(on ? 1 : 0));
   useEffect(() => { Animated.timing(x, { toValue: on ? 1 : 0, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }, [on, x]);
   const t = useTheme();
   return (
@@ -134,7 +134,7 @@ export function ListRow({ icon, iconFill, tile, title, sub, subNode, value, righ
         {subNode || (sub ? <Txt v="caption" c="muted" numberOfLines={2}>{sub}</Txt> : null)}
       </View>
       {value ? <Txt v="label" style={{ flexShrink: 0 }}>{value}</Txt> : null}
-      {right}
+      {right ? <View>{right}</View> : null}
       {chevron ? <Icon name="chevron-right" size={18} c="muted" /> : null}
     </Row>
   );
@@ -162,7 +162,7 @@ export function Stepper({ steps, current }) {
 
 export function Skeleton({ width = '100%', height = 16, radius = 20 }) {
   const t = useTheme();
-  const o = useAnimatedValue(1);
+  const [o] = useState(() => new Animated.Value(1));
   useEffect(() => {
     const loop = Animated.loop(Animated.sequence([
       Animated.timing(o, { toValue: 0.5, duration: 1000, useNativeDriver: true }),
@@ -176,7 +176,7 @@ export function Skeleton({ width = '100%', height = 16, radius = 20 }) {
 
 // Flo. `size` is the height, as in the design (drawn 300 wide by 366 tall).
 export function Flo({ pose = 'hello', size = 104, still }) {
-  const y = useAnimatedValue(0);
+  const [y] = useState(() => new Animated.Value(0));
   useEffect(() => {
     if (still) return undefined;
     const loop = Animated.loop(Animated.sequence([

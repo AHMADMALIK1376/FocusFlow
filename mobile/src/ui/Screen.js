@@ -14,7 +14,7 @@ import Txt from './Txt';
 const Screen = forwardRef(function Screen({ children, data, dock, tab, tabs: isTab, gap = 20, decor, head, loadingTiles, onRefresh, contentStyle }, ref) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const reload = onRefresh || data?.reload;
+  const reload = onRefresh === undefined ? data?.reload : onRefresh;
   const tabs = isTab || tab; // `tab`: a deeper screen that still shows the bar, with this tab lit
   const bottom = tabs && !dock ? 120 : dock ? 24 : 32 + insets.bottom;
   return (
