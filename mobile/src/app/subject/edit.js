@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import ClassTimes from '@/features/ClassTimes';
 import { del, post, put } from '@/lib/api';
 import { useAction, useData } from '@/lib/data';
-import { DAYS } from '@/lib/dates';
-import { toNumber } from '@/lib/forms';
+import { slotProblem, toNumber } from '@/lib/forms';
 import { afterChange } from '@/lib/save';
 import { asksAfter, NEVER_ASK } from '@/lib/study';
 import { useForm } from '@/lib/useForm';
@@ -12,8 +12,7 @@ import { onColour } from '@/theme/colour';
 import { LIGHT, SUBJECT_COLOURS } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Card, ListRow, Row, Switch } from '@/ui/bits';
-import Button, { IconButton } from '@/ui/Button';
-import { Field, Select, TimeField } from '@/ui/Field';
+import { Field, Select } from '@/ui/Field';
 import FormScreen from '@/ui/FormScreen';
 import Icon from '@/ui/Icon';
 import Press from '@/ui/Press';
@@ -32,9 +31,6 @@ export default function EditSubject() {
   return <Form key={id || 'new'} s={s} count={subjects.data?.length || 0} />;
 }
 
-// What is wrong with the class times: an end that is not after its start, or a missing start.
-export const slotProblem = (x) => (!x.start ? 'Pick a start time' : x.end && x.end <= x.start ? 'Ends before it starts' : '');
-
 function Form({ s, count }) {
   const t = useTheme();
   const toast = useToast();
@@ -45,8 +41,6 @@ function Form({ s, count }) {
     ask: s ? asksAfter(s) : true, schedule: (s?.schedule || []).map((x) => ({ ...x })),
   }, { draft: s ? null : 'subject', fallback: '/subjects' });
   const v = form.values;
-  const setSlot = (i, patch) => form.set((x) => ({ schedule: x.schedule.map((y, k) => (k === i ? { ...y, ...patch } : y)) }));
-  const last = v.schedule[v.schedule.length - 1];
 
   const save = useAction(async () => {
     setTried(true);
@@ -74,22 +68,7 @@ function Form({ s, count }) {
       end={(
         <>
           <Section title="Class times" small>
-            <View style={{ gap: 12 }}>
-              {v.schedule.map((x, i) => (
-                <Card key={i} style={{ gap: 12 }}>
-                  <Row style={{ gap: 12, alignItems: 'flex-end' }}>
-                    <Select label="Day" value={x.day} options={DAYS} onChange={(day) => setSlot(i, { day })} style={{ flex: 1 }} />
-                    <IconButton icon="trash-2" label={`Remove ${x.day} class`} onPress={() => form.set((y) => ({ schedule: y.schedule.filter((_, k) => k !== i) }))} />
-                  </Row>
-                  <Grid2>
-                    <TimeField label="Start" placeholder="11:00 AM" value={x.start} onChange={(start) => setSlot(i, { start })} error={tried ? slotProblem(x) : ''} />
-                    <TimeField label="End" placeholder="12:30 PM" value={x.end} onChange={(end) => setSlot(i, { end })} />
-                  </Grid2>
-                  <Field label="Room" placeholder="Room 204" value={x.room || ''} onChangeText={(room) => setSlot(i, { room })} maxLength={60} />
-                </Card>
-              ))}
-              <Button kind="neu" size="md" icon="plus" onPress={() => form.set((y) => ({ schedule: [...y.schedule, { day: last ? DAYS[(DAYS.indexOf(last.day) + 1) % 5] : 'Monday', start: last?.start || '', end: last?.end || '', room: last?.room || '' }] }))}>Add class time</Button>
-            </View>
+            <ClassTimes schedule={v.schedule} onChange={(fn) => form.set((x) => ({ schedule: fn(x.schedule) }))} tried={tried} />
           </Section>
           <Section title="Reminders" small>
             <View style={{ gap: 12 }}>
@@ -108,7 +87,7 @@ function Form({ s, count }) {
       <Field label="Code" placeholder="CS201" value={v.code} onChangeText={(code) => form.set({ code })} autoCapitalize="characters" maxLength={30} />
       <View style={{ gap: 8 }}>
         <Txt v="label">Colour</Txt>
-        <Row style={{ flexWrap: 'wrap', gap: 10 }}>
+        <Row style={{ flexWrap: 'wrap', gap: 6 }}>
           {[...SUBJECT_COLOURS, ...(SUBJECT_COLOURS.some((c) => c.hex.toLowerCase() === v.color.toLowerCase()) ? [] : [{ name: 'Current colour', hex: v.color }])].map((c) => {
             const on = c.hex.toLowerCase() === v.color.toLowerCase();
             return (

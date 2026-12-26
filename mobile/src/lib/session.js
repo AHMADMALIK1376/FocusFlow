@@ -2,6 +2,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, post, setSessionOverHandler } from './api';
 import { clearData } from './data';
+import { forgetFocus } from './focusRun';
 import { cancelLocal } from './notifications';
 import { readJson, writeJson, remove } from './storage';
 
@@ -24,7 +25,7 @@ export function SessionProvider({ children }) {
   const leave = useCallback(async (notice = '') => {
     await remove(KEY);
     await clearData();
-    await remove('focusRun');
+    forgetFocus();
     cancelLocal();
     setState({ status: 'out', user: null, needsSetup: false, notice });
   }, []);

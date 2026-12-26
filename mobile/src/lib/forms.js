@@ -10,3 +10,6 @@ export function toNumber(v) {
   const n = Number(s);
   return Number.isFinite(n) ? n : null;
 }
+
+// What is wrong with a class time: no start, or an end that is not after it.
+export const slotProblem = (x) => (!x.start ? 'Pick a start time' : x.end && x.end <= x.start ? 'Ends before it starts' : '');

@@ -11,6 +11,7 @@ import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
 import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Crash from '@/features/Crash';
+import { settleFocus } from '@/lib/focusRun';
 import { listen, syncReminders } from '@/lib/notifications';
 import { SessionProvider, useSession } from '@/lib/session';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -36,6 +37,7 @@ function Screens() {
   useEffect(() => {
     if (!ready) return undefined;
     syncReminders();
+    settleFocus();
     return listen((x) => open.current(x));
   }, [ready]);
 

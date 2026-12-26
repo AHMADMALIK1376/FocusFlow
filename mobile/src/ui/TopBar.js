@@ -40,7 +40,8 @@ export function LogOut({ open, onClose }) {
   );
 }
 
-export default function TopBar({ menu }) {
+// menu: the picture opens Settings and Log out (Today). plain: no picture (inside Settings).
+export default function TopBar({ menu, plain }) {
   const t = useTheme();
   const toast = useToast();
   const { user } = useSession();
@@ -61,9 +62,9 @@ export default function TopBar({ menu }) {
             <Icon name="chevron-down" size={18} c="muted" />
           </Row>
         </Press>
-        <Press onPress={() => (menu ? setShow('menu') : router.push('/settings'))} label={menu ? 'Account menu' : 'Settings'} style={{ padding: 2 }}>
+        {plain ? null : <Press onPress={() => (menu ? setShow('menu') : router.push('/settings'))} label={menu ? 'Account menu' : 'Settings'} style={{ padding: 2 }}>
           <Avatar name={prefs.profile.displayName || user?.fullName} profile={prefs.profile} />
-        </Press>
+        </Press>}
       </Row>
 
       <Popover open={show === 'menu'} onClose={close} style={{ width: 216, padding: 8 }}>

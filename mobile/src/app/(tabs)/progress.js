@@ -21,7 +21,7 @@ export default function Progress() {
   const scroll = useRef(null);
   useScrollToTop(scroll);
   const { prefs } = usePrefs();
-  const d = useAll({ gpa: '/grades/gpa', overview: '/subject-attendance/overview', focus: '/focus' });
+  const d = useAll({ gpa: '/grades/gpa', overview: '/subject-attendance/overview', focus: '/focus/sessions' });
   const target = targetGpa(prefs.profile);
   const cgpa = d.gpa?.cgpa;
   const rows = (d.overview?.subjects || []).map((s) => ({ ...s, a: attendance(s) })).filter((s) => s.a.pct != null).sort((x, y) => x.a.pct - y.a.pct);

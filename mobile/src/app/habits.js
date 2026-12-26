@@ -47,7 +47,7 @@ export default function Habits() {
   const now = useNow();
   const toast = useToast();
   const [sheet, setSheet] = useState(null);
-  const d = useAll({ habits: '/habits', focus: '/focus' });
+  const d = useAll({ habits: '/habits', focus: '/focus/sessions' });
   const today = ymd(now);
   const streak = studyStreak(d.focus, now);
   const habits = d.habits || [];

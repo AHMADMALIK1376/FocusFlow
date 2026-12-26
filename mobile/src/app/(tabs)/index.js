@@ -121,7 +121,7 @@ export default function Today() {
   const { prefs } = usePrefs();
   const reminders = useReminders();
   const [sheet, setSheet] = useState(null);
-  const d = useAll({ subjects: '/subjects', exams: '/exams', attendance: '/subject-attendance/all', gpa: '/grades/gpa', focus: '/focus' });
+  const d = useAll({ subjects: '/subjects', exams: '/exams', attendance: '/subject-attendance/all', gpa: '/grades/gpa', focus: '/focus/sessions' });
 
   const date = ymd(now);
   const nowMin = minutesNow(now);
