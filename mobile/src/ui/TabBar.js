@@ -25,9 +25,10 @@ export default function TabBar({ current, onPress }) {
   if (typing) return null;
   const go = onPress || ((tab) => router.dismissTo(tab.href));
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 10, right: 10, bottom: 8 + insets.bottom, alignItems: 'center' }}>
-      <Clay fill="coral" shadow="clayBrand" radius={26} style={{ padding: 3, width: '100%', maxWidth: 640 }} accessibilityRole="tablist">
-        <View style={{ flexDirection: 'row', gap: 2 }}>
+    // Fixed to the bottom edge. Its colour goes on under the phone's own buttons, and the tabs stay above them.
+    <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+      <Clay fill="coral" shadow={null} radius={0} style={{ paddingTop: 3, paddingHorizontal: 6, paddingBottom: 3 + insets.bottom, alignItems: 'center' }} accessibilityRole="tablist">
+        <View style={{ flexDirection: 'row', gap: 2, width: '100%', maxWidth: 640 }}>
           {TABS.map((tab) => {
             const on = tab.id === current;
             return (

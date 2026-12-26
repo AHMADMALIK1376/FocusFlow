@@ -21,7 +21,7 @@ export default function Fab() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <View style={{ position: 'absolute', right: 14, bottom: 74 + insets.bottom }}>
+      <View style={{ position: 'absolute', right: 14, bottom: 68 + insets.bottom }}>
         <Press label="Add" onPress={() => setOpen(true)} scale={0.94}>
           <Clay fill="coral" shadow="clayBrand" radius={26} style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" size={24} c="onBrand" /></Clay>
         </Press>
