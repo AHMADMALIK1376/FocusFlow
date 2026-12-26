@@ -41,7 +41,7 @@ export default function Flashcards() {
   const first = decks.find((x) => x.dueCount);
   return (
     <>
-      <Screen bar tab="progress" data={d} head={<BackHeader title="Flashcards" right={<IconButton icon="plus" label="Add a deck" onPress={() => setAdding(true)} />} />}>
+      <Screen logo tab="progress" data={d} head={<BackHeader title="Flashcards" right={<IconButton icon="plus" label="Add a deck" onPress={() => setAdding(true)} />} />}>
         {!decks.length ? (
           <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>
             <EmptyState pose="book" title="No decks yet" text="Make a deck of questions and answers, then test yourself a little every day" />

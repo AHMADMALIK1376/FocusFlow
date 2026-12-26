@@ -140,10 +140,10 @@ export default function Focus() {
   const [finished, setFinished] = useState(null);
   const d = useAll({ subjects: '/subjects' }, CALENDAR, { sessions: finished ? '/focus/sessions' : null });
   const onDone = useCallback((s) => setFinished(s), []);
-  if (!ready) return <Screen bar onRefresh={null} />;
+  if (!ready) return <Screen logo onRefresh={null} />;
   const setup = !run && !finished;
   return (
-    <Screen bar onRefresh={null}>
+    <Screen logo onRefresh={null}>
       {setup ? (
         <Row style={{ justifyContent: 'space-between', marginBottom: -8 }}>
           <IconButton icon="x" label="Close" onPress={() => goBack()} />

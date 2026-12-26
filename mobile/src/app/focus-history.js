@@ -33,7 +33,7 @@ export default function FocusHistory() {
 
   return (
     <>
-      <Screen bar tab="progress" data={d} loadingTiles={0} head={<BackHeader title="Focus history" />}>
+      <Screen logo tab="progress" data={d} loadingTiles={0} head={<BackHeader title="Focus history" />}>
         {!sessions.length ? (
           <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>
             <EmptyState pose="focus" title="No sessions yet" text="Start the timer to log your first session" />

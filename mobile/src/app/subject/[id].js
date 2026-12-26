@@ -25,7 +25,7 @@ export default function Subject() {
   const s = d.subjects?.find((x) => x.id === id);
 
   if (d.subjects && !s) {
-    return <Screen bar head={<Row><IconButton icon="chevron-left" label="Back" onPress={() => goBack('/subjects')} /></Row>}><EmptyState pose="sorry" title="This subject is gone" text="It was deleted, here or on the web." /></Screen>;
+    return <Screen logo head={<Row><IconButton icon="chevron-left" label="Back" onPress={() => goBack('/subjects')} /></Row>}><EmptyState pose="sorry" title="This subject is gone" text="It was deleted, here or on the web." /></Screen>;
   }
   const a = attendance(d.overview?.subjects?.find((r) => r.id === id));
   const grade = subjectGrade((d.grades || []).filter((g) => g.subjectId === id && g.score != null));
@@ -41,7 +41,7 @@ export default function Subject() {
 
   return (
     <>
-      <Screen bar tab="subjects" data={d} head={(
+      <Screen logo tab="subjects" data={d} head={(
         <Row style={{ justifyContent: 'space-between' }}>
           <IconButton icon="chevron-left" label="Back" onPress={() => goBack('/subjects')} />
           <IconButton icon="pencil" label="Edit subject" onPress={() => router.push(`/subject/edit?id=${id}`)} />

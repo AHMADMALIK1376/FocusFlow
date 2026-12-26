@@ -17,7 +17,7 @@ export default function Attendance() {
   const rest = rows.filter((s) => !s.a.below);
   const marked = rows.filter((s) => s.a.pct != null);
   return (
-    <Screen bar tab="progress" data={d} loadingTiles={0} head={<BackHeader title="Attendance" />}>
+    <Screen logo tab="progress" data={d} loadingTiles={0} head={<BackHeader title="Attendance" />}>
       {!rows.length ? (
         <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>
           <EmptyState pose="calendar" title="No classes yet" text="Add your timetable to start tracking attendance" />

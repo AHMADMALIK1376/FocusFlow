@@ -48,7 +48,7 @@ export default function Reminders() {
 
   return (
     <>
-      <Screen bar data={settings} loadingTiles={0} head={<BackHeader title="Reminders" />}>
+      <Screen logo data={settings} loadingTiles={0} head={<BackHeader title="Reminders" />}>
         <Card tone={phone.on ? 'sage' : 'blush'} pad={20}>
           <View style={{ gap: 12 }}>
             <Txt v="overline" style={{ textTransform: 'uppercase' }}>Is it working?</Txt>

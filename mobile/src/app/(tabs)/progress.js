@@ -28,7 +28,7 @@ export default function Progress() {
   const streak = studyStreak(d.focus, now);
   const week = focusStats(d.focus, now).weekSeconds;
   return (
-    <Screen bar ref={scroll} tabs data={d} head={(
+    <Screen logo ref={scroll} tabs data={d} head={(
       <View style={{ gap: 16 }}>
         <ScreenTitle title="Progress" right={<IconButton icon="settings" label="Settings" onPress={() => router.push('/settings')} />} />
       </View>

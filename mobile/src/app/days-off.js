@@ -106,7 +106,7 @@ export default function DaysOff() {
 
   return (
     <>
-      <Screen bar tab="progress" data={d} head={(
+      <Screen logo tab="progress" data={d} head={(
         <View style={{ gap: 20 }}>
           <BackHeader title="Days off" right={canAdd ? <IconButton icon="plus" label={off ? 'Add days off' : 'Move a class'} onPress={() => setAdding(true)} /> : null} />
           <Segments label="Days off or moved classes" value={view} options={VIEWS} onChange={setView} />

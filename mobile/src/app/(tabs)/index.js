@@ -70,7 +70,7 @@ export default function Today() {
 
   return (
     <>
-      <Screen bar ref={scroll} tabs data={d} head={<Greeting hello={known && !hasSubjects ? 'Welcome' : greeting(now)} name={name} sub={sub} />}>
+      <Screen logo ref={scroll} tabs data={d} head={<Greeting hello={known && !hasSubjects ? 'Welcome' : greeting(now)} name={name} sub={sub} />}>
         {() => (!hasSubjects ? (
           <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 32 }}>
             <Card>

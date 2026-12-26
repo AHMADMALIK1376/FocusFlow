@@ -99,7 +99,7 @@ export default function Lms() {
 
   return (
     <>
-      <Screen bar data={d} loadingTiles={0} head={<BackHeader title="University LMS" />}>
+      <Screen logo data={d} loadingTiles={0} head={<BackHeader title="University LMS" />}>
         {() => (!s.available ? (
           <Card><Txt v="card">Not ready yet</Txt><Txt v="bodySm" style={{ marginTop: 6 }}>Connecting to a university LMS is not switched on for FocusFlow yet. Until then you can scan a screenshot or add things yourself.</Txt></Card>
         ) : (

@@ -92,7 +92,7 @@ export default function Routine() {
 
   return (
     <>
-      <Screen bar tab="progress" data={d} head={<BackHeader title="Daily routine" right={<IconButton icon="plus" label="Add an activity" onPress={() => setSheet('new')} />} />}>
+      <Screen logo tab="progress" data={d} head={<BackHeader title="Daily routine" right={<IconButton icon="plus" label="Add an activity" onPress={() => setSheet('new')} />} />}>
         {!routines.length ? (
           <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>
             <EmptyState pose="habit" title="No routine yet" text="Add what you do every day, like a walk, prayer or revision, and tick it off" />

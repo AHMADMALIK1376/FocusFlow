@@ -69,7 +69,7 @@ export default function Habits() {
 
   return (
     <>
-      <Screen bar tab="progress" data={d} loadingTiles={0} head={<BackHeader title="Study streaks" right={<IconButton icon="plus" label="Add a habit" onPress={() => setSheet('new')} />} />}>
+      <Screen logo tab="progress" data={d} loadingTiles={0} head={<BackHeader title="Study streaks" right={<IconButton icon="plus" label="Add a habit" onPress={() => setSheet('new')} />} />}>
         <Part of={d.late.focus}><Folder tone="sun" row icon="flame" label="Your streak">
           <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
             <FTxt v="huge" style={{ fontSize: 30, lineHeight: 37 }}>{streak.current ? `${streak.current} day streak` : 'Fresh start today'}</FTxt>

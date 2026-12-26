@@ -40,7 +40,7 @@ export default function Subjects() {
 
   return (
     <>
-      <Screen bar ref={scroll} tabs data={d} gap={24} head={(
+      <Screen logo ref={scroll} tabs data={d} gap={24} head={(
         <View style={{ gap: 16 }}>
           <ScreenTitle title="Subjects" sub={current.length ? `${current.length} subject${current.length === 1 ? '' : 's'} this term` : undefined}
             right={current.length ? <IconButton icon="scan-line" label="Scan timetable" onPress={() => router.push('/scan')} /> : null} />

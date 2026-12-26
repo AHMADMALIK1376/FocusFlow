@@ -45,7 +45,7 @@ export default function Grades() {
   const past = pastTerms(d.gpa?.subjects, d.subjects);
   return (
     <>
-      <Screen bar tab="progress" data={d} head={<BackHeader title="Grades" right={<IconButton icon="scan-line" label="Scan marks" onPress={() => router.push('/scan?kind=marks')} />} />}>
+      <Screen logo tab="progress" data={d} head={<BackHeader title="Grades" right={<IconButton icon="scan-line" label="Scan marks" onPress={() => router.push('/scan?kind=marks')} />} />}>
         {!d.gpa?.subjects?.length ? (
           <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>
             <EmptyState pose="paper" title="No subjects yet" text="Add subjects and grade items to see your CGPA" />

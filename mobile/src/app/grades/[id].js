@@ -83,7 +83,7 @@ export default function SubjectGrades() {
   const target = s?.targetGrade ? targetLine(s.targetGrade, marked) : null;
   return (
     <>
-      <Screen bar tab="progress" data={d} head={<BackHeader title={s?.name || 'Grades'} dot={s ? <Dot color={s.color} size={12} /> : null} />}
+      <Screen logo tab="progress" data={d} head={<BackHeader title={s?.name || 'Grades'} dot={s ? <Dot color={s.color} size={12} /> : null} />}
         dock={s ? <Button icon="plus" onPress={() => setSheet('new')}>Add marks</Button> : null}>
         <Grid2>
           <Folder tone="brand" icon="chart-column" label="Percentage"><FTxt v="huge">{g ? `${Math.round(g.percent)}%` : '--'}</FTxt><FTxt>of marks so far</FTxt></Folder>

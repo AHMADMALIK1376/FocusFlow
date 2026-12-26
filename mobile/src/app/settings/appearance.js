@@ -21,7 +21,7 @@ export default function Appearance() {
   const setPalette = (id) => change({ palette: id, mode: id === DEFAULT_PALETTE ? 'light' : isDark(id) ? 'dark' : 'light' });
 
   return (
-    <Screen bar onRefresh={null} head={<BackHeader title="Appearance" />}>
+    <Screen logo onRefresh={null} head={<BackHeader title="Appearance" />}>
       <Segments label="Mode" value={look.mode} options={MODES} onChange={setMode} />
       <Card tone="sage" pad={20}>
         <View style={{ gap: 12 }}>

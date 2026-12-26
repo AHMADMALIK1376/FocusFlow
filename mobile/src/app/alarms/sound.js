@@ -41,7 +41,7 @@ export default function AlarmSound() {
   const on = mix(t.c.brand, t.c.surface, 0.13);
 
   return (
-    <Screen bar onRefresh={null} head={<BackHeader title="Tone and mascot" sub="Pick what wakes you up" />}>
+    <Screen logo onRefresh={null} head={<BackHeader title="Tone and mascot" sub="Pick what wakes you up" />}>
       <Card>
         <Txt v="head">Tone</Txt>
         <Txt v="caption" c="muted">Tap one to hear it and choose it</Txt>

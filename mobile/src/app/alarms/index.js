@@ -70,7 +70,7 @@ export default function Alarms() {
 
   return (
     <>
-      <Screen bar data={d} loadingTiles={0} head={<BackHeader title="Alarms" sub="Ring like your phone alarm, before the things that matter" right={supported ? <Switch on={s.on} disabled={power.busy} onChange={() => power.run()} label="Alarms" /> : null} />}>
+      <Screen logo data={d} loadingTiles={0} head={<BackHeader title="Alarms" sub="Ring like your phone alarm, before the things that matter" right={supported ? <Switch on={s.on} disabled={power.busy} onChange={() => power.run()} label="Alarms" /> : null} />}>
         {!supported ? <Card><Txt>Alarms work in the Android app only.</Txt></Card> : null}
         {supported && !s.on ? (
           <Card tone="blush" pad={20}>

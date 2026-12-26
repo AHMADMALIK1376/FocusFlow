@@ -29,7 +29,7 @@ export default function Plan() {
   const Body = { deadlines: Deadlines, assignments: Assignments, week: Week }[view];
   return (
     <>
-      <Screen bar ref={scroll} tabs data={d} loadingTiles={0} head={(
+      <Screen logo ref={scroll} tabs data={d} loadingTiles={0} head={(
         <View style={{ gap: 16 }}>
           <ScreenTitle title="Plan" />
           <Segments label="Plan views" value={view} options={VIEWS} onChange={setView} />

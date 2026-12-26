@@ -6,14 +6,14 @@ import { GUTTER } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 import { IconButton } from './Button';
 import { Beside, Row } from './bits';
+import LogoMenu from './LogoMenu';
 import TabBar from './TabBar';
-import TopBar, { BAR_ROOM } from './TopBar';
 import { LoadError, Loading, StaleBanner } from './Status';
 import Txt from './Txt';
 
 // The frame of every screen: safe edges, scrolling, pull to refresh, and the loading and error states.
-// `bar` puts the coral bar with the logo at the top. `data` is what useData/useAll returned. `dock` stays at the bottom (the main button of a form).
-const Screen = forwardRef(function Screen({ children, data, bar, dock, tab, tabs: isTab, gap = 20, decor, head, loadingTiles, onRefresh, contentStyle }, ref) {
+// `logo` puts the logo, which opens the sidebar, at the top of the page. `data` is what useData/useAll returned. `dock` stays at the bottom (the main button of a form).
+const Screen = forwardRef(function Screen({ children, data, logo, dock, tab, tabs: isTab, gap = 20, decor, head, loadingTiles, onRefresh, contentStyle }, ref) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const reload = onRefresh === undefined ? data?.reload : onRefresh;
@@ -26,9 +26,10 @@ const Screen = forwardRef(function Screen({ children, data, bar, dock, tab, tabs
         ref={ref}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[{ flexGrow: 1, paddingTop: insets.top + (bar ? BAR_ROOM : 24), paddingHorizontal: GUTTER, paddingBottom: bottom, gap, width: '100%', maxWidth: 640, alignSelf: 'center' }, contentStyle]}
-        refreshControl={reload ? <RefreshControl refreshing={false} onRefresh={reload} colors={[t.c.brand]} progressBackgroundColor={t.c.surface} progressViewOffset={insets.top + (bar ? BAR_ROOM - 20 : 0)} /> : undefined}
+        contentContainerStyle={[{ flexGrow: 1, paddingTop: insets.top + (logo ? 10 : 24), paddingHorizontal: GUTTER, paddingBottom: bottom, gap, width: '100%', maxWidth: 640, alignSelf: 'center' }, contentStyle]}
+        refreshControl={reload ? <RefreshControl refreshing={false} onRefresh={reload} colors={[t.c.brand]} progressBackgroundColor={t.c.surface} progressViewOffset={insets.top} /> : undefined}
       >
+        {logo ? <LogoMenu /> : null}
         {head}
         {data?.error ? <LoadError error={data.error} onRetry={data.reload} busy={data.refreshing} />
           : data?.loading ? <Loading tiles={loadingTiles} />
@@ -38,7 +39,6 @@ const Screen = forwardRef(function Screen({ children, data, bar, dock, tab, tabs
         <View style={{ paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: tabs ? 88 + insets.bottom : 16 + insets.bottom, width: '100%', maxWidth: 640, alignSelf: 'center', gap: 8 }}>{dock}</View>
       ) : null}
       {tab ? <TabBar current={tab} /> : null}
-      {bar ? <TopBar /> : null}
     </KeyboardAvoidingView>
   );
 });

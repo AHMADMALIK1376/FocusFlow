@@ -20,7 +20,7 @@ export default function DeleteAccount() {
     await accountDeleted();
   });
   return (
-    <Screen bar onRefresh={null} head={<BackHeader title="Delete your account" />}>
+    <Screen logo onRefresh={null} head={<BackHeader title="Delete your account" />}>
       <Txt style={{ paddingHorizontal: 4 }}>These will be deleted:</Txt>
       <Card tone="blush"><Lines>{GONE.map(([icon, title]) => <ListRow key={title} icon={icon} iconFill="surface" title={title} style={{ paddingHorizontal: 4 }} />)}</Lines></Card>
       <Txt style={{ paddingHorizontal: 4, fontFamily: 'Poppins_700Bold' }}>This cannot be undone.</Txt>

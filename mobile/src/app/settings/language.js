@@ -9,7 +9,7 @@ const SOON = [['اردو', 'Urdu'], ['العربية', 'Arabic'], ['हिन्
 
 export default function Language() {
   return (
-    <Screen bar onRefresh={null} head={<BackHeader title="Language" />}>
+    <Screen logo onRefresh={null} head={<BackHeader title="Language" />}>
       <Card><ListRow title="English" sub="English" style={{ paddingHorizontal: 4 }} right={<View pointerEvents="none"><CheckDot on label="English, chosen" /></View>} /></Card>
       <Section title="Not in the app yet">
         <Card>
