@@ -19,8 +19,8 @@ Update this file with every change.
   - **Wake-up alarms do not depend on the main switch**, and the phone repeats them by itself. A sign-in that runs out keeps them, so nobody oversleeps; logging out clears them.
   - **New LMS work: the phone asks the server about every 15 minutes** (Android's shortest), and less often when it saves battery. What it finds at night waits until 7 AM. Rejected for now: Firebase push, which is instant but needs another account and setup.
   - The background is coral or plain, one choice for every alarm.
-- **Opening screen:** the logo fades in on the plain page colour, as the owner picked ("A1 Splash, simple fade"). Android's own opening screen before it is the same colour with an empty picture, so no second logo shows.
   - The six tones are made by `make-tones.py`, so nobody else's sound is used.
+- **Opening screen:** the logo fades in on the plain page colour, as the owner picked ("A1 Splash, simple fade"). Android's own opening screen before it is the same colour with an empty picture, so no second logo shows.
 - **The app has the website's look** (design canvas K1 to K3, Main, S1 to G6): Poppins text, folder cards mixed with plain and simple cards. The folder colours are `folder` in `mobile/src/theme/tokens.js`; other palettes work theirs out. The app has no attendance skyline: the owner asked for it to be removed after seeing the design, and the website keeps its own. Forms, sign-in, empty and error screens keep their layout. White text on coral follows the website; it is less readable than the dark text used before.
 - **The home page works out attendance per subject from the list of marked days it already has**, instead of asking the server for the overview too.
 - **Scanner:** Google ML Kit's free text reader, on the phone, in a small Kotlin module that also gives word positions, so wrapped table rows stay whole. Rejected: Tesseract (slow on phones) and any online reader.
@@ -43,6 +43,15 @@ Update this file with every change.
 - **The choice** is `attendanceFrom` in the account's preferences, and it switches the "Did you attend?" setting (`attendancePrompts`) off and back on, so the phone, emails and website agree. It is only saved after a first reading works. Disconnecting the LMS goes back to "I mark it".
 - **Safety:** the script does nothing on any other site, so nothing of FocusFlow's acts on Microsoft's page; no password or LMS cookie leaves the phone; an answer counts only from the LMS's own address; a phone signed in to the LMS as another student is refused (`GET /api/lms/courses` says whose account is connected).
 - **Rejected:** signing in from the server (needs the password); searching the whole row's text for "Present" (a class description can hold that word).
+
+## 2026-12-26 — LMS: which course is which subject, for the Android app's attendance reader
+- **`GET /api/lms/courses`** returns the student's LMS account number and the LMS course for each subject. The Android app opens the LMS in its own page, the student signs in there, and the app reads the Attendance pages and sends the text to the existing `POST /api/lms/attendance`. The account number lets the app refuse a phone that is signed in to the LMS as somebody else.
+- **Why in the app:** the LMS gives Present/Absent to no other app, and reading it on the server would need the student's password or session. This way neither reaches the server. **Rejected:** signing in from the server.
+
+## 2026-12-26 — LMS: one hidden course or assignment no longer disconnects the student
+- **Problem:** if the LMS refused the marks of a single course, the sync treated it as a dead key and asked the student to reconnect; if it refused the status of a single assignment, the whole sync stopped. Both make the LMS look unconnected.
+- **Fix:** the refused item is skipped and the rest continues. Before skipping, the sync asks `core_webservice_get_site_info`: if that is refused too, the key really is dead and the student is asked to reconnect. Marks already stored for a course that refuses are kept. An LMS that is down is still reported as before.
+- **Rejected:** shortening the list of "dead key" codes, because Moodle uses the same codes for an expired key and for one hidden item.
 
 ## 2026-12-26 — Email verification asks verified people to log in
 - **`/verify-email`** no longer starts a session for an account that is already verified; it answers 400 `ALREADY_VERIFIED` and asks the person to log in. A correct code on a new account still signs in. Rejected: a silent sign-in for convenience.

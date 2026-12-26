@@ -38,6 +38,13 @@ async function markError(connection, userId, message, needsReconnect) {
   );
 }
 
+// The LMS said no to one course or one assignment (a teacher can hide them). That is not a dead key: skip the item and carry on.
+// Throws when the LMS is down, or when it refuses the key itself, which siteInfo (always allowed for a working key) tells apart.
+async function skipIfOnlyThisOne(err, token, api) {
+  if (!(err instanceof moodleReal.LmsError) || /^(invalidtoken|unreachable|badreply|http_\d+)$/.test(err.code)) throw err;
+  await api.siteInfo(token);
+}
+
 // Returns counts, or { skipped }, or { error }. Never throws for an LMS problem.
 async function syncUser(userId, opts = {}) {
   const api = opts.api || moodleReal;
@@ -164,7 +171,11 @@ async function runSync(connection, userId, token, lmsUserId, api, now) {
     let submitted = before && before.submitted;
     if (!submitted && checks < MAX_SUBMISSION_CHECKS) {
       checks += 1;
-      submitted = await api.isSubmitted(token, a.id);
+      try {
+        submitted = await api.isSubmitted(token, a.id);
+      } catch (err) {
+        await skipIfOnlyThisOne(err, token, api);
+      }
     }
     const state = lms.assignmentState(submitted, a.duedate, a.name);
     const due = lms.localDate(a.duedate);
@@ -386,8 +397,14 @@ async function syncFiles(connection, userId, targets) {
 
 async function syncGrades(connection, userId, token, lmsUserId, api, subjectOfCourse) {
   const wanted = new Map();
+  const refused = new Set(); // subjects whose marks the LMS would not show this time: keep what we have
   for (const [courseId, subjectId] of subjectOfCourse) {
-    for (const g of await api.grades(token, lmsUserId, courseId)) wanted.set(String(g.id), { ...g, subjectId });
+    try {
+      for (const g of await api.grades(token, lmsUserId, courseId)) wanted.set(String(g.id), { ...g, subjectId });
+    } catch (err) {
+      await skipIfOnlyThisOne(err, token, api);
+      refused.add(subjectId);
+    }
   }
   const have = new Map((await connection.execute(
     `SELECT item_id, subject_id, name, score, max_score FROM LMS_GRADES WHERE user_id = :userId`, { userId }
@@ -414,8 +431,8 @@ async function syncGrades(connection, userId, token, lmsUserId, api, subjectOfCo
       }
     );
   }
-  for (const [id] of have) {
-    if (!wanted.has(id)) await connection.execute(`DELETE FROM LMS_GRADES WHERE user_id = :userId AND item_id = :id`, { userId, id: Number(id) });
+  for (const [id, h] of have) {
+    if (!wanted.has(id) && !refused.has(h.SUBJECT_ID)) await connection.execute(`DELETE FROM LMS_GRADES WHERE user_id = :userId AND item_id = :id`, { userId, id: Number(id) });
   }
   return wanted.size;
 }
