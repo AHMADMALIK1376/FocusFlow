@@ -1,7 +1,7 @@
 name: Android release
 
 # Puts the newest finished build of the Android app on the Releases page, as one file to tap and install.
-# To make one, push a tag such as app-v1.0.0-test1. It is the test-key APK, not the Play Store file.
+# To make one, create a release (or push a tag) named like app-v1.0.0-test1. This adds the file to it. It is the test-key APK, not the Play Store file.
 on:
   push:
     tags: ['app-v*']
@@ -26,5 +26,6 @@ jobs:
           gh run download "$run" --name FocusFlow-android
       - name: Publish it
         run: |
-          gh release create "$TAG" FocusFlow.apk --verify-tag --prerelease --title "FocusFlow for Android ($TAG)" \
-            --notes "A test version for trying the app on an Android phone. Tap FocusFlow.apk to download it, then open it and tap Install. It is not from the Play Store, so Android asks you to allow the install first."
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --prerelease --title "FocusFlow for Android ($TAG)" \
+            --notes "A test version for trying the app on an Android phone. Tap FocusFlow.apk to download it, then open it and tap Install."
+          gh release upload "$TAG" FocusFlow.apk --clobber
