@@ -40,7 +40,7 @@ export default function Subjects() {
   const scroll = useRef(null);
   useScrollToTop(scroll);
   const [showOld, setShowOld] = useState(false);
-  const d = useAll({ subjects: '/subjects', overview: '/subject-attendance/overview', ...CALENDAR });
+  const d = useAll({ subjects: '/subjects', overview: '/subject-attendance/overview' }, CALENDAR);
   const current = (d.subjects || []).filter(isCurrent);
   const old = (d.subjects || []).filter((s) => !isCurrent(s));
   const rowOf = (s) => d.overview?.subjects?.find((r) => r.id === s.id);

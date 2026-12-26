@@ -87,18 +87,20 @@ export function useData(path) {
 }
 
 // Several paths at once: loading until all have something to show; the error only when one has nothing.
-export function useAll(paths) {
-  const list = Object.entries(paths);
+// `extra` paths are nice to have: the screen still shows when one of them fails.
+export function useAll(paths, extra = {}) {
+  const list = Object.entries({ ...paths, ...extra });
   // eslint-disable-next-line react-hooks/rules-of-hooks -- the same paths, in the same order, on every render
   const results = list.map(([, p]) => useData(p));
+  const needed = results.slice(0, Object.keys(paths).length);
   const out = {};
   list.forEach(([k], i) => { out[k] = results[i].data; });
   return {
     ...out,
     loading: results.some((r) => r.loading),
-    error: results.find((r) => r.error)?.error || null,
-    stale: results.find((r) => r.stale)?.stale || null,
-    savedAt: Math.min(...results.map((r) => r.savedAt || Infinity)),
+    error: needed.find((r) => r.error)?.error || null,
+    stale: needed.find((r) => r.stale)?.stale || null,
+    savedAt: Math.min(...needed.map((r) => r.savedAt || Infinity)),
     refreshing: results.some((r) => r.refreshing),
     reload: () => Promise.all(results.map((r) => r.reload())),
   };

@@ -23,7 +23,7 @@ export default function Subject() {
   const t = useTheme();
   const now = useNow();
   const [sheet, setSheet] = useState(null);
-  const d = useAll({ subjects: '/subjects', overview: '/subject-attendance/overview', all: '/subject-attendance/all', grades: '/grades', exams: '/exams', assignments: '/assignments', ...CALENDAR });
+  const d = useAll({ subjects: '/subjects', overview: '/subject-attendance/overview', all: '/subject-attendance/all', grades: '/grades', exams: '/exams', assignments: '/assignments' }, CALENDAR);
   const s = d.subjects?.find((x) => x.id === id);
 
   if (d.subjects && !s) {

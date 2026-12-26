@@ -30,7 +30,7 @@ function KindTile({ kind, on, onPress }) {
     <Press onPress={onPress} label={kind.title} selected={on} style={{ flexBasis: '45%', flexGrow: 1, borderRadius: 32, borderWidth: 2, padding: 2, borderColor: on ? t.c.brand : 'transparent' }}>
       <Clay fill={on ? t.c.sageLight : 'surface'} shadow="neuSm" style={{ height: 104, paddingHorizontal: 18, justifyContent: 'center', gap: 12 }}>
         <Clay fill={on ? 'surface' : 'canvas'} shadow={null} radius={14} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><Icon name={kind.icon} /></Clay>
-        <Txt v="label" style={{ fontSize: 15 }}>{kind.title}</Txt>
+        <Txt v="label" c={on ? 'onSage' : 'ink'} style={{ fontSize: 15 }}>{kind.title}</Txt>
       </Clay>
     </Press>
   );

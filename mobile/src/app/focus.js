@@ -138,7 +138,7 @@ function Finished({ session, sessions, waiting, onAgain }) {
 
 export default function Focus() {
   const { ready, run, waiting } = useFocusRun();
-  const d = useAll({ subjects: '/subjects', sessions: '/focus/sessions', ...CALENDAR });
+  const d = useAll({ subjects: '/subjects', sessions: '/focus/sessions' }, CALENDAR);
   const [finished, setFinished] = useState(null);
   const onDone = useCallback((s) => setFinished(s), []);
   if (!ready) return <Screen onRefresh={null} />;
