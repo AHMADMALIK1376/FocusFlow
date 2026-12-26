@@ -16,6 +16,7 @@ Update this file with every change.
 - **Saving on old data:** a form open on the phone's saved copy takes newer values for everything the person has not changed. Class times are only sent when they changed, because sending them makes the server forget moved classes.
 - **Not in version 1:** flashcards (the design marks them version 2), notes, budget and goals, Google sign-in, and any language but English.
 - **Account deletion** (`POST /api/auth/delete-account`), which Google Play requires, on web and phone. It needs the password, or the typed email for Google accounts; a wrong answer is 403, not 401, so it never looks like a sign-out. The `USERS` row goes and every table follows by `ON DELETE CASCADE`. No migration. Rejected: a waiting period (needs a new column and a job).
+- **Test versions go on GitHub Releases** when a tag `app-v*` is pushed, using the newest finished build. A build's own download is a zip behind a GitHub login, which is awkward on a phone. Rejected: a release on every push (the repository is public, so publishing stays a choice).
 - **Store build** is a separate workflow run by hand. It takes the signing key from GitHub secrets and refuses to finish with the test key.
 
 ## 2026-12-26 — Email verification asks verified people to log in

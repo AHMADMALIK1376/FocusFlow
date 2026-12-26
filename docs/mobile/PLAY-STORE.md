@@ -5,6 +5,7 @@ The app is in `mobile/`. GitHub builds it, so no laptop is needed for that part.
 | File | Made by | Used for |
 |---|---|---|
 | `FocusFlow.apk` | the **Android app** workflow, on every push that touches the app | installing on your own phone |
+| the same APK on the [Releases page](https://github.com/AHMADMALIK1376/FocusFlow/releases) | the **Android release** workflow, when a tag like `app-v1.0.0-test1` is pushed | a one-tap download, public to anyone |
 | `FocusFlow.aab` | the **Android store build** workflow, when you press Run | uploading to Google Play |
 
 The APK is signed with a public test key. It is fine for trying the app, and Google Play will not accept it.
