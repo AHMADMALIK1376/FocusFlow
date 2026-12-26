@@ -4,6 +4,7 @@ const parse = (hex) => {
   const f = h.length === 3 ? [...h].map((x) => x + x).join('') : h;
   return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
 };
+export const rgbOf = parse;
 const isHex = (v) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(v || ''));
 
 // `amount` (0-1) of `a` over `b`.

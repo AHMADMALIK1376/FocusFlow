@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Award, Bell, BookOpen, Calendar, CalendarClock, CalendarDays, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleX,
+  Award, Bell, BookOpen, Calendar, CalendarClock, CalendarDays, Camera, ChartColumn, Check, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleCheck, CircleX,
   ClipboardPaste, Clock, Eye, EyeOff, FileText, Flame, Globe, GraduationCap, Hourglass, House, Image, Languages, Layers, ListChecks,
   Lock, LogIn, LogOut, Mail, MessageCircle, Palette, Paperclip, Pause, Pencil, Pin, Play, Plus, Repeat, RotateCcw, ScanLine, School,
   Search, Settings, ShieldCheck, SquareKanban, Target, Timer, Trash2, TrendingUp, TriangleAlert, User, WifiOff, X, Archive,
@@ -9,7 +9,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 const ICONS = {
   award: Award, bell: Bell, 'book-open': BookOpen, calendar: Calendar, 'calendar-clock': CalendarClock, 'calendar-days': CalendarDays,
-  camera: Camera, check: Check, 'chevron-down': ChevronDown, 'chevron-left': ChevronLeft, 'chevron-right': ChevronRight,
+  camera: Camera, 'chart-column': ChartColumn, circle: Circle, check: Check, 'chevron-down': ChevronDown, 'chevron-left': ChevronLeft, 'chevron-right': ChevronRight,
   'circle-check': CircleCheck, 'circle-x': CircleX, 'clipboard-paste': ClipboardPaste, clock: Clock, eye: Eye, 'eye-off': EyeOff,
   'file-text': FileText, flame: Flame, globe: Globe, 'graduation-cap': GraduationCap, hourglass: Hourglass, house: House, image: Image,
   languages: Languages, layers: Layers, 'list-checks': ListChecks, lock: Lock, 'log-in': LogIn, 'log-out': LogOut, mail: Mail,

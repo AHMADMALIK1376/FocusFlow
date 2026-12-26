@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
-import AttendanceHeatmap, { buildSkyline, CHART_H } from "./AttendanceHeatmap";
+import AttendanceHeatmap, { CHART_H } from "./AttendanceHeatmap";
+import { buildSkyline } from "../../features/attendance/skylineShapes";
 
 const mockNavigate = jest.fn();
 jest.mock("react-router-dom", () => ({ useNavigate: () => mockNavigate }), { virtual: true });

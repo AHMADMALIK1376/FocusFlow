@@ -17,8 +17,8 @@ export default function StreakCard({ streak, now, onPress, onStart }) {
     <Card onPress={onPress} label={`Study streak, ${daysText(streak.current)}`}>
       <View style={{ gap: 14 }}>
         <Row style={{ justifyContent: 'space-between', gap: 12 }}>
-          <Txt v="card">Study streak</Txt>
-          <Badge tone="sun" icon="repeat">{daysText(streak.current)}</Badge>
+          <Txt v="head" style={{ flex: 1 }}>Study streak</Txt>
+          <Badge tone="sun" icon="flame">{daysText(streak.current)}</Badge>
         </Row>
         <Row style={{ justifyContent: 'space-between' }} accessible accessibilityLabel={`Studied this week: ${dots.filter((d) => d.done).map((d) => d.name).join(', ') || 'not yet'}`}>
           {dots.map((d) => (
