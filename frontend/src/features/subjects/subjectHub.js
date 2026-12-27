@@ -99,3 +99,13 @@ export function durationLabel(start, end) {
   const m = (b - a) % 60;
   return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`;
 }
+
+// How a subject's assignments stand: how many are submitted (Done), in progress, to do, and overdue.
+export function assignmentStats(cards, now = localToday()) {
+  const list = Array.isArray(cards) ? cards : [];
+  const done = list.filter((c) => c.columnId === 'col-done').length;
+  const doing = list.filter((c) => c.columnId === 'col-doing').length;
+  const todo = list.length - done - doing;
+  const overdue = list.filter((c) => c.columnId !== 'col-done' && c.dueDate && c.dueDate < now).length;
+  return { total: list.length, done, doing, todo, overdue, pct: list.length ? Math.round((done / list.length) * 100) : 0 };
+}

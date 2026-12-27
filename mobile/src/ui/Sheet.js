@@ -6,7 +6,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import Button from './Button';
 import Txt from './Txt';
 
-const Scrim = ({ onPress }) => {
+export const Scrim = ({ onPress }) => {
   const t = useTheme();
   return <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: alpha(t.scheme === 'dark' ? t.c.shade : t.c.ink, 0.38) }]} onPress={onPress} accessibilityLabel="Close" />;
 };

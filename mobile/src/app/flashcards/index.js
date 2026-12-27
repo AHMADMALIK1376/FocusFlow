@@ -7,9 +7,9 @@ import { refresh, useAction, useAll } from '@/lib/data';
 import { subjectOptions } from '@/lib/forms';
 import { Badge, Card, Dot, EmptyState, Lines, ListRow, Row } from '@/ui/bits';
 import Button, { IconButton } from '@/ui/Button';
+import EditWindow from '@/ui/EditWindow';
 import { Field, Select } from '@/ui/Field';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
-import { Sheet } from '@/ui/Sheet';
 import Txt from '@/ui/Txt';
 
 function NewDeck({ subjects, onClose }) {
@@ -23,13 +23,10 @@ function NewDeck({ subjects, onClose }) {
     router.push(`/flashcards/${id}`);
   });
   return (
-    <Sheet open onClose={onClose} title="New deck">
-      <View style={{ gap: 16 }}>
-        <Field grow label="Deck name" placeholder="e.g. Chapter 3 definitions" value={name} onChangeText={setName} maxLength={120} error={save.error} autoFocus />
-        <Select label="Subject" value={subjectId} options={subjectOptions(subjects)} onChange={setSubjectId} />
-        <Button icon="plus" onPress={() => save.run()} busy={save.busy}>Create deck</Button>
-      </View>
-    </Sheet>
+    <EditWindow onClose={onClose} over="New deck" title="Create a deck" icon="plus" save={save} saveLabel="Create deck">
+      <Field grow icon="layers" label="Deck name" placeholder="e.g. Chapter 3 definitions" value={name} onChangeText={setName} maxLength={120} autoFocus />
+      <Select icon="book-open" label="Subject" value={subjectId} options={subjectOptions(subjects)} onChange={setSubjectId} />
+    </EditWindow>
   );
 }
 

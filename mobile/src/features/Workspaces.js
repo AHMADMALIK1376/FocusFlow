@@ -7,12 +7,12 @@ import { alpha } from '@/theme/colour';
 import { FONT, SUBJECT_COLOURS } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Row } from '@/ui/bits';
-import Button from '@/ui/Button';
 import Clay from '@/ui/Clay';
+import EditWindow from '@/ui/EditWindow';
 import { Field } from '@/ui/Field';
 import Icon from '@/ui/Icon';
 import Press from '@/ui/Press';
-import { Dialog, Sheet } from '@/ui/Sheet';
+import { Sheet } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
 import Txt from '@/ui/Txt';
 
@@ -64,17 +64,10 @@ export default function Workspaces({ open, onClose }) {
         </View>
       </Sheet>
 
-      <Dialog open={open && Boolean(show)} onClose={close} title={show === 'add' ? 'Add workspace' : 'Rename workspace'}
-        text={show === 'add' ? 'For another university, or a study group.' : undefined}>
-        <Field label="Workspace name" value={name} onChangeText={setName} placeholder="Your university" autoFocus maxLength={60} error={change.error} />
-        <Row style={{ gap: 12, marginTop: 4 }}>
-          <Button kind="neu" style={{ flex: 1 }} onPress={close}>Cancel</Button>
-          <Button style={{ flex: 1 }} disabled={!name.trim()} busy={change.busy}
-            onPress={() => change.run(show === 'add' ? addWorkspace(name) : renameWorkspace(show.rename, name), show === 'add' ? 'Workspace added' : 'Workspace renamed')}>
-            {show === 'add' ? 'Create' : 'Save'}
-          </Button>
-        </Row>
-      </Dialog>
+      <EditWindow open={open && Boolean(show)} onClose={close} over={show === 'add' ? 'New workspace' : 'Edit workspace'} title={show === 'add' ? 'Add a workspace' : 'Rename workspace'} sub={show === 'add' ? 'For another university, or a study group.' : ''} icon={show === 'add' ? 'plus' : 'pencil'} tone="coral"
+        saveLabel={show === 'add' ? 'Create' : 'Save changes'} save={{ ...change, run: () => name.trim() && change.run(show === 'add' ? addWorkspace(name) : renameWorkspace(show.rename, name), show === 'add' ? 'Workspace added' : 'Workspace renamed') }}>
+        <Field icon="school" label="Name" value={name} onChangeText={setName} placeholder="Your university" autoFocus maxLength={60} />
+      </EditWindow>
     </>
   );
 }

@@ -1,7 +1,8 @@
 // The small shared parts of the design: cards, badges, rows, pills, switches and so on.
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Image, ScrollView, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
+import Svg, { Line as SvgLine, SvgXml } from 'react-native-svg';
+import { usePeek } from '@/lib/data';
 import { FONT, GUTTER } from '@/theme/tokens';
 import { alpha, mix } from '@/theme/colour';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -84,6 +85,27 @@ export function Segments({ value, options, onChange, label }) {
   );
 }
 
+// A small switch between two views, each with an icon. options: [{ value, label, icon }]
+export function ViewSwitch({ value, options, onChange, label }) {
+  const t = useTheme();
+  return (
+    <Clay shadow="neuSm" radius={99} style={{ padding: 3, alignSelf: 'flex-start' }} accessibilityLabel={label}>
+      <Row>
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <Press key={o.value} onPress={() => onChange(o.value)} label={o.label} selected={on} role="tab" hitSlop={4}>
+              <Clay fill={on ? 'coral' : 'transparent'} shadow={null} radius={99} style={[{ minHeight: 36, paddingHorizontal: 13, justifyContent: 'center' }, on && { boxShadow: `0 2px 6px ${alpha(t.c.brand, 0.35)}` }]}>
+                <Row style={{ gap: 5 }}><Icon name={o.icon} size={15} c={on ? 'onBrand' : 'muted'} /><Txt v="label" c={on ? 'onBrand' : 'muted'} maxFontSizeMultiplier={1.15} style={{ fontSize: 13 }}>{o.label}</Txt></Row>
+              </Clay>
+            </Press>
+          );
+        })}
+      </Row>
+    </Clay>
+  );
+}
+
 export function Switch({ on, onChange, label, disabled }) {
   const [x] = useState(() => new Animated.Value(on ? 1 : 0));
   useEffect(() => { Animated.timing(x, { toValue: on ? 1 : 0, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); }, [on, x]);
@@ -115,6 +137,9 @@ export function CheckDot({ on, onPress, label, size = 30 }) {
     </Press>
   );
 }
+
+// A dashed line across.
+export const Dashes = ({ c, style }) => { const t = useTheme(); return <Svg height={2} style={[{ flex: 1, height: 2 }, style]}><SvgLine x1="0" y1="1" x2="100%" y2="1" stroke={c || alpha(t.c.ink, 0.2)} strokeWidth={1.5} strokeDasharray="4 4" /></Svg>; };
 
 export const Dot = ({ color, size = 10 }) => { const t = useTheme(); return <View style={{ width: size, height: size, borderRadius: size, backgroundColor: color || t.c.muted, flexShrink: 0 }} />; };
 
@@ -184,8 +209,11 @@ export function Skeleton({ width = '100%', height = 16, radius = 20 }) {
   return <Animated.View style={{ width, height, borderRadius: radius, backgroundColor: alpha(t.c.ink, 0.08), opacity: o }} />;
 }
 
-// Flo. `size` is the height, as in the design (drawn 300 wide by 366 tall).
-export function Flo({ pose = 'hello', size = 104, still }) {
+// The mascot: the study buddy this student picked, on every page, or Flo when they picked none. `size` is the
+// height (Flo is drawn 300 wide by 366 tall). `original` is always Flo, for the pages where a buddy is picked.
+export function Flo({ pose = 'hello', size = 104, still, original }) {
+  const mascot = usePeek('/preferences')?.data?.profile?.mascot;
+  const buddy = original ? null : BUDDIES.find((b) => b.id === mascot);
   const [y] = useState(() => new Animated.Value(0));
   useEffect(() => {
     if (still) return undefined;
@@ -197,8 +225,8 @@ export function Flo({ pose = 'hello', size = 104, still }) {
     return () => loop.stop();
   }, [y, still]);
   return (
-    <Animated.View style={{ transform: [{ translateY: y }] }} accessible accessibilityRole="image" accessibilityLabel="Flo, the FocusFlow buddy">
-      <SvgXml xml={floXml(pose)} width={(size * 300) / 366} height={size} />
+    <Animated.View style={{ transform: [{ translateY: y }] }} accessible accessibilityRole="image" accessibilityLabel={buddy ? `${buddy.name}, your study buddy` : 'Flo, the FocusFlow buddy'}>
+      {buddy ? <Image source={buddy.image} style={{ width: size, height: size }} resizeMode="contain" /> : <SvgXml xml={floXml(pose)} width={(size * 300) / 366} height={size} />}
     </Animated.View>
   );
 }
@@ -220,7 +248,7 @@ export function Avatar({ name, profile, size = 44 }) {
   const buddy = BUDDIES.find((b) => b.id === profile?.mascot);
   return (
     <View style={{ width: size, height: size, borderRadius: size * 0.34, overflow: 'hidden', backgroundColor: t.c.surface, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={name}>
-      {photo || buddy ? <Image source={photo ? { uri: photo } : buddy.image} style={{ width: size, height: size }} resizeMode={photo ? 'cover' : 'contain'} /> : <Flo size={size * 0.86} still />}
+      {photo || buddy ? <Image source={photo ? { uri: photo } : buddy.image} style={{ width: size, height: size }} resizeMode={photo ? 'cover' : 'contain'} /> : <Flo size={size * 0.86} still original />}
     </View>
   );
 }

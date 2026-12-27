@@ -12,11 +12,11 @@ import Txt from './Txt';
 
 const TAB = 'M0 16V12Q0 0 12 0H84Q90 0 93.5 4.5L99 12Q102 16 108 16Z';
 
-// tone: brand, sage, coral and sun are filled with colour, neutral is not. `color` is a subject's own colour
-// instead: filled with it, or with `plain` only at the back.
+// tone: every one but neutral is filled with colour. `color` is a subject's own colour instead. With `plain`
+// only the panel at the back has the colour.
 function useTone(tone, color, plain) {
   const t = useTheme();
-  if (!color) return t.folder[tone];
+  if (!color) return plain ? { ...t.folder.neutral, back: t.folder[tone].back, accent: t.folder[tone].accent } : t.folder[tone];
   const { surface, ink, mutedInk } = t.c;
   const accent = mix(color, ink, t.scheme === 'dark' ? 0.45 : 0.85);
   return { back: mix(color, surface, 0.26), front: plain ? surface : mix(color, surface, 0.14), ink, sub: plain ? mutedInk : ink, accent, link: plain ? mutedInk : ink };
@@ -27,20 +27,28 @@ const Colours = React.createContext(null);
 // The website's folder card: a back panel with a slanted tab, a sheet of paper that carries the label, and a
 // pocket in front with the content. The pocket grows with its text, so nothing is ever cut.
 // link: the last line, at the bottom of the pocket. chip: a badge with a colour behind it.
-export default function Folder({ tone = 'neutral', color, plain, icon, label, badge, chip, link, onPress, name, row, children, style }) {
+// action: { text, icon, label, onPress }, a small link at the end of the paper. lead: something right after the label. big: a page's main folder.
+export default function Folder({ tone = 'neutral', color, plain, icon, label, lead, badge, chip, action, big, link, onPress, name, row, children, style }) {
   const t = useTheme();
   const k = useTone(tone, color, plain);
   const grow = React.useContext(Beside) ? { flexGrow: 1 } : null;
   const narrow = useWindowDimensions().width < 350;
+  const [tabW, tabH] = big ? [186, 20] : [112, 16];
   const body = (
     <Colours.Provider value={k}>
       <View style={grow}>
-        <Svg width={112} height={16} viewBox="0 0 112 16" style={{ position: 'absolute', top: 0, left: 0 }}><Path d={TAB} fill={k.back} /></Svg>
-        <View style={[StyleSheet.absoluteFill, { top: 15, borderRadius: 20, borderTopLeftRadius: 0, backgroundColor: k.back }]} />
-        <Row style={{ marginTop: 24, marginHorizontal: 10, paddingHorizontal: narrow ? 6 : 9, paddingTop: 7, paddingBottom: 14, borderRadius: 10, gap: narrow ? 4 : 6, alignItems: 'flex-start', backgroundColor: t.c.paper }}>
+        <Svg width={tabW} height={tabH} viewBox="0 0 112 16" preserveAspectRatio="none" style={{ position: 'absolute', top: 0, left: 0 }}><Path d={TAB} fill={k.back} /></Svg>
+        <View style={[StyleSheet.absoluteFill, { top: tabH - 1, borderRadius: 20, borderTopLeftRadius: 0, backgroundColor: k.back }]} />
+        <Row style={{ marginTop: tabH + 8, marginHorizontal: 10, paddingHorizontal: narrow ? 6 : 9, paddingTop: 7, paddingBottom: 14, borderRadius: 10, gap: narrow ? 4 : 6, alignItems: 'flex-start', backgroundColor: t.c.paper }}>
           {icon ? <Icon name={icon} size={14} c={t.scheme === 'dark' ? 'paperInk' : k.accent} /> : null}
-          <Txt v="overline" c="paperInk" maxFontSizeMultiplier={narrow ? 1 : 1.2} style={{ flex: 1, fontFamily: FONT.display, textTransform: 'uppercase', letterSpacing: narrow ? 0 : 0.55, fontSize: narrow ? 10 : 11, lineHeight: 15 }}>{label}</Txt>
+          <Txt v="overline" c="paperInk" maxFontSizeMultiplier={narrow ? 1 : 1.2} style={{ flex: lead ? undefined : 1, flexShrink: 1, fontFamily: FONT.display, textTransform: 'uppercase', letterSpacing: narrow ? 0 : 0.55, fontSize: narrow ? 10 : 11, lineHeight: 15 }}>{label}</Txt>
+          {lead ? <View style={{ flex: 1, paddingTop: 5 }}>{lead}</View> : null}
           {badge ? <Txt v="micro" c={chip ? k.accent : 'muted'} maxFontSizeMultiplier={1.2} style={[{ fontFamily: FONT.bold, fontSize: 10.5, lineHeight: 15 }, chip && { paddingHorizontal: 8, borderRadius: 99, backgroundColor: mix(k.accent, t.c.paper, 0.14) }]}>{badge}</Txt> : null}
+          {action ? (
+            <Press onPress={action.onPress} label={action.label || action.text} hitSlop={12}>
+              <Row style={{ gap: 3 }}>{action.icon ? <Icon name={action.icon} size={13} c={t.scheme === 'dark' ? 'paperInk' : k.accent} /> : null}<Txt v="micro" c={t.scheme === 'dark' ? 'paperInk' : k.accent} maxFontSizeMultiplier={1.2} style={{ fontFamily: FONT.display, fontSize: 11.5, lineHeight: 15 }}>{action.text}</Txt></Row>
+            </Press>
+          ) : null}
         </Row>
         <View style={[grow, { marginTop: -8, borderRadius: 18, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 15, gap: 2, backgroundColor: k.front, boxShadow: `0 -3px 6px -4px ${alpha(t.c.shade, 0.5)}, 0 12px 20px -12px ${alpha(t.c.shadowColor, 0.6)}` }, row && { flexDirection: 'row', alignItems: 'center', gap: 12 }, style]}>
           {children}

@@ -86,9 +86,10 @@ function Screens() {
         <Stack.Protected guard={ready}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="subject/[id]" />
-          <Stack.Screen name="subject/edit" />
-          <Stack.Screen name="deadline" />
-          <Stack.Screen name="assignment" />
+          <Stack.Screen name="subject/progress" />
+          <Stack.Screen name="subject/edit" options={WINDOW} />
+          <Stack.Screen name="deadline" options={WINDOW} />
+          <Stack.Screen name="assignment" options={WINDOW} />
           <Stack.Screen name="grades/index" />
           <Stack.Screen name="grades/[id]" />
           <Stack.Screen name="attendance/index" />
@@ -106,7 +107,7 @@ function Screens() {
           <Stack.Screen name="focus" />
           <Stack.Screen name="focus-history" />
           <Stack.Screen name="settings/index" />
-          <Stack.Screen name="settings/profile" />
+          <Stack.Screen name="settings/profile" options={WINDOW} />
           <Stack.Screen name="settings/reminders" />
           <Stack.Screen name="settings/appearance" />
           <Stack.Screen name="settings/lms" />
@@ -134,6 +135,9 @@ function Screens() {
     </>
   );
 }
+
+// The edit windows lie over the page they were opened from.
+const WINDOW = { presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } };
 
 const Opening = () => <Splash ready={useSession().status !== 'loading'} />;
 

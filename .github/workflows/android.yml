@@ -6,7 +6,7 @@ name: Android app
 on:
   push:
     branches: [main, 'feat/**', 'claude/**']
-    paths: ['mobile/**', 'frontend/src/features/**', 'frontend/src/design/**', 'frontend/src/preferences/**', '.github/workflows/android.yml']
+    paths: ['mobile/**', 'frontend/src/features/**', 'frontend/src/design/**', 'frontend/src/preferences/**', 'frontend/src/components/subjects/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
 concurrency:

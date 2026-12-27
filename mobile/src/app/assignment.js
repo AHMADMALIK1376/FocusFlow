@@ -8,10 +8,11 @@ import { openWeb } from '@/lib/links';
 import { afterChange } from '@/lib/save';
 import { columnOf, COLUMNS } from '@/lib/study';
 import { useForm } from '@/lib/useForm';
-import { Card, ListRow, Segments } from '@/ui/bits';
-import { DateField, Field, Select } from '@/ui/Field';
+import { ListRow } from '@/ui/bits';
+import { WindowSwitch } from '@/ui/EditWindow';
+import { DateField, Field, Label, Select } from '@/ui/Field';
 import FormScreen from '@/ui/FormScreen';
-import Screen, { BackHeader, Section } from '@/ui/Screen';
+import Screen, { BackHeader } from '@/ui/Screen';
 import { useToast } from '@/ui/Toast';
 import Txt from '@/ui/Txt';
 
@@ -44,20 +45,22 @@ function Form({ item, subjects, subjectId }) {
   // The server keeps a subject once one is set, so "No subject" is only offered while there is none.
   const options = subjectOptions(subjects, v.subjectId).slice(item?.subjectId ? 1 : 0);
   return (
-    <FormScreen title={item ? item.title : 'Add assignment'} form={form} save={save} remove={item ? remove : null} ask={item ? { title: `Delete ${item.title}?`, text: 'This cannot be undone.' } : null}
-      end={item?.files?.length ? (
-        <Section title="Teacher's files">
-          <Card pad={4}>{item.files.map((f) => <ListRow key={f.id || f.name} icon="paperclip" title={f.name} sub="Opens in your browser. Log in there once" chevron onPress={() => openWeb(`${API_URL}/lms/file/${encodeURIComponent(f.id)}`)} />)}</Card>
-        </Section>
-      ) : null}>
-      <Field grow label="Title" placeholder="e.g. Lab report" value={v.title} onChangeText={(title) => form.set({ title })} error={tried && !v.title.trim() ? 'Type a title' : ''} maxLength={200} />
-      <Select label="Subject" value={v.subjectId} options={options} onChange={(x) => form.set({ subjectId: x })} />
-      <View style={{ gap: 8 }}>
-        <Txt v="label">Status</Txt>
-        <Segments label="Status" value={v.columnId} options={COLUMNS.map((c) => ({ value: c.id, label: c.label }))} onChange={(columnId) => form.set({ columnId })} />
+    <FormScreen over={item ? 'Edit assignment' : 'New assignment'} title={item ? `Edit "${item.title}"` : 'Add an assignment'} icon={item ? 'pencil' : 'plus'} tone="coral" saveLabel={item ? 'Save changes' : 'Add'} form={form} save={save}
+      remove={item ? remove : null} ask={item ? { title: `Delete ${item.title}?`, text: 'This cannot be undone.' } : null}>
+      <Field grow icon="square-kanban" label="Title" placeholder="e.g. Lab report" value={v.title} onChangeText={(title) => form.set({ title })} error={tried && !v.title.trim() ? 'Type a title' : ''} maxLength={200} />
+      <Select icon="book-open" label="Subject" value={v.subjectId} options={options} onChange={(x) => form.set({ subjectId: x })} />
+      <View>
+        <Label>Status</Label>
+        <WindowSwitch label="Status" value={v.columnId} options={COLUMNS.map((c) => ({ value: c.id, label: c.label }))} onChange={(columnId) => form.set({ columnId })} />
       </View>
       <DateField label="Due date" value={v.dueDate} onChange={(dueDate) => form.set({ dueDate })} />
-      <Field label="Note" placeholder="Anything to remember" value={v.note} onChangeText={(note) => form.set({ note })} multiline maxLength={2000} />
+      <Field icon="file-text" label="Note" placeholder="Anything to remember" value={v.note} onChangeText={(note) => form.set({ note })} multiline maxLength={2000} />
+      {item?.files?.length ? (
+        <View>
+          <Label>Teacher's files</Label>
+          {item.files.map((f) => <ListRow key={f.id || f.name} icon="paperclip" title={f.name} sub="Opens in your browser. Log in there once" chevron onPress={() => openWeb(`${API_URL}/lms/file/${encodeURIComponent(f.id)}`)} style={{ paddingHorizontal: 0 }} />)}
+        </View>
+      ) : null}
     </FormScreen>
   );
 }

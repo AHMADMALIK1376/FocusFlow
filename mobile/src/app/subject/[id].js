@@ -2,100 +2,114 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { subjectGrade } from '@web/features/grades/gpa';
-import AttendanceSheet from '@/features/AttendanceSheet';
-import { useAll, useNow } from '@/lib/data';
-import { countdown, countdownShort, DAYS, minutesNow, nearDay, timeSpan, ymd } from '@/lib/dates';
-import { attendance, CALENDAR, classesOnDate, deadlines, marksOn, roomText, soonTone, withState } from '@/lib/study';
+import { fmt12 } from '@web/features/schedule/todayClasses';
+import { assignmentStats, nextClassDate } from '@web/features/subjects/subjectHub';
+import AttendanceCard from '@/features/subjects/AttendanceCard';
+import { AssignmentsCard, daysLeft, ExamsFolder, FlashcardsFolder, GradesFolder, ScheduleCard } from '@/features/subjects/SubjectCards';
+import { del } from '@/lib/api';
+import { useAction, useAll, useNow } from '@/lib/data';
+import { DAYS, dayName, parseYmd, SHORT, ymd } from '@/lib/dates';
+import { afterChange } from '@/lib/save';
+import { attendance, CALENDAR, classesOnDate, nextClassOf } from '@/lib/study';
+import { FONT } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
-import { Badge, Card, EmptyState, Flo, ListRow, Row } from '@/ui/bits';
-import Button, { IconButton } from '@/ui/Button';
+import { EmptyState, Flo, Row } from '@/ui/bits';
+import { RoundButton } from '@/ui/Button';
 import Folder, { FTxt } from '@/ui/Folder';
-import Ring from '@/ui/Ring';
-import Screen, { goBack, Grid2, Pairs, Section } from '@/ui/Screen';
+import Icon from '@/ui/Icon';
+import Press from '@/ui/Press';
+import Screen, { goBack, Pairs } from '@/ui/Screen';
+import { ConfirmDelete } from '@/ui/Sheet';
 import { Part } from '@/ui/Status';
+import { useToast } from '@/ui/Toast';
 import Txt from '@/ui/Txt';
-import { TextLink } from '@/features/AuthFrame';
+
+const Back = () => <Press onPress={() => goBack('/subjects')} label="Back to subjects" hitSlop={12} style={{ alignSelf: 'flex-start' }}><Row style={{ gap: 7, minHeight: 32 }}><Icon name="arrow-left" size={19} c="muted" /><Txt v="label" c="muted" style={{ fontSize: 15 }}>Subjects</Txt></Row></Press>;
+
+function Pill({ icon, c = 'ink', iconColour, children }) {
+  const t = useTheme();
+  return <Row style={{ gap: 6, maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 18, backgroundColor: t.c.surface }}><Icon name={icon} size={15} c={iconColour || c} /><Txt v="caption" c={c} style={{ flexShrink: 1, fontFamily: FONT.bold }}>{children}</Txt></Row>;
+}
+
+// One number in a small folder.
+const Stat = ({ tone, label, value, sub }) => { const t = useTheme(); return <Folder tone={tone} label={label}><Txt v="stat" c={t.folder[tone].accent} style={{ fontSize: value.length > 7 ? 19 : 26, lineHeight: 32 }}>{value}</Txt><FTxt style={{ fontFamily: FONT.bold }}>{sub}</FTxt></Folder>; };
+
+// The day of the next class: today only while it is still to come.
+function nextDate(s, now, calendar) {
+  const next = nextClassOf(s, now, calendar);
+  if (!next || next.now) return null;
+  for (let i = next.today ? 0 : 1; i < 8; i += 1) {
+    const iso = nextClassDate({ inDays: i }, now);
+    if (dayName(parseYmd(iso)) === next.day && classesOnDate([{ ...s, isArchived: false }], parseYmd(iso), calendar).length) return iso;
+  }
+  return null;
+}
 
 export default function Subject() {
   const { id } = useLocalSearchParams();
   const t = useTheme();
   const now = useNow();
-  const [sheet, setSheet] = useState(null);
-  const d = useAll({ subjects: '/subjects', overview: '/subject-attendance/overview', all: '/subject-attendance/all' }, CALENDAR, { grades: '/grades', exams: '/exams', assignments: '/assignments' });
+  const toast = useToast();
+  const [deleting, setDeleting] = useState(false);
+  const d = useAll({ subjects: '/subjects', one: `/subject-attendance/subjects/${id}` }, CALENDAR, { assignments: '/assignments', grades: '/grades', exams: '/exams', decks: '/flashcards/decks' });
   const s = d.subjects?.find((x) => x.id === id);
+  const remove = useAction(async () => { await del(`/subjects/${id}`); setDeleting(false); await afterChange(); toast('Subject deleted'); router.dismissTo('/subjects'); });
 
-  if (d.subjects && !s) {
-    return <Screen logo head={<Row><IconButton icon="chevron-left" label="Back" onPress={() => goBack('/subjects')} /></Row>}><EmptyState pose="sorry" title="This subject is gone" text="It was deleted, here or on the web." /></Screen>;
-  }
-  const a = attendance(d.overview?.subjects?.find((r) => r.id === id));
-  const grade = subjectGrade((d.grades || []).filter((g) => g.subjectId === id && g.score != null));
-  const due = deadlines(d.exams, d.assignments).filter((x) => x.subjectId === id);
-  const times = [...(s?.schedule || [])].sort((x, y) => DAYS.indexOf(x.day) - DAYS.indexOf(y.day) || String(x.start).localeCompare(String(y.start)));
-  const openDue = (x) => (x.kind === 'exam' ? router.dismissTo(`/plan?open=${x.key}`) : router.push(`/assignment?id=${x.id}`));
-  const markToday = () => {
-    const today = withState(classesOnDate(d.subjects, now, d), minutesNow(now)).filter((c) => c.subject.id === id);
-    const c = today.find((x) => x.state === 'now') || today.filter((x) => x.state === 'done').pop() || today[0];
-    if (!c) { router.push(`/attendance/${id}?mark=1`); return; }
-    setSheet({ subjectId: id, name: s.name, date: ymd(now), start: c.startTime, end: c.endTime, room: c.room, status: marksOn(d.all, ymd(now))[id] });
-  };
+  if (d.subjects && !s) return <Screen logo tab="subjects" head={<Back />}><EmptyState pose="sorry" title="This subject is gone" text="It was deleted, here or on the web." /></Screen>;
+  const mine = (list) => (list || []).filter((x) => x.subjectId === id);
+  const a = attendance(d.one?.summary);
+  const work = mine(d.assignments);
+  const done = assignmentStats(work, ymd(now));
+  const grades = mine(d.grades);
+  const grade = subjectGrade(grades.filter((g) => g.score != null));
+  const exams = mine(d.exams);
+  const exam = exams.filter((x) => !x.isDone && x.date >= ymd(now)).sort((x, y) => x.date.localeCompare(y.date))[0];
 
   return (
-    <>
-      <Screen logo tab="subjects" data={d} head={(
-        <Row style={{ justifyContent: 'space-between' }}>
-          <IconButton icon="chevron-left" label="Back" onPress={() => goBack('/subjects')} />
-          <IconButton icon="pencil" label="Edit subject" onPress={() => router.push(`/subject/edit?id=${id}`)} />
-        </Row>
-      )}>
-        {() => (
+    <Screen logo tab="subjects" data={d} head={<Back />}>
+      {() => {
+        const next = nextClassOf(s, now, d);
+        const coming = nextDate(s, now, d);
+        const credits = Number(s.creditHours) || 0;
+        const hours = `${credits} credit hour${credits === 1 ? '' : 's'}`;
+        const times = [...(s.schedule || [])].sort((x, y) => DAYS.indexOf(x.day) - DAYS.indexOf(y.day) || String(x.start).localeCompare(String(y.start)));
+        const colour = s.color || t.c.brand;
+        return (
           <>
-            <Folder color={s.color} icon="book-open" label={s.code || 'Subject'} row>
-              <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                <Txt v="title" c={t.scheme === 'dark' ? 'ink' : 'paperInk'} style={{ fontSize: 25, lineHeight: 31 }} accessibilityRole="header">{s.name}</Txt>
-                <FTxt style={{ fontSize: 13.5, lineHeight: 19 }}>{s.instructor || 'No teacher added'}</FTxt>
-                <Row style={{ flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                  {s.isArchived ? <Badge icon="archive">Archived</Badge> : null}
-                  {s.term ? <Badge>{s.term}</Badge> : null}
-                  {s.creditHours ? <Badge>{`${s.creditHours} credit${Number(s.creditHours) === 1 ? '' : 's'}`}</Badge> : null}
-                  {s.targetGrade ? <Badge tone="info" icon="target">{`Target ${s.targetGrade}`}</Badge> : null}
-                </Row>
-              </View>
-              <Flo pose="book" size={80} />
-            </Folder>
-            <Grid2>
-              <Folder tone="sage" icon="list-checks" label="Attendance" link="See details" onPress={() => router.push(`/attendance/${id}`)} name={a.pct == null ? 'Attendance, nothing marked yet. See details' : `Attendance ${a.pct} percent. See details`}>
-                {a.pct == null ? <FTxt v="mid">Nothing marked yet</FTxt> : <View style={{ alignSelf: 'center' }}><Ring size={84} stroke={8} value={a.pct}><Txt v="stat" c="paperInk" style={{ fontSize: 18, lineHeight: 22, ...(t.scheme === 'dark' ? { color: t.c.ink } : null) }} maxFontSizeMultiplier={1.1}>{`${a.pct}%`}</Txt></Ring></View>}
-              </Folder>
-              <Part of={d.late.grades} height={170}><Folder icon="award" label="Grade so far" link="See details" onPress={() => router.push(`/grades/${id}`)} name={grade ? `Grade so far ${grade.letter}. See details` : 'No marks yet. See grades'}>
-                <FTxt v="huge" style={grade ? { fontSize: 40, lineHeight: 48 } : { fontSize: 24 }}>{grade?.letter || 'No marks'}</FTxt>
-                {grade ? <FTxt>{`${Math.round(grade.percent)}% so far`}</FTxt> : null}
-              </Folder></Part>
-            </Grid2>
-            {times.length && !s.isArchived ? <Button icon="check" onPress={markToday}>Mark attendance</Button> : null}
-            <Section title="Class schedule">
-              <Card pad={4}>
-                {times.length ? times.map((x) => <ListRow key={x.id} icon="clock" title={x.day} sub={timeSpan(x.start, x.end)} value={roomText(x.room)} />)
-                  : <EmptyState compact pose="timetable" title="No class times set" text="Add days, times and a room" />}
-              </Card>
-            </Section>
-            <Section title="Deadlines" right={due.length ? <TextLink onPress={() => router.dismissTo('/plan')}>See all</TextLink> : null}>
-              <Part of={d.late.exams.loading || d.late.exams.error ? d.late.exams : d.late.assignments}>{due.length ? (
-                <View style={{ gap: 14 }}>
-                  <Pairs>
-                    {due.slice(0, 2).map((x, i) => (
-                      <Folder key={x.key} tone={i ? 'neutral' : 'coral'} icon={x.kind === 'exam' ? 'graduation-cap' : 'file-text'} label={x.kind === 'exam' ? x.type : 'Assignment'} link={countdown(x.date, now)} onPress={() => openDue(x)} name={`${x.title}, ${countdown(x.date, now)}`}>
-                        <FTxt v="mid">{x.title}</FTxt><FTxt>{nearDay(x.date, now)}</FTxt>
-                      </Folder>
-                    ))}
-                  </Pairs>
-                  {due.length > 2 ? <Card pad={4}>{due.slice(2, 6).map((x) => <ListRow key={x.key} title={x.title} sub={nearDay(x.date, now)} right={<Badge tone={soonTone(x.date, now)} icon="clock">{countdownShort(x.date, now)}</Badge>} onPress={() => openDue(x)} />)}</Card> : null}
+            <Folder big color={colour} icon="graduation-cap" label={s.code || 'Subject'} lead={<Row style={{ gap: 4 }}>{Array.from({ length: Math.min(5, credits) }, (_, i) => <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colour }} />)}</Row>} badge={s.term || hours} style={{ gap: 9, paddingTop: 16 }}>
+              <Row style={{ gap: 9, alignItems: 'flex-start' }}>
+                <Txt v="title" style={{ flex: 1, fontSize: 25, lineHeight: 31 }} accessibilityRole="header">{s.name}</Txt>
+                <RoundButton icon="pencil" label="Edit subject" onPress={() => router.push(`/subject/edit?id=${id}`)} />
+                <RoundButton icon="trash-2" label="Delete subject" onPress={() => setDeleting(true)} />
+              </Row>
+              <Row style={{ gap: 8, alignItems: 'flex-end' }}>
+                <View style={{ flex: 1, minWidth: 0, gap: 9 }}>
+                  <FTxt style={{ fontSize: 13, lineHeight: 19, fontFamily: FONT.bold }}>{`${s.instructor || 'Teacher not set'} · ${hours}`}</FTxt>
+                  <Row style={{ flexWrap: 'wrap', gap: 7 }}>
+                    {s.isArchived ? <Pill icon="archive">Archived</Pill> : next ? <Pill icon="clock" iconColour={colour}>{next.now ? 'On now' : ['Next class ' + (next.today ? 'today' : SHORT[next.day]), fmt12(next.start), next.room].filter(Boolean).join(' · ')}</Pill> : null}
+                    {a.pct == null ? null : a.below ? <Pill icon="triangle-alert" c="focusInk">Attendance at risk</Pill> : <Pill icon="check" c="successInk">On track</Pill>}
+                    {s.targetGrade ? <Pill icon="target" c="infoInk">{`Target ${s.targetGrade}`}</Pill> : null}
+                  </Row>
                 </View>
-              ) : <Card><EmptyState compact pose="calendar" title="No deadlines yet" text="Exams and assignments will show here" /></Card>}</Part>
-            </Section>
+                <Flo pose="book" size={78} />
+              </Row>
+            </Folder>
+            <Pairs>
+              <Stat tone={a.below ? 'coral' : 'sage'} label="Attendance" value={a.pct == null ? '--' : `${a.pct}%`} sub={a.held ? `${a.attended} of ${a.held} classes` : 'Not marked yet'} />
+              <Part of={d.late.assignments}><Stat tone="coral" label="Assignments" value={done.total ? `${done.done}/${done.total}` : '--'} sub={!done.total ? 'None yet' : done.overdue ? `${done.overdue} overdue` : done.done === done.total ? 'All submitted' : `${done.total - done.done} to go`} /></Part>
+              <Part of={d.late.grades}><Stat tone="sun" label="Grade" value={grade?.letter || '--'} sub={grade ? `${grade.percent}% so far` : 'No scores yet'} /></Part>
+              <Part of={d.late.exams}><Stat tone="info" label="Next exam" value={exam ? daysLeft(exam, now) : 'None'} sub={exam ? exam.title : 'Nothing coming up'} /></Part>
+            </Pairs>
+            <AttendanceCard subject={s} one={d.one} nextDate={coming} now={now} />
+            <Part of={d.late.assignments}><AssignmentsCard subjectId={id} list={work} now={now} /></Part>
+            <ScheduleCard subject={s} times={times} nextDay={coming ? dayName(parseYmd(coming)) : null} />
+            <Part of={d.late.grades}><GradesFolder subjectId={id} list={grades} /></Part>
+            <Part of={d.late.exams}><ExamsFolder subjectId={id} list={exams} now={now} /></Part>
+            <Part of={d.late.decks}><FlashcardsFolder subjectId={id} list={mine(d.decks)} /></Part>
+            <ConfirmDelete open={deleting} onClose={() => setDeleting(false)} title={`Delete ${s.name}?`} text="Its classes, grades and attendance go with it. This cannot be undone." onConfirm={() => remove.run()} busy={remove.busy} error={remove.error} />
           </>
-        )}
-      </Screen>
-      <AttendanceSheet target={sheet} onClose={() => setSheet(null)} />
-    </>
+        );
+      }}
+    </Screen>
   );
 }

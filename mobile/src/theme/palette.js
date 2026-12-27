@@ -45,6 +45,8 @@ export function buildTheme(paletteId, scheme) {
     sage: tint('success', 0.14, 0.24, 'successInk'),
     coral: tint('brand', 0.22, 0.32, 'brandInk'),
     sun: tint('warn', 0.32, 0.18, 'warnInk'),
+    info: tint('info', 0.16, 0.28, 'infoInk'),
+    danger: { back: mix(c.focus, c.surface, 0.58), front: c.focus, ink: c.onFocus, sub: c.onFocus, accent: c.focusInk, link: c.onFocus },
     neutral: { back: mix(c.border, c.surface, 0.4), front: c.surface, ink: c.ink, sub: c.mutedInk, accent: c.brandInk, link: c.brandInk },
   };
   c.danger = c.focusInk;

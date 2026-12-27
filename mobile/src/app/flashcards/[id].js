@@ -7,9 +7,10 @@ import { del, post, put } from '@/lib/api';
 import { refresh, useAction, useData, useNow } from '@/lib/data';
 import { Badge, Card, EmptyState, Lines, ListRow } from '@/ui/bits';
 import Button, { IconButton } from '@/ui/Button';
+import EditWindow from '@/ui/EditWindow';
 import { Field } from '@/ui/Field';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
-import { ConfirmDelete, Sheet } from '@/ui/Sheet';
+import { ConfirmDelete } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
 
 function CardSheet({ deckId, card, onClose }) {
@@ -29,15 +30,10 @@ function CardSheet({ deckId, card, onClose }) {
   });
   const remove = useAction(async () => { await del(`/flashcards/cards/${old.id}`); onClose(); refresh(); toast('Card deleted'); });
   return (
-    <Sheet open onClose={onClose} title={old ? 'Edit card' : 'New card'}>
-      <View style={{ gap: 16 }}>
-        <Field label="Front" placeholder="The question" value={front} onChangeText={setFront} multiline maxLength={2000} />
-        <Field label="Back" placeholder="The answer" value={back} onChangeText={setBack} multiline maxLength={2000} error={save.error || remove.error}
-          hint={added ? `${cardCount(added)} added. Type the next one, or close this` : ''} />
-        <Button icon={old ? undefined : 'plus'} onPress={() => save.run()} busy={save.busy}>{old ? 'Save' : 'Add card'}</Button>
-        {old ? <Button kind="ghost" size="md" icon="trash-2" ink="danger" onPress={() => remove.run()} busy={remove.busy}>Delete card</Button> : null}
-      </View>
-    </Sheet>
+    <EditWindow onClose={onClose} over={old ? 'Edit card' : 'New card'} title={old ? 'Edit this card' : 'Add a card'} sub={added ? `${cardCount(added)} added. Type the next one, or close this` : ''} icon={old ? 'pencil' : 'plus'} save={{ ...save, error: save.error || remove.error }} saveLabel={old ? 'Save changes' : 'Add card'} onDelete={old && !remove.busy ? () => remove.run() : null}>
+      <Field label="Front" placeholder="The question" value={front} onChangeText={setFront} multiline maxLength={2000} />
+      <Field label="Back" placeholder="The answer" value={back} onChangeText={setBack} multiline maxLength={2000} />
+    </EditWindow>
   );
 }
 

@@ -16,7 +16,7 @@ export default function BuddyPicker({ value, onChange, names }) {
       <Press onPress={() => onChange(null)} label="Flo, the FocusFlow original" selected={!value} style={[ring(!value, 32), { margin: -4 }]} scale={0.985}>
         <Clay fill={t.c.sageLight} shadow={null} style={{ paddingVertical: 12, paddingHorizontal: 20 }}>
           <Row style={{ gap: 20 }}>
-            <Flo pose="love" size={104} still />
+            <Flo pose="love" size={104} still original />
             <View style={{ flex: 1, gap: 4 }}>
               <Txt v="section" style={{ fontSize: 22 }}>Flo</Txt>
               <Txt v="bodySm">The FocusFlow original</Txt>

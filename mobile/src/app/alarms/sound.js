@@ -75,7 +75,7 @@ export default function AlarmSound() {
             <View key={b.id} style={{ width: '33.33%', paddingHorizontal: 5 }}>
               <Press onPress={() => changeAlarms({ mascot: b.id })} label={b.name} selected={mascot === b.id}>
                 <View style={{ alignItems: 'center', gap: 4, paddingTop: 8, paddingBottom: 10, borderRadius: 20, borderWidth: 2.5, borderColor: mascot === b.id ? t.c.brand : 'transparent', backgroundColor: mascot === b.id ? on : t.c.surface2 }}>
-                  <View style={{ height: 74, justifyContent: 'center' }}>{b.image ? <Image source={b.image} style={{ width: 74, height: 74 }} resizeMode="contain" /> : <Flo size={70} still />}</View>
+                  <View style={{ height: 74, justifyContent: 'center' }}>{b.image ? <Image source={b.image} style={{ width: 74, height: 74 }} resizeMode="contain" /> : <Flo size={70} still original />}</View>
                   <Txt v="card" center style={{ fontSize: 12, lineHeight: 16 }}>{b.name}</Txt>
                 </View>
               </Press>

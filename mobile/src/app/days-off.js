@@ -7,11 +7,12 @@ import { DAYS, ymd } from '@/lib/dates';
 import { dayOffProblem, dayOffText, holidaysText, kindOf, KINDS, moveProblem, moveText, slotOptions } from '@/lib/daysOff';
 import { afterChange } from '@/lib/save';
 import { CALENDAR } from '@/lib/study';
-import { Badge, Card, EmptyState, Lines, ListRow, Pill, Row, Segments } from '@/ui/bits';
+import { Badge, Card, EmptyState, Lines, ListRow, Segments } from '@/ui/bits';
 import Button, { IconButton } from '@/ui/Button';
+import EditWindow, { WindowChips, WindowSwitch } from '@/ui/EditWindow';
 import { DateField, Field, Select, TimeField } from '@/ui/Field';
 import Screen, { BackHeader, Grid2 } from '@/ui/Screen';
-import { ConfirmDelete, Sheet } from '@/ui/Sheet';
+import { ConfirmDelete } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
 import Txt from '@/ui/Txt';
 
@@ -33,9 +34,8 @@ function DayOffSheet({ today, onClose }) {
   });
   const setStart = (startDate) => set({ startDate, endDate: v.endDate < startDate ? startDate : v.endDate });
   return (
-    <Sheet open onClose={onClose} title="Add days off">
-      <View style={{ gap: 16 }}>
-        <Row style={{ flexWrap: 'wrap', gap: 8 }}>{KINDS.map((k) => <Pill key={k.value} active={k.value === v.kind} onPress={() => set({ kind: k.value })}>{k.label}</Pill>)}</Row>
+    <EditWindow onClose={onClose} over="New days off" title="Add days off" icon="plus" tone="coral" save={save} saveLabel="Save">
+        <WindowChips value={kindOf(v.kind).label} options={KINDS.map((k) => k.label)} onChange={(label) => set({ kind: KINDS.find((k) => k.label === label).value })} />
         {swap ? (
           <>
             <DateField label="Date" value={v.startDate} onChange={setStart} />
@@ -45,10 +45,7 @@ function DayOffSheet({ today, onClose }) {
           <Grid2><DateField label="First day" value={v.startDate} onChange={setStart} /><DateField label="Last day" value={v.endDate} onChange={(endDate) => set({ endDate })} /></Grid2>
         )}
         <Field grow label="Name" placeholder={v.kind === 'exam_period' ? 'e.g. Midterms' : 'e.g. Iqbal Day'} value={v.label} onChangeText={(label) => set({ label })} maxLength={100} />
-        <Problem>{save.error}</Problem>
-        <Button onPress={() => save.run()} busy={save.busy}>Save</Button>
-      </View>
-    </Sheet>
+    </EditWindow>
   );
 }
 
@@ -67,10 +64,9 @@ function MoveSheet({ today, slots, onClose, onClash }) {
     toast(v.off ? 'Class called off for that day' : 'Class moved');
   });
   return (
-    <Sheet open onClose={onClose} title="Move a class">
-      <View style={{ gap: 16 }}>
+    <EditWindow onClose={onClose} over="Moved class" title="Move a class" icon="calendar-range" save={save} saveLabel="Save">
         <Select label="Which class" placeholder="Pick a class" value={v.scheduleId} options={slots} onChange={(scheduleId) => set({ scheduleId })} />
-        <Segments label="What happened" value={v.off ? 'off' : 'moved'} options={[{ value: 'moved', label: 'Another day' }, { value: 'off', label: 'Called off' }]} onChange={(x) => set({ off: x === 'off' })} />
+        <WindowSwitch label="What happened" value={v.off ? 'off' : 'moved'} options={[{ value: 'moved', label: 'Another day' }, { value: 'off', label: 'Called off' }]} onChange={(x) => set({ off: x === 'off' })} />
         <DateField label="It was on" value={v.fromDate} onChange={(fromDate) => set({ fromDate })} />
         {v.off ? null : (
           <>
@@ -79,10 +75,7 @@ function MoveSheet({ today, slots, onClose, onClash }) {
           </>
         )}
         <Field label="Note" placeholder="Anything to remember" value={v.note} onChangeText={(note) => set({ note })} maxLength={200} />
-        <Problem>{save.error}</Problem>
-        <Button onPress={() => save.run()} busy={save.busy}>Save</Button>
-      </View>
-    </Sheet>
+    </EditWindow>
   );
 }
 

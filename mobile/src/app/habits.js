@@ -8,12 +8,13 @@ import { Card, CheckDot, EmptyState, Flo, Row } from '@/ui/bits';
 import Bars from '@/ui/Bars';
 import Button, { IconButton } from '@/ui/Button';
 import Clay from '@/ui/Clay';
+import EditWindow from '@/ui/EditWindow';
 import { Field } from '@/ui/Field';
 import Folder, { FTxt, MixCard } from '@/ui/Folder';
 import Press from '@/ui/Press';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
 import { Part } from '@/ui/Status';
-import { ConfirmDelete, Sheet } from '@/ui/Sheet';
+import { ConfirmDelete } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
 
 function HabitSheet({ habit, onClose }) {
@@ -31,13 +32,9 @@ function HabitSheet({ habit, onClose }) {
   const remove = useAction(async () => { await del(`/habits/${old.id}`); onClose(); refresh(); toast('Habit deleted'); });
   return (
     <>
-      <Sheet open={!deleting} onClose={onClose} title={old ? 'Edit habit' : 'New habit'}>
-        <View style={{ gap: 16 }}>
-          <Field grow label="Habit name" placeholder="Revise notes daily" value={name} onChangeText={setName} maxLength={80} error={save.error} autoFocus={!old} />
-          <Button icon={old ? undefined : 'plus'} onPress={save.run} busy={save.busy}>{old ? 'Save' : 'Add habit'}</Button>
-          {old ? <Button kind="ghost" size="md" icon="trash-2" ink="danger" onPress={() => setDeleting(true)}>Delete habit</Button> : null}
-        </View>
-      </Sheet>
+      <EditWindow open={!deleting} onClose={onClose} over={old ? 'Edit habit' : 'New habit'} title={old ? `Edit "${old.name}"` : 'Add a habit'} icon={old ? 'pencil' : 'plus'} tone="sun" save={save} saveLabel={old ? 'Save changes' : 'Add habit'} onDelete={old ? () => setDeleting(true) : null}>
+        <Field grow icon="repeat" label="Habit" placeholder="Revise notes daily" value={name} onChangeText={setName} maxLength={80} autoFocus={!old} />
+      </EditWindow>
       {old ? <ConfirmDelete open={deleting} onClose={() => setDeleting(false)} title={`Delete ${old.name}?`} text="Its history goes with it. This cannot be undone." onConfirm={remove.run} busy={remove.busy} error={remove.error} /> : null}
     </>
   );

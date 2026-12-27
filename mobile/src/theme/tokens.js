@@ -7,6 +7,8 @@ const FOLDER = {
   sage: { back: '#e4efe5', front: '#cde5d5', ink: '#342e3e', sub: '#1f6f46', accent: '#1f7a4c', link: '#342e3e' },
   coral: { back: '#fbdedb', front: '#f8cdca', ink: '#342e3e', sub: '#5d5058', accent: '#c94b48', link: '#b53f3c' },
   sun: { back: '#fbe3ae', front: '#fdf1d3', ink: '#342e3e', sub: '#6c5733', accent: '#8a5a08', link: '#8a5a08' },
+  info: { back: '#e4ecf6', front: '#cfe0f0', ink: '#342e3e', sub: '#4b5566', accent: '#286bb0', link: '#286bb0' },
+  danger: { back: '#f29ba0', front: '#e85460', ink: '#1f1f1f', sub: '#1f1f1f', accent: '#c12d41', link: '#1f1f1f' },
   neutral: { back: '#e9dfcf', front: '#fffdf9', ink: '#342e3e', sub: '#746861', accent: '#c94b48', link: '#c94b48' },
 };
 

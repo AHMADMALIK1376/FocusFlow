@@ -64,6 +64,9 @@ export async function clearData() {
 // Changes what is on screen at once, before the server has answered.
 export const patchData = (path, fn) => { const cur = get(path); if (cur.data !== undefined) set(path, { data: fn(cur.data) }); };
 
+// What is already here for a path, without asking the server for it.
+export const usePeek = (path) => useSyncExternalStore(subscribe, () => get(path).data, () => undefined);
+
 export function useData(path) {
   const state = useSyncExternalStore(subscribe, () => (path ? get(path) : EMPTY), () => EMPTY);
   useEffect(() => {

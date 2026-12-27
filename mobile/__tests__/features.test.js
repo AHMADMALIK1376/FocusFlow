@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { cardCount, dueCards, isDue, roundText, whenDue } from '@/lib/cards';
 import { dayOffProblem, dayOffText, holidaysText, moveProblem, moveText, slotOptions } from '@/lib/daysOff';
-import { activitiesOn, canTick, colourOn, routineBody } from '@/lib/routine';
+import { activitiesOn, canTick, coloursOf, dayCounts, lastDates, routineBody, sliceAt, stateOn, weeksInARow } from '@/lib/routine';
 import { catchLink, importText, isLmsLink, markText, startedLately } from '@/lib/lms';
 import { api } from '@/lib/api';
 import { useAll } from '@/lib/data';
@@ -29,8 +29,30 @@ test('the routine: order of the day, what can be ticked, and colours kept from t
   expect(canTick(walk, 'Tue', now)).toBe(true);
   expect(canTick(walk, 'Mon', now)).toBe(false);
   expect(canTick(walk, 'Fri', now)).toBe(false);
-  expect(routineBody({ activity: ' Walk ', time: '18:00', days: ['Mon', 'Tue', 'Wed'], colour: colourOn(walk, 'Mon') }, walk)).toEqual({ activity: 'Walk', time: '18:00', repeatOn: ['Mon', 'Tue', 'Wed'], dayColors: { Mon: 'red', Tue: 'blue', Wed: 'red' } });
-  expect(routineBody({ activity: 'Walk', time: '18:00', days: ['Mon', 'Tue'], colour: 'green' }, walk).dayColors).toEqual({ Mon: 'green', Tue: 'green' });
+  expect(routineBody({ activity: ' Walk ', time: '18:00', days: ['Mon', 'Tue', 'Wed'], colours: coloursOf(walk) })).toEqual({ activity: 'Walk', time: '18:00', repeatOn: ['Mon', 'Tue', 'Wed'], dayColors: { Mon: 'red', Tue: 'blue', Wed: 'red' } });
+});
+
+test('the routine: done, missed or still to come, and the weeks kept up', () => {
+  const at = new Date(2026, 10, 10, 12, 0); // a Tuesday
+  const r = (time, completedDays = []) => ({ id: time, time, repeatOn: ['Mon', 'Tue', 'Wed'], completedDays });
+  expect(stateOn(r('11:00'), 'Tue', at)).toBe('missed');
+  expect(stateOn(r('11:00', ['2026-11-10']), 'Tue', at)).toBe('done');
+  expect(stateOn(r('13:00'), 'Tue', at)).toBe('next');
+  expect(stateOn(r('13:00'), 'Mon', at)).toBe('missed');
+  expect(stateOn(r('08:00'), 'Wed', at)).toBe('next');
+  expect(dayCounts([r('11:00'), r('13:00')], 'Tue', at)).toEqual({ done: 0, missed: 1, next: 1 });
+  expect(lastDates('Tue', 2, at)).toEqual(['2026-11-03', '2026-11-10']);
+  expect(lastDates('Wed', 2, at)).toEqual(['2026-10-28', '2026-11-04']);
+  expect(weeksInARow(r('11:00', ['2026-11-03', '2026-11-10']), lastDates('Tue', 8, at))).toBe(2);
+  expect(weeksInARow(r('11:00', ['2026-11-03']), lastDates('Tue', 8, at))).toBe(0);
+});
+
+test('a tap on the ring finds its slice, clockwise from the top', () => {
+  expect(sliceAt(50, -50, 4, 40, 90)).toBe(0);
+  expect(sliceAt(50, 50, 4, 40, 90)).toBe(1);
+  expect(sliceAt(-50, -50, 4, 40, 90)).toBe(3);
+  expect(sliceAt(5, 5, 4, 40, 90)).toBe(-1);
+  expect(sliceAt(100, 0, 4, 40, 90)).toBe(-1);
 });
 
 test('days off and moved classes say what is wrong before saving', () => {

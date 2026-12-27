@@ -10,12 +10,12 @@ import { pickAvatar } from '@/lib/photo';
 import { activeWorkspace, PROGRAMS, renameWorkspace, SEMESTERS, setProfile, usePrefs } from '@/lib/prefs';
 import { useSession } from '@/lib/session';
 import { useForm } from '@/lib/useForm';
-import { Avatar, Card, ListRow } from '@/ui/bits';
+import { Avatar, Row } from '@/ui/bits';
 import Button from '@/ui/Button';
 import { Field, Select } from '@/ui/Field';
 import FormScreen from '@/ui/FormScreen';
 import Icon from '@/ui/Icon';
-import Screen, { BackHeader } from '@/ui/Screen';
+import Screen, { BackHeader, Grid2 } from '@/ui/Screen';
 import { Sheet } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
 import Txt from '@/ui/Txt';
@@ -56,18 +56,18 @@ function Form({ prefs, update }) {
 
   return (
     <>
-      <FormScreen title="Profile" form={form} save={save} end={(
-        <Card pad={4}><ListRow icon="lock" iconFill="canvas" title="Change password" chevron onPress={() => setAsking(true)} /></Card>
-      )}>
-        <View style={{ alignItems: 'center', gap: 12 }}>
-          <Avatar name={v.name} profile={v} size={96} />
-          <TextLink onPress={() => setPicking(true)}>Change picture</TextLink>
-        </View>
-        <Field grow label="Name" value={v.name} onChangeText={(name) => form.set({ name })} autoCapitalize="words" maxLength={80} />
-        <Field label="Email" value={user?.email || ''} editable={false} right={<Icon name="lock" c="muted" />} />
-        <Field label="University" value={v.university} onChangeText={(university) => form.set({ university })} autoCapitalize="words" maxLength={60} />
-        <Select label="Program" value={v.program} placeholder="Choose your program" options={withCurrent(PROGRAMS, v.program)} onChange={(program) => form.set({ program })} />
-        <Select label="Semester" value={v.semester} placeholder="Choose your semester" options={withCurrent(SEMESTERS, v.semester)} onChange={(semester) => form.set({ semester })} />
+      <FormScreen over="Edit profile" title="Your profile" icon="user" tone="sage" form={form} save={save}>
+        <Row style={{ gap: 14 }}>
+          <Avatar name={v.name} profile={v} size={64} />
+          <View style={{ flex: 1, gap: 4 }}><TextLink onPress={() => setPicking(true)}>Change picture</TextLink><TextLink onPress={() => setAsking(true)}>Change password</TextLink></View>
+        </Row>
+        <Field grow icon="user" label="Name" value={v.name} onChangeText={(name) => form.set({ name })} autoCapitalize="words" maxLength={80} />
+        <Field icon="mail" label="Email" value={user?.email || ''} editable={false} right={<Icon name="lock" c="muted" />} />
+        <Field icon="school" label="University" value={v.university} onChangeText={(university) => form.set({ university })} autoCapitalize="words" maxLength={60} />
+        <Grid2>
+        <Select label="Program" value={v.program} placeholder="Choose" options={withCurrent(PROGRAMS, v.program)} onChange={(program) => form.set({ program })} />
+        <Select label="Semester" value={v.semester} placeholder="Choose" options={withCurrent(SEMESTERS, v.semester)} onChange={(semester) => form.set({ semester })} />
+        </Grid2>
       </FormScreen>
       <Sheet open={picking} onClose={() => setPicking(false)} title="Pick your study buddy">
         <View style={{ gap: 16 }}>
