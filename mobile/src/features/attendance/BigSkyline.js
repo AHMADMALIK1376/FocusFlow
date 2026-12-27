@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import Svg, { G, Line, Path, Polygon, Text as SvgText } from 'react-native-svg';
 import { EMPTY_RGB, FACE_LEFT, FACE_RIGHT, FACE_TOP, faceFill, levelRgb } from '@web/features/attendance/skylinePaint';
 import { DAY_LABELS, DAYS, slabLayout, towerFaces, VIEWS, weeksInView } from '@web/features/attendance/skylineYear';
-import { towerAt } from '@/lib/towers';
+import { touchAt, towerAt } from '@/lib/towers';
 import { alpha, rgbOf } from '@/theme/colour';
 import { FONT } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -40,7 +40,8 @@ export default function BigSkyline({ all, win, view, picked, onPick, label }) {
   const paint = (c) => (c.hasClass ? levelRgb(brand, c.level) : c.dayOff.kind === 'substitute_day' ? empty : sage);
   const chosen = s.towers.find((x) => x.c.key === picked);
   const tap = (e) => {
-    const hit = towerAt(s.towers, TRIM + e.nativeEvent.locationX * scale, TRIM + e.nativeEvent.locationY * scale, 16 * scale);
+    const [x, y] = touchAt(e);
+    const hit = towerAt(s.towers, TRIM + x * scale, TRIM + y * scale, 16 * scale);
     if (hit) onPick(hit.c.key);
   };
   const days = s.axes.showDays;

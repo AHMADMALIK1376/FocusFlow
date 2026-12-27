@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { fmt12 } from '@web/features/schedule/todayClasses';
 import { post } from '@/lib/api';
 import { useAction } from '@/lib/data';
@@ -19,11 +19,13 @@ import { DayOffWindow, MoveWindow } from './DayWindows';
 const FIRST = 4; // rows shown before "Show all"
 
 function Item({ mark, title, sub, tone, badge, action, onRemove }) {
+  const narrow = useWindowDimensions().width < 345; // then the badge goes under the name
+  const tag = <Badge tone={tone} style={{ paddingHorizontal: 9, alignSelf: narrow ? 'flex-start' : 'center', marginTop: narrow ? 3 : 0 }}>{badge}</Badge>;
   return (
     <Row style={{ gap: 9, paddingVertical: 9 }}>
       <View style={{ width: 16, alignItems: 'center' }}>{mark}</View>
-      <View style={{ flex: 1, minWidth: 0 }}><Txt v="label" style={{ fontSize: 14.5 }}>{title}</Txt><Txt v="caption" c="muted">{sub}</Txt></View>
-      <Badge tone={tone} style={{ paddingHorizontal: 9, alignSelf: 'center' }}>{badge}</Badge>
+      <View style={{ flex: 1, minWidth: 0 }}><Txt v="label" style={{ fontSize: 14.5 }}>{title}</Txt><Txt v="caption" c="muted">{sub}</Txt>{narrow ? tag : null}</View>
+      {narrow ? null : tag}
       <RoundButton icon="trash-2" size={36} fill="surface2" c="muted" label={action} onPress={onRemove} />
     </Row>
   );

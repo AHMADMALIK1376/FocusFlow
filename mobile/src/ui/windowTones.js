@@ -8,6 +8,8 @@ const TONES = {
   coral: ['brand', 'onBrand', 'brandInk'],
   sage: ['sageDeep', 'onSage', 'successInk'],
   danger: ['focus', 'onFocus', 'focusInk'],
+  violet: ['violet', 'onBrand', 'violetInk'],
+  teal: ['teal', 'onBrand', 'tealInk'],
   sun: ['warn', 'onWarn', 'warnInk'],
 };
 export function windowTone(t, tone = 'info', color) {

@@ -41,7 +41,7 @@ export default function MarksWindow({ open, item, kind, subjectId, onClose }) {
   const remove = useAction(async () => { await del(`/grades/${item.id}`); setDeleting(false); onClose(); await afterChange(); toast('Marks deleted'); });
   return (
     <>
-      <EditWindow open={open && !deleting} onClose={onClose} over={item ? 'Edit marks' : 'New marks'} title={item ? `Edit "${item.title}"` : 'Add marks'} icon={item ? 'pencil' : 'plus'} tone="sage" save={save} saveLabel={item ? 'Save changes' : 'Add marks'} onDelete={item ? () => setDeleting(true) : null}>
+      <EditWindow open={open && !deleting} onClose={onClose} over={item ? 'Edit marks' : 'New marks'} title={item ? `Edit "${item.title}"` : 'Add marks'} icon={item ? 'pencil' : 'plus'} tone="sun" save={save} saveLabel={item ? 'Save changes' : 'Add marks'} onDelete={item ? () => setDeleting(true) : null}>
         <View><Label>Type</Label><WindowChips value={v.category} options={KINDS} onChange={(category) => set({ category })} /></View>
         <Field grow icon="award" label="Name" placeholder="Quiz 3" value={v.title} onChangeText={(title) => set({ title })} maxLength={120} />
         <Grid2>

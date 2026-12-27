@@ -45,7 +45,7 @@ function Form({ item, subjects, subjectId }) {
   // The server keeps a subject once one is set, so "No subject" is only offered while there is none.
   const options = subjectOptions(subjects, v.subjectId).slice(item?.subjectId ? 1 : 0);
   return (
-    <FormScreen over={item ? 'Edit assignment' : 'New assignment'} title={item ? `Edit "${item.title}"` : 'Add an assignment'} icon={item ? 'pencil' : 'plus'} tone="coral" saveLabel={item ? 'Save changes' : 'Add'} form={form} save={save}
+    <FormScreen over={item ? 'Edit assignment' : 'New assignment'} title={item ? `Edit "${item.title}"` : 'Add an assignment'} icon={item ? 'pencil' : 'plus'} tone="violet" saveLabel={item ? 'Save changes' : 'Add'} form={form} save={save}
       remove={item ? remove : null} ask={item ? { title: `Delete ${item.title}?`, text: 'This cannot be undone.' } : null}>
       <Field grow icon="square-kanban" label="Title" placeholder="e.g. Lab report" value={v.title} onChangeText={(title) => form.set({ title })} error={tried && !v.title.trim() ? 'Type a title' : ''} maxLength={200} />
       <Select icon="book-open" label="Subject" value={v.subjectId} options={options} onChange={(x) => form.set({ subjectId: x })} />

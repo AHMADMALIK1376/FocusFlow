@@ -350,6 +350,7 @@ Used by Subjects, Daily Routine, Exams, Grades and Assignments.
 3. The SVG scales into a box as tall as the old heatmap grid. Hovering a tower shows its day; clicking the chart or the link opens `/attendance`.
 
 ## Attendance page (`Pages/AttendanceSkylinePage.js`)
+The days of the year, the cameras and the shapes come from `features/attendance/skylineYear.js`, shared with the Android app.
 1. On load it fetches every attendance day (`/subject-attendance/all`), the per-subject overview, holidays/paper periods and exams.
 2. The data pass walks the year week by week. It builds one entry per day (label, classes, days off), the stats, and per-week totals. `termWindow()` (`features/attendance/skylineRules.js`) picks the weeks to show in Term view and the weeks are shifted so the window starts at 0.
 3. The geometry pass turns those days into isometric towers for the current camera (Isometric / Skyline / Top glide).
@@ -379,8 +380,13 @@ LMS sign-in card: step 1 button calls registerHandler (navigator.registerProtoco
     - **Opening screen:** `ui/Splash.js` lies over the first page until the sign-in is known and its animation is done.
 12. **Home page:** `(tabs)/index.js` puts together `features/home/` (greeting, folders, skyline, cards) with the numbers from `lib/home.js`. `Folder` and `MixCard` (`ui/Folder.js`) are the cards; `Pairs` and `Grid2` (`ui/Screen.js`) put two beside each other at the same height. `<Screen logo>` shows the logo at the top of the page.
 13. **Flashcards:** `flashcards/index.js` (decks) → `flashcards/[id].js` (cards) → `Study` → `POST /flashcards/cards/:id/review` for each answer. The server decides when a card comes back.
-14. **Daily routine:** `routine.js` lists `activitiesOn(day)`; a tick posts `/routines/:id/complete` with that day's date. **Days off:** `days-off.js` writes `/calendar-overrides` and `/class-moves`, then the reminders are set again.
+14. **Daily routine:** `routine.js` lists `activitiesOn(day)`, drawn as a ring (`features/routine/DayRing.js`); a tick posts `/routines/:id/complete` with that day's date. **Days off:** `DaysOffPanel` and `MovedPanel` (`features/attendance/DayPanels.js`, on the Attendance page and `days-off.js`) write `/calendar-overrides` and `/class-moves`, then the reminders are set again.
 15. **University LMS:** `settings/lms.js` → `openSignIn()` (browser) → `focusflow://token=...` → `src/app/+native-intent.js` → `catchLink()` → `POST /lms/connect`. `freshenLms()` runs when the app opens. Marks show at the end of Grades (`LmsMarks`).
+16. **Pop-ups:** a form that is its own address (`deadline.js`, `assignment.js`, `subject/edit.js`, `settings/profile.js`) uses `FormScreen`, one opened inside a page uses `EditWindow`. Both draw `WindowBox` (`ui/EditWindow.js`).
+17. **Subjects:** `(tabs)/subjects.js` shows `WeekFolders` or `SubjectTable` (the choice is `subjectsView` in the preferences). `subject/[id].js` puts together `AttendanceCard` and `SubjectCards`. Ticking an exam or assignment goes through `lib/tick.js`, which shows it first and puts it back if the server did not get it.
+18. **Exams & Deadlines:** `(tabs)/plan.js` → `features/plan/Deadlines.js`: numbers, `ComingUp` (towers from the web's `deadlineSkyline`, the next one from `nextUp`), then folders by `groupExams` or `Month`.
+19. **Timer page:** `focus.js` → `FocusDial` sets the length, `PurposeField` the purpose (`lib/focusPage.js`), `startFocus()` starts the run of point 6. The numbers, the week and the roadmap come from the web's `focusStats`.
+20. **Attendance page:** `attendance/index.js` → `yearOfDays()` (the web's `skylineYear.js`) → `BigSkyline` draws the weeks in view. A tap finds its tower with `towerAt()` (`lib/towers.js`) and shows that day in the Selected day folder.
 
 **Deleting an account:** web Settings (`features/account/DeleteAccount.js`) or the app (`settings/delete.js`) → `POST /auth/delete-account` → password or email checked → `DELETE FROM USERS` for the signed-in id (everything cascades) → `forgetUser()` clears the sign-in cache → the cookie is cleared.
 

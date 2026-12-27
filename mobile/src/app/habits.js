@@ -32,7 +32,7 @@ function HabitSheet({ habit, onClose }) {
   const remove = useAction(async () => { await del(`/habits/${old.id}`); onClose(); refresh(); toast('Habit deleted'); });
   return (
     <>
-      <EditWindow open={!deleting} onClose={onClose} over={old ? 'Edit habit' : 'New habit'} title={old ? `Edit "${old.name}"` : 'Add a habit'} icon={old ? 'pencil' : 'plus'} tone="sun" save={save} saveLabel={old ? 'Save changes' : 'Add habit'} onDelete={old ? () => setDeleting(true) : null}>
+      <EditWindow open={!deleting} onClose={onClose} over={old ? 'Edit habit' : 'New habit'} title={old ? `Edit "${old.name}"` : 'Add a habit'} icon={old ? 'pencil' : 'plus'} tone="teal" save={save} saveLabel={old ? 'Save changes' : 'Add habit'} onDelete={old ? () => setDeleting(true) : null}>
         <Field grow icon="repeat" label="Habit" placeholder="Revise notes daily" value={name} onChangeText={setName} maxLength={80} autoFocus={!old} />
       </EditWindow>
       {old ? <ConfirmDelete open={deleting} onClose={() => setDeleting(false)} title={`Delete ${old.name}?`} text="Its history goes with it. This cannot be undone." onConfirm={remove.run} busy={remove.busy} error={remove.error} /> : null}

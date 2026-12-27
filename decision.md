@@ -6,6 +6,15 @@ Update this file with every change.
 
 ---
 
+## 2026-12-27 — Android app: the website's pages, page by page
+- **Subjects, a subject's page, Exams & Deadlines, Deep Flow (timer), Attendance skyline and Daily Routine now have the website's phone layout**, as the owner asked with screenshots. The app keeps its own bottom bar and has no top bar. Assignments and Week stay in the Plan tab, above Exams & Deadlines.
+- **Nothing in a card scrolls sideways.** Where the website lets a phone swipe, the app makes it fit: the skyline is always as wide as its card, a full year is two pictures (January to June, July to December), and the exam calendar shows a coloured mark per item and lists a tapped day under it. Rejected: the same swipe, which the owner did not want.
+- **Text wraps instead of ending in dots**, also where the website cuts it.
+- **Every edit form is a pop-up in a folder shape** (`ui/EditWindow.js`) that fits a 360 x 640 screen, with Cancel and Save always in sight. Each kind of thing has its own colour, and a subject has its own (`ui/windowTones.js`). Two new colour tokens: violet and teal.
+- **"What are you focusing on?" is a drop-down**: saved entries first, then subjects, or type anything and save it. Saved entries are `focusPurposes` in the account's preferences, at most 20. Rejected: a new table.
+- **The mascot on every page is the buddy the student picked**; Flo only when none is.
+- **Shared drawing rules:** the big skyline's data, cameras and shapes moved from the page to `features/attendance/skylineYear.js`, the exam towers to `features/exams/deadlineSkyline.js`, so web and phone cannot differ. The web pages look the same as before. The app changes camera at once, without the website's glide, which is heavy on a cheap phone.
+
 ## 2026-12-26 — Android app (`mobile/`), and account deletion
 - **React Native with Expo, in JavaScript.** The phone design is its own, so the website could not simply be wrapped, and Google turns plain wrappers away. Rejected: Kotlin (a second language, every study rule written twice).
 - **Study rules are imported from `frontend/src` (`@web/...`)**, not copied, so web and phone cannot disagree. Web scanner files that import buttons, icons or `services/api` get small stand-ins (`mobile/src/web`), swapped in `metro.config.js`.

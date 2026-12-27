@@ -6,7 +6,7 @@ import { countdownParts, groupExams, nextUp } from '@web/features/exams/examsLog
 import { fmt12 } from '@web/features/schedule/todayClasses';
 import { fullDay } from '@/lib/dates';
 import { minutesText, roomText } from '@/lib/study';
-import { corners, towerAt } from '@/lib/towers';
+import { corners, touchAt, towerAt } from '@/lib/towers';
 import { mix, rgbOf } from '@/theme/colour';
 import { FONT } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -34,8 +34,9 @@ function Towers({ items, now }) {
   const day = cells.find((c) => c.list.length && keyOf(c.date) === picked);
   const tap = (e) => {
     const k = b.w / width;
+    const [x, y] = touchAt(e);
     const towers = cells.filter((c) => c.list.length).map((c) => { const p = box(c.w, c.d, 0, c.list.length * UNIT_H); return { key: keyOf(c.date), top: corners(p.top), left: corners(p.left), right: corners(p.right) }; });
-    setPicked(towerAt(towers, b.minX + e.nativeEvent.locationX * k, b.minY + e.nativeEvent.locationY * k, 22)?.key || null);
+    setPicked(towerAt(towers, b.minX + x * k, b.minY + y * k, 22)?.key || null);
   };
   const label = { fontFamily: FONT.heavy, fill: t.c.muted };
   const total = Object.values(counts).reduce((x, y) => x + y, 0);

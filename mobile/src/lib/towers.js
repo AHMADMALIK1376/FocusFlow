@@ -9,6 +9,8 @@ function inside(x, y, shape) {
   }
   return hit;
 }
+// Where a tap was, from the corner of what was tapped. A browser, used only to look at the app while building it, has other names for it.
+export const touchAt = ({ nativeEvent: n }) => [n.locationX ?? n.offsetX, n.locationY ?? n.offsetY];
 // towers: [{ top, left, right }], each side four [x, y] corners, back to front, so the last one hit is the one in
 // front. When none is hit, the one whose top is nearest, within `near`: a finger is wider than a tower.
 export function towerAt(towers, x, y, near) {

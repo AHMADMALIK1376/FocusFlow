@@ -40,7 +40,7 @@ function Form({ item, subjects, subjectId }) {
   });
   const remove = useAction(async () => { await del(`/exams/${item.id}`); await afterChange(); toast('Deadline deleted'); router.dismissTo('/plan'); });
   return (
-    <FormScreen over={item ? 'Edit deadline' : 'New deadline'} title={item ? `Edit "${item.title}"` : 'Add an exam or deadline'} icon={item ? 'pencil' : 'plus'} tone="sun" saveLabel={item ? 'Save changes' : 'Add'} form={form} save={save}
+    <FormScreen over={item ? 'Edit deadline' : 'New deadline'} title={item ? `Edit "${item.title}"` : 'Add an exam or deadline'} icon={item ? 'pencil' : 'plus'} tone="coral" saveLabel={item ? 'Save changes' : 'Add'} form={form} save={save}
       remove={item ? remove : null} ask={item ? { title: `Delete ${item.title}?`, text: 'Its reminders go with it. This cannot be undone.' } : null}>
       <Field grow icon="graduation-cap" label="Title" placeholder="e.g. Midterm" value={v.title} onChangeText={(title) => form.set({ title })} error={tried && !v.title.trim() ? 'Type a title' : ''} maxLength={200} />
       <Grid2>

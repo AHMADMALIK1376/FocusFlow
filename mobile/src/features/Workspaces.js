@@ -64,7 +64,7 @@ export default function Workspaces({ open, onClose }) {
         </View>
       </Sheet>
 
-      <EditWindow open={open && Boolean(show)} onClose={close} over={show === 'add' ? 'New workspace' : 'Edit workspace'} title={show === 'add' ? 'Add a workspace' : 'Rename workspace'} sub={show === 'add' ? 'For another university, or a study group.' : ''} icon={show === 'add' ? 'plus' : 'pencil'} tone="coral"
+      <EditWindow open={open && Boolean(show)} onClose={close} over={show === 'add' ? 'New workspace' : 'Edit workspace'} title={show === 'add' ? 'Add a workspace' : 'Rename workspace'} sub={show === 'add' ? 'For another university, or a study group.' : ''} icon={show === 'add' ? 'plus' : 'pencil'} tone="info"
         saveLabel={show === 'add' ? 'Create' : 'Save changes'} save={{ ...change, run: () => name.trim() && change.run(show === 'add' ? addWorkspace(name) : renameWorkspace(show.rename, name), show === 'add' ? 'Workspace added' : 'Workspace renamed') }}>
         <Field icon="school" label="Name" value={name} onChangeText={setName} placeholder="Your university" autoFocus maxLength={60} />
       </EditWindow>

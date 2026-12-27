@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { isDoneOn, setDoneOn, todayShort } from '@web/features/routine/routineDays';
 import { fullDay, inLabel, nextUp, WEEK } from '@web/features/routine/routinePlan';
@@ -97,6 +97,7 @@ function Timeline({ list, day, now, onEdit }) {
 }
 
 function Consistency({ list, day, now }) {
+  const narrow = useWindowDimensions().width < 345; // then the squares go under the name
   const t = useTheme();
   const colour = useStateColour(day, now);
   const dates = lastDates(day, WEEKS, now);
@@ -110,8 +111,10 @@ function Consistency({ list, day, now }) {
           return (
             <Row key={r.id} style={{ gap: 9, minHeight: 46, paddingVertical: 6 }} accessible accessibilityLabel={`${r.activity}, done on ${done} of the last ${WEEKS}`}>
               <Dot color={colour(r)} />
-              <Txt v="label" style={{ flex: 1, minWidth: 0, fontFamily: FONT.displaySemi }}>{r.activity}</Txt>
-              <Row style={{ gap: 4 }}>{dates.map((x) => <View key={x} style={{ width: 13, height: 13, borderRadius: 4, backgroundColor: r.completedDays?.includes(x) ? colour(r) : alpha(t.c.ink, 0.08) }} />)}</Row>
+              <View style={{ flex: 1, minWidth: 0, flexDirection: narrow ? 'column' : 'row', alignItems: narrow ? 'flex-start' : 'center', gap: 6 }}>
+                <Txt v="label" style={{ flex: narrow ? undefined : 1, fontFamily: FONT.displaySemi }}>{r.activity}</Txt>
+                <Row style={{ gap: 4 }}>{dates.map((x) => <View key={x} style={{ width: 13, height: 13, borderRadius: 4, backgroundColor: r.completedDays?.includes(x) ? colour(r) : alpha(t.c.ink, 0.08) }} />)}</Row>
+              </View>
               <Row style={{ width: 34, gap: 2, justifyContent: 'flex-end' }}>{run ? <><Icon name="flame" size={13} c="focusInk" /><Txt v="caption" c="focusInk" maxFontSizeMultiplier={1.1} style={{ fontFamily: FONT.bold }}>{`${run}w`}</Txt></> : <View style={{ width: 9, height: 2, borderRadius: 2, backgroundColor: t.c.muted }} />}</Row>
             </Row>
           );
