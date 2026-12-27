@@ -1,4 +1,4 @@
-import { attendanceBySubject, weekBadge, weekBars } from '@/lib/home';
+import { attendanceBySubject, skylinePieces, weekBadge, weekBars } from '@/lib/home';
 
 const now = new Date(2026, 10, 10, 9, 0); // Tuesday
 const db = { id: 's1', name: 'Database Systems', color: '#2563EB', creditHours: 3, schedule: [{ id: 'k1', day: 'Tuesday', start: '11:00', end: '12:30' }, { id: 'k2', day: 'Thursday', start: '11:00', end: '12:30' }] };
@@ -22,4 +22,11 @@ test('the week shows a bar per class in the colour of its subject', () => {
   expect(line).toBe('3 classes · Tue is busiest');
   expect(weekBadge([db, os, old])).toBe('2 subjects · 7 cr');
   expect(weekBars([], now).line).toBe('No classes this week');
+});
+
+test('the skyline draws empty days as one shape and every attended day as its own tower', () => {
+  const tower = (key, attended) => ({ key, attended, top: '0,0 1,0 1,1', right: '0,0 1,1', left: '0,0 2,2' });
+  const { flat, towers } = skylinePieces([tower('a', 0), tower('b', 2), tower('c', 0)]);
+  expect(flat.top).toBe('M0,0L1,0L1,1ZM0,0L1,0L1,1Z');
+  expect(towers.map((x) => x.key)).toEqual(['b']);
 });
