@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
+import LogOutSheet from '@/features/LogOutSheet';
 import { useAlarms } from '@/lib/alarms';
-import { useAction } from '@/lib/data';
 import { openWeb, sendFeedback } from '@/lib/links';
 import { usePrefs } from '@/lib/prefs';
 import { useSession } from '@/lib/session';
@@ -13,7 +13,6 @@ import { Avatar, Card, Lines, ListRow } from '@/ui/bits';
 import Folder, { FTxt } from '@/ui/Folder';
 import Icon from '@/ui/Icon';
 import Screen, { BackHeader } from '@/ui/Screen';
-import { AskSheet } from '@/ui/Sheet';
 import Txt from '@/ui/Txt';
 
 const Item = (p) => <ListRow {...p} iconFill="canvas" chevron style={{ paddingHorizontal: 4 }} />;
@@ -21,8 +20,7 @@ const value = (text) => <Txt v="bodySm" c="muted" style={{ fontFamily: 'Poppins_
 
 export default function Settings() {
   const t = useTheme();
-  const { user, signOut } = useSession();
-  const out = useAction(signOut);
+  const { user } = useSession();
   const { prefs } = usePrefs();
   const reminders = useReminders();
   const alarms = useAlarms();
@@ -62,7 +60,7 @@ export default function Settings() {
         </Card>
         <Txt v="caption" c="muted" center>{`FocusFlow version ${Constants.expoConfig?.version || ''}`}</Txt>
       </Screen>
-      <AskSheet open={leaving} onClose={() => setLeaving(false)} title="Log out?" text="Your data stays safe in your account." stay="Stay logged in" leave="Log out" onLeave={out.run} busy={out.busy} error={out.error} />
+      <LogOutSheet open={leaving} onClose={() => setLeaving(false)} />
     </>
   );
 }

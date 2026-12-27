@@ -1,7 +1,7 @@
 // The website's sidebar, sliding in from the left when the logo is tapped. It covers the app until a page is
 // picked, or until it is closed: a tap beside it, a swipe to the left, or Android's back button.
 import React, { useEffect, useState } from 'react';
-import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isHere, openPage, PAGES } from '@/lib/pages';
@@ -34,7 +34,19 @@ function Item({ item, on, onPress }) {
 
 const Heading = ({ children }) => <Txt v="micro" c="onBrand" accessibilityRole="header" style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 2, letterSpacing: 1.2, fontFamily: FONT.heavy }}>{children}</Txt>;
 
-export default function Sidebar({ open, onClose, onWorkspaces, name, email }) {
+function FootButton({ icon, label, on, onPress }) {
+  const t = useTheme();
+  return (
+    <Press onPress={onPress} label={label} selected={on} style={{ flex: 1 }}>
+      <Row style={{ gap: 6, minHeight: 40, paddingHorizontal: 6, justifyContent: 'center', borderRadius: 14, backgroundColor: alpha(t.c.onBrand, on ? 0.3 : 0.16) }}>
+        <Icon name={icon} size={16} c="onBrand" />
+        <Txt v="caption" c="onBrand" style={{ fontFamily: FONT.bold }}>{label}</Txt>
+      </Row>
+    </Press>
+  );
+}
+
+export default function Sidebar({ open, onClose, onWorkspaces, onLogOut, name, email }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
@@ -48,17 +60,14 @@ export default function Sidebar({ open, onClose, onWorkspaces, name, email }) {
       .start(({ finished }) => { if (finished && !open) setShown(false); });
   }, [open, shown, x]);
 
-  const [find, setFind] = useState('');
   const [pan] = useState(() => PanResponder.create({
     onMoveShouldSetPanResponder: (_, g) => g.dx < -12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
     onPanResponderRelease: (_, g) => { if (g.dx < -40) onClose(); },
   }));
 
-  const go = (href) => { setFind(''); onClose(); openPage(router, href, pathname); };
+  const go = (href) => { onClose(); openPage(router, href, pathname); };
   const { prefs } = usePrefs();
   const space = activeWorkspace(prefs);
-  const word = find.trim().toLowerCase();
-  const found = word ? PAGES.filter((p) => p.label.toLowerCase().includes(word)) : null;
   const soft = alpha(t.c.onBrand, 0.14);
   const items = (list) => list.map((item) => <Item key={item.id} item={item} on={isHere(item.href, pathname)} onPress={() => go(item.href)} />);
 
@@ -79,35 +88,28 @@ export default function Sidebar({ open, onClose, onWorkspaces, name, email }) {
             </Press>
             <Press onPress={onClose} label="Close menu" hitSlop={6} style={{ width: 36, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="chevron-left" c="onBrand" /></Press>
           </Row>
-          <Row style={{ gap: 8, minHeight: 42, paddingHorizontal: 14, borderRadius: 18, backgroundColor: soft }}>
-            <Icon name="search" size={17} c="onBrand" />
-            <TextInput value={find} onChangeText={setFind} placeholder="Search" placeholderTextColor={alpha(t.c.onBrand, 0.8)} accessibilityLabel="Search pages" returnKeyType="go" autoCorrect={false}
-              onSubmitEditing={() => { if (found?.length) go(found[0].href); }}
-              style={{ flex: 1, minWidth: 0, paddingVertical: 8, fontFamily: FONT.semi, fontSize: 14, color: t.c.onBrand, outlineStyle: 'none' }} />
-          </Row>
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 4 }}>
-            {found ? (found.length ? items(found) : <Txt v="bodySm" c="onBrand" style={{ padding: 12 }}>No page with that name</Txt>) : (
-              <>
-                <View style={{ alignItems: 'center' }}><BuddyFolder profile={prefs.profile} back={t.c.logo} onPress={() => go('/settings/profile')} /></View>
-                <Heading>MAIN</Heading>
-                {items(PAGES.filter((p) => p.main))}
-                <Heading>WORKSPACE</Heading>
-                {items(PAGES.filter((p) => !p.main))}
-              </>
-            )}
+          <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 4 }}>
+            <View style={{ alignItems: 'center' }}><BuddyFolder profile={prefs.profile} back={t.c.logo} onPress={() => go('/settings/profile')} /></View>
+            <Heading>MAIN</Heading>
+            {items(PAGES.filter((p) => p.main))}
+            <Heading>WORKSPACE</Heading>
+            {items(PAGES.filter((p) => !p.main))}
           </ScrollView>
-          <Row style={{ gap: 10, padding: 8, borderRadius: 18, backgroundColor: soft }}>
-            <Press onPress={() => go('/settings/profile')} label={`${name || 'Your profile'}. View your profile`} style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ gap: 8, padding: 8, borderRadius: 18, backgroundColor: soft }}>
+            <Press onPress={() => go('/settings/profile')} label={`${name || 'Your profile'}. View your profile`}>
               <Row style={{ gap: 10 }}>
-                <Avatar name={name} profile={prefs.profile} size={38} />
+                <Avatar name={name} profile={prefs.profile} size={36} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Txt v="label" c="onBrand">{name || 'Your profile'}</Txt>
                   {email ? <Txt v="micro" c="onBrand" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{email}</Txt> : null}
                 </View>
               </Row>
             </Press>
-            <Press onPress={() => go('/settings')} label="Settings" hitSlop={6} style={{ width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: isHere('/settings', pathname) ? alpha(t.c.onBrand, 0.25) : 'transparent' }}><Icon name="settings" size={18} c="onBrand" /></Press>
-          </Row>
+            <Row style={{ gap: 8 }}>
+              <FootButton icon="settings" label="Settings" on={isHere('/settings', pathname)} onPress={() => go('/settings')} />
+              <FootButton icon="log-out" label="Log out" onPress={onLogOut} />
+            </Row>
+          </View>
         </Clay>
       </Animated.View>
     </Modal>
