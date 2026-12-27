@@ -23,7 +23,8 @@ jobs:
         run: |
           run=$(gh run list --workflow android.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
           [ -n "$run" ] || { echo "::error::There is no finished Android build yet"; exit 1; }
-          gh run download "$run" --name FocusFlow-android
+          gh run download "$run" --pattern "FocusFlow-*" --dir apk
+          mv "$(find apk -name '*.apk' | head -1)" FocusFlow.apk
       - name: Publish it
         run: |
           gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --prerelease --title "FocusFlow for Android ($TAG)" \

@@ -20,6 +20,8 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      BUILD_NUMBER: ${{ github.run_number }} # becomes the app's version, see mobile/app.config.js
     defaults:
       run:
         working-directory: mobile
@@ -41,9 +43,16 @@ jobs:
         working-directory: mobile/android
         env:
           NODE_ENV: production
-      - run: cp android/app/build/outputs/apk/release/app-release.apk FocusFlow.apk
+      # The number is in the file's name, so an older download is not installed by mistake.
+      - run: cp android/app/build/outputs/apk/release/app-release.apk "FocusFlow-$BUILD_NUMBER.apk"
+      - name: Say what is in it
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/aapt" dump badging "FocusFlow-$BUILD_NUMBER.apk" | head -1 | tee badging.txt
+          "$tools/apksigner" verify --print-certs "FocusFlow-$BUILD_NUMBER.apk" | grep "SHA-256"
+          grep -q "versionCode='$BUILD_NUMBER'" badging.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: FocusFlow-android
-          path: mobile/FocusFlow.apk
+          name: FocusFlow-${{ github.run_number }}
+          path: mobile/FocusFlow-${{ github.run_number }}.apk
           retention-days: 30

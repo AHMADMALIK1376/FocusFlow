@@ -536,7 +536,7 @@ Once deployed, open the Vercel address on your phone and use **Add to Home scree
 
 ### The Android app
 
-GitHub builds an install file on every push that touches it: **Actions > Android app > a finished run > FocusFlow-android**. It talks to the live server through the Vercel address (`EXPO_PUBLIC_API_ORIGIN` changes that for a test build). For the store, follow [`docs/mobile/PLAY-STORE.md`](docs/mobile/PLAY-STORE.md).
+GitHub builds an install file on every push that touches it: **Actions > Android app > a finished run > FocusFlow-(number)**. Each file has a higher number than the last, and Settings in the app shows it as the version (1.0.number). It talks to the live server through the Vercel address (`EXPO_PUBLIC_API_ORIGIN` changes that for a test build). For the store, follow [`docs/mobile/PLAY-STORE.md`](docs/mobile/PLAY-STORE.md).
 
 ---
 
