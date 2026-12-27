@@ -47,6 +47,7 @@ export default function PrivacyPage() {
             <Row name="focusflow:theme.colors">The colours on screen, so the app opens in them before it has loaded.</Row>
             <Row name="focusflow:theme.device">The colours of the last person who signed in on this browser, so the sign-in page keeps them after signing out. Only colour codes, nothing about you. To remove them, clear this site's data in your browser. Resetting to FocusFlow colours (Settings, Appearance, Design your dashboard) also removes them, but it changes your colours on your account and on all your devices.</Row>
             <Row name="focusflow:theme.mode, focusflow:i18n.language, focusflow:sidebar.collapsed">Light or dark mode, your language, and whether the sidebar is folded.</Row>
+            <Row name="focusflow:room-share-rules, focusflow:after-sign-in">That you have seen the Room share rules, and the room page you scanned while you were signed out.</Row>
             <Row name="focusflow:consent">The choice you make below.</Row>
           </ul>
         </Section>
@@ -56,6 +57,7 @@ export default function PrivacyPage() {
             <li>Your account: name, email, and your password as a one-way hash (we cannot read it).</li>
             <li>Your study data: subjects, classes, attendance, grades, exams, assignments, flashcards, notes, goals, habits, budget, study hours.</li>
             <li>Reminder settings, and if you turn them on, your phone&apos;s push subscription and a WhatsApp number or key you choose to add.</li>
+            <li>Room share: the sheet you share, its files, and the first names of who joined, until the room closes (an hour at most, plus a few minutes to clear up). Only people you let in can see it. If someone reports it, we keep the text and the file names, not the files. Who you block is kept until you delete your account.</li>
           </ul>
           <p>It is not sold or shared for advertising. Sign-in codes and reminders are sent by email.</p>
         </Section>
@@ -64,7 +66,7 @@ export default function PrivacyPage() {
           <ul className="list-disc pl-5 space-y-1">
             <li><b className="text-ink">Vercel</b> hosts the app and passes requests to our server.</li>
             <li><b className="text-ink">Render</b> runs the server.</li>
-            <li><b className="text-ink">Supabase</b> stores the database.</li>
+            <li><b className="text-ink">Supabase</b> stores the database, and the files in Room share while a room is open.</li>
             <li><b className="text-ink">Gmail</b> sends the emails.</li>
             <li><b className="text-ink">Google Fonts</b> supplies the typefaces, so your browser contacts Google when a page loads.</li>
             <li><b className="text-ink">Google sign-in</b> is optional. Only if you allow it below does Google&apos;s script load, and then Google may set its own cookies.</li>

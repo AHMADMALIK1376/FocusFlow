@@ -59,3 +59,15 @@ test("offline page on the offline event; back online reloads once the server ans
   await act(async () => { window.dispatchEvent(new Event("online")); });
   expect(onRecover).toHaveBeenCalledTimes(1);
 });
+
+test("in Room share the page is kept: its own words, and no reload when the connection is back", async () => {
+  window.history.pushState({}, "", "/room-share/sheet");
+  const { container } = render(<ConnectionGate onRecover={onRecover} />);
+  await act(async () => { window.dispatchEvent(new Event("offline")); });
+  expect(screen.getByText("You are not connected")).toBeInTheDocument();
+  pingServer.mockResolvedValue(true);
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Try again/ })); });
+  expect(onRecover).not.toHaveBeenCalled();
+  expect(container).toBeEmptyDOMElement();
+  window.history.pushState({}, "", "/");
+});

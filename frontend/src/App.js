@@ -70,6 +70,7 @@ const GradesPage = lazy(() => import("./Pages/GradesPage"));
 const ExamsPage = lazy(() => import("./Pages/ExamsPage"));
 const FlashcardsPage = lazy(() => import("./Pages/FlashcardsPage"));
 const FlashcardDeckPage = lazy(() => import("./Pages/FlashcardDeckPage"));
+const RoomSharePage = lazy(() => import("./Pages/RoomSharePage"));
 
 // ==============================================
 // SCROLL TO TOP COMPONENT
@@ -180,6 +181,7 @@ function App() {
                         <Route path="/exams" element={<ExamsPage />} />
                         <Route path="/flashcards" element={<FlashcardsPage />} />
                         <Route path="/flashcards/:deckId" element={<FlashcardDeckPage />} />
+                        <Route path="/room-share/*" element={<RoomSharePage />} />
                       </Route>
 
                       {/* ============================================== */}

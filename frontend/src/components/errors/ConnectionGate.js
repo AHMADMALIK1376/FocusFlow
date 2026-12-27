@@ -14,9 +14,14 @@ import ErrorScreen, { PrimaryAction } from "./ErrorScreen";
 
 export const RETRY_SECONDS = 15;
 
+// Room share keeps its page while the connection is gone: chosen files would be lost by a reload, and the page
+// catches up by itself.
+const inRoomShare = () => window.location.pathname.startsWith("/room-share");
+const reload = () => window.location.reload();
+
 const isOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
 
-export default function ConnectionGate({ onRecover = () => window.location.reload() }) {
+export default function ConnectionGate({ onRecover = reload }) {
   const [status, setStatus] = useState(() => (isOffline() ? "offline" : "ok")); // ok | offline | down
   const [left, setLeft] = useState(RETRY_SECONDS);
   const [checking, setChecking] = useState(false);
@@ -33,7 +38,10 @@ export default function ConnectionGate({ onRecover = () => window.location.reloa
     busy.current = false;
     setChecking(false);
     if (ok) {
-      if (statusRef.current !== "ok") onRecover();
+      if (statusRef.current !== "ok") {
+        if (inRoomShare()) setStatus("ok");
+        else onRecover();
+      }
     } else {
       setStatus("down");
       setLeft(RETRY_SECONDS);
@@ -71,8 +79,10 @@ export default function ConnectionGate({ onRecover = () => window.location.reloa
           dial={0}
           dialColor="rgb(var(--sage-deep))"
           dialCenter={<WifiOff size={40} strokeWidth={1.75} className="text-[rgb(var(--sage-deep))]" />}
-          title="You're offline"
-          message="Check your Wi-Fi or mobile data. FocusFlow picks up where you left off as soon as you're back."
+          title={inRoomShare() ? "You are not connected" : "You're offline"}
+          message={inRoomShare()
+            ? "Room share on the website needs internet. Your place is kept, so try again when you are back."
+            : "Check your Wi-Fi or mobile data. FocusFlow picks up where you left off as soon as you're back."}
           actions={<PrimaryAction icon={RotateCw} onClick={check}>Try again</PrimaryAction>}
         />
       ) : (
