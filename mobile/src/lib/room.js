@@ -38,11 +38,15 @@ export const canReceiveClosed = (api) => api >= 31;
 // One list from two sources: the signal (how strong) and the connection (how to join).
 export function mergeRoom(rooms, found) {
   if (found.lost) return rooms.map((r) => (r.endpoint === found.lost ? { ...r, endpoint: null } : r));
-  const old = rooms.find((r) => r.id === found.id);
+  // A second phone that uses the same room number gets its own line, never the place of the first: it may be pretending.
+  const old = rooms.find((r) => r.id === found.id && (!found.endpoint || !r.endpoint || r.endpoint === found.endpoint));
   if (!old) return [...rooms, { strength: null, endpoint: null, ...found }];
   // The signal only has room for a short name, so the full one from the connection wins.
   const name = found.endpoint ? found.name : old.endpoint ? old.name : found.name;
   return rooms.map((r) => (r === old ? { ...old, ...found, name } : r));
 }
+
+// Words from another phone: only text counts, and never more than fits.
+export const words = (value, most) => (typeof value === 'string' ? value.slice(0, most) : '');
 
 export const megabytesPerSecond = (bytes, ms) => (ms > 0 ? Math.round((bytes / 1048576 / (ms / 1000)) * 100) / 100 : 0);

@@ -4,11 +4,11 @@ import { PermissionsAndroid } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 import * as R from '@/lib/room';
 import { useRoom } from '@/roomTest/useRoom';
-import { report } from '@/roomTest/log';
+import { addSignal, report } from '@/roomTest/log';
 import RoomTestApp from '@/roomTest/App';
 
 jest.mock('expo', () => {
-  const names = ['addListener', 'status', 'heard', 'close', 'look', 'open', 'startSignal', 'receive', 'newRoomId', 'newCode'];
+  const names = ['addListener', 'status', 'heard', 'close', 'look', 'open', 'startSignal', 'receive', 'newRoomId', 'newCode', 'setPlace', 'want'];
   const room = Object.fromEntries(names.map((n) => [n, jest.fn()]));
   return { ...jest.requireActual('expo'), requireOptionalNativeModule: (name) => (name === 'Room' ? room : null) };
 });
@@ -66,6 +66,8 @@ test('the signal and the connection of one room become one line', () => {
   rooms = R.mergeRoom(rooms, { id: 'a', name: 'Muhammad Ali', endpoint: 'E1' });
   rooms = R.mergeRoom(rooms, { id: 'a', name: 'Muhamma', strength: -70 });
   expect(rooms).toEqual([{ id: 'a', name: 'Muhammad Ali', strength: -70, endpoint: 'E1' }]);
+  const two = R.mergeRoom(rooms, { id: 'a', name: 'Muhammad Ali', endpoint: 'FAKE' });
+  expect(two.map((r) => r.endpoint)).toEqual(['E1', 'FAKE']);
   expect(R.mergeRoom(rooms, { lost: 'E1' })[0].endpoint).toBeNull();
 });
 
@@ -76,10 +78,11 @@ test('speed is in MB a second', () => {
 
 test('the copied results say where and when', () => {
   const at = new Date(2026, 0, 1, 9, 5, 3).getTime();
-  const text = report({ phone: 'Test, Android 14', status: { bluetooth: true, wifi: false, canSignal: true, google: true }, lines: [{ at, place: 'Corridor', text: 'Joined' }], heard: { a: { first: at, last: at + 1000, times: 2, strongest: -61 } } });
+  const text = report({ phone: 'Test, Android 14', status: { bluetooth: true, wifi: false, canSignal: true, google: true }, lines: [{ at, place: 'Corridor', text: 'Joined' }], heard: { a: { name: 'Omar', first: at, places: { Corridor: { first: at, last: at + 1000, times: 2, strongest: -61 } } } }, signals: addSignal(addSignal({}, 'Next room', 'Omar', -70), 'Next room', 'Omar', -80) });
   expect(text).toContain('Bluetooth on, Wi-Fi off');
   expect(text).toContain('09:05:03 [Corridor] Joined');
-  expect(text).toContain('09:05:03 to 09:05:04: heard 2 times, strongest -61 dBm');
+  expect(text).toContain('[Corridor] Omar: 09:05:03 to 09:05:04, heard 2 times, strongest -61 dBm');
+  expect(text).toContain('[Next room, Omar] heard 2 times, average -75, strongest -70, weakest -80 dBm');
 });
 
 // Two phones with a pretend air between them: what one says, the other hears.
@@ -89,11 +92,12 @@ async function phone() {
     addListener: (name, f) => { on[name] = f; return { remove: () => {} }; },
     newRoomId: () => 'aabbccdd', newCode: counter(),
     open: jest.fn(async () => {}), startSignal: jest.fn(async () => 0), look: jest.fn(async () => {}), stopLooking: jest.fn(async () => {}),
-    close: jest.fn(async () => {}), join: jest.fn(async () => {}), sendTestFile: jest.fn(async () => {}), say: jest.fn(async () => {}),
+    close: jest.fn(async () => {}), join: jest.fn(async () => {}), sendTestFile: jest.fn(async () => {}), want: jest.fn(async () => {}), say: jest.fn(async () => {}),
   };
   const p = { Room, on, log: [] };
   const log = (l) => p.log.push(l);
-  const { result } = await renderHook(() => useRoom(Room, log));
+  const signal = () => {};
+  const { result } = await renderHook(() => useRoom(Room, log, signal));
   Object.defineProperty(p, 'now', { get: () => result.current });
   return p;
 }
@@ -129,6 +133,30 @@ describe('two phones', () => {
     a.Room.sendTestFile.mockClear();
     await act(async () => b.now.get(4000)); // not one of the files on offer
     expect(a.Room.sendTestFile).not.toHaveBeenCalled();
+  });
+
+  test('a name that is not text does no harm', async () => {
+    const { a } = await connected();
+    await act(async () => a.on.onText({ endpoint: 'B', text: JSON.stringify({ t: 'join', code: a.now.open.code, name: { toString: 1 } }) }));
+    expect(a.now.people).toEqual(['Someone']);
+  });
+
+  test('one file at a time, and a room closed while opening stays closed', async () => {
+    const { a, b } = await connected();
+    await act(async () => b.now.enter(a.now.open.code, 'Sara'));
+    await act(async () => b.now.get(5));
+    expect(b.Room.want).toHaveBeenCalledWith('A');
+    expect(b.now.link.busy).toBe(true);
+    await act(async () => b.on.onFile({ endpoint: 'A', id: '7', incoming: true, state: 'failed', bytes: 0, total: 5242880 }));
+    expect(b.now.link.busy).toBe(false);
+    a.Room.startSignal.mockClear();
+    let opened;
+    a.Room.open.mockImplementation(() => new Promise((ok) => { opened = ok; }));
+    await act(async () => { a.now.share('Omar', 'x'); });
+    await act(async () => a.now.stop());
+    await act(async () => opened());
+    expect(a.Room.startSignal).not.toHaveBeenCalled();
+    expect(a.now.open).toBeNull();
   });
 
   test('the code on the screen changes every 15 seconds', async () => {

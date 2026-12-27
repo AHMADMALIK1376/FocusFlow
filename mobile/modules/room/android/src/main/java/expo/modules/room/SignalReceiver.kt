@@ -62,24 +62,35 @@ class SignalReceiver : BroadcastReceiver() {
 // What was heard with the app closed, kept on the phone so the test can show it later.
 internal object Rooms {
   private const val KEEP = 20
+  // Someone who keeps making up new rooms must not make the phone ring all day.
+  private const val MOST = 5
+  private const val WINDOW = 10 * 60 * 1000L
 
   private fun store(context: Context) = context.getSharedPreferences("room-signals", Context.MODE_PRIVATE)
 
   fun link(context: Context) = store(context).getString("link", "") ?: ""
   fun setLink(context: Context, link: String) = store(context).edit().putString("link", link).apply()
 
-  // True the first time a room is heard.
+  // Where the tester says the phone is, so what is heard with the app closed is filed under the right place.
+  fun setPlace(context: Context, place: String) = store(context).edit().putString("place", place).apply()
+
+  // True when this room is new and should be told.
   @Synchronized
   fun note(context: Context, room: Signal.Heard): Boolean {
     val all = JSONObject(heard(context))
     val old = all.optJSONObject(room.id)
     val now = System.currentTimeMillis()
-    val entry = (old ?: JSONObject().put("name", room.name).put("first", now).put("strongest", room.strength))
-    entry.put("last", now).put("times", entry.optInt("times") + 1).put("strongest", maxOf(entry.getInt("strongest"), room.strength))
+    val entry = (old ?: JSONObject().put("name", room.name).put("first", now).put("places", JSONObject()))
+    entry.put("last", now)
+    val places = entry.getJSONObject("places")
+    val where = store(context).getString("place", null) ?: "not set"
+    val here = places.optJSONObject(where) ?: JSONObject().put("first", now).put("strongest", room.strength)
+    places.put(where, here.put("last", now).put("times", here.optInt("times") + 1).put("strongest", maxOf(here.getInt("strongest"), room.strength)))
     all.put(room.id, entry)
+    val fresh = all.keys().asSequence().count { now - all.getJSONObject(it).getLong("first") < WINDOW }
     if (all.length() > KEEP) all.keys().asSequence().toList().minByOrNull { all.getJSONObject(it).getLong("last") }?.let(all::remove)
     store(context).edit().putString("heard", all.toString()).apply()
-    return old == null
+    return old == null && fresh <= MOST
   }
 
   fun heard(context: Context) = store(context).getString("heard", null) ?: "{}"

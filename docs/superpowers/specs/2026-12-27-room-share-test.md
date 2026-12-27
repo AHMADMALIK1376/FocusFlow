@@ -18,6 +18,10 @@ A separate small app, "Room share test" (`com.ahmadmalik.focusflow.roomtest`), b
 ## What the test does not do
 - No QR code, no notes sheet, no real files: made-up files of 1, 5 and 50 MB, deleted on arrival.
 - The lock counts wrong codes per connection. The real feature must also hold for someone who connects again.
+- The room's number is sent openly, so another phone could pretend to be the room and catch a typed code. Such a phone shows
+  up as a second line here. The real feature must tie the code to the connection instead of sending it as plain text.
+- `modules/room` is built into every app from `mobile/`, so FocusFlow would ask for Bluetooth too. Not to be merged before
+  Room share itself is in FocusFlow.
 - The sharer keeps the app open. There is no background service.
 - After the phone restarts, "Receive nearby" works again only once the app has been opened.
 - With three phones, at most two people receive at once.

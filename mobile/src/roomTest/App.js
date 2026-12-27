@@ -1,6 +1,6 @@
 // The small test app for Room share: does the signal stay in the room, does the notification come, and how fast do
 // files go with no internet. Built on its own (EXPO_PUBLIC_ROOM_TEST=1, see app.config.js), never part of FocusFlow.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, PermissionsAndroid, Platform, ScrollView, View } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 import * as Clipboard from 'expo-clipboard';
@@ -39,13 +39,17 @@ function Test() {
   const [side, setSide] = useState('get');
   const [text, setText] = useState('Quiz 3 is on Monday, chapters 4 to 6.');
   const [code, setCode] = useState('');
-  const [receive, setReceive] = useState(false);
+  const [receive, setReceive] = useState(false); // what was chosen
+  const [deaf, setDeaf] = useState(false); // chosen, but the phone is not listening
+  const [ready, setReady] = useState(false);
+  const [now, setNow] = useState(0);
+  const listened = useRef(0);
   const [status, setStatus] = useState({});
   const [allowed, setAllowed] = useState(true);
   const [heard, setHeard] = useState({});
   const [copied, setCopied] = useState(false);
-  const { lines, add, clear } = useLog(place);
-  const room = useRoom(Room, add);
+  const { lines, add, clear, signal, signals } = useLog(place);
+  const room = useRoom(Room, add, signal);
   const me = name.trim() || 'Someone';
 
   const check = useCallback(async () => {
@@ -60,23 +64,45 @@ function Test() {
     return ok;
   }, []);
 
-  const turnReceive = useCallback(async (on) => {
-    if (on && !(await ask())) return;
+  const listen = useCallback(async (on) => {
+    listened.current = Date.now();
     try {
       const error = await Room.receive(on, LINK);
-      setReceive(on && !error);
-      writeJson('room-receive', on && !error);
-      add(error ? `Receive nearby did not start (${error})` : `Receive nearby ${on ? 'on' : 'off'}`);
-    } catch (e) { add(`Receive nearby did not start: ${e.message}`); }
-  }, [add, ask]);
+      setDeaf(on && Boolean(error));
+      if (error) add(`Receive nearby is not listening (${error})`);
+    } catch (e) { setDeaf(on); add(`Receive nearby is not listening: ${e.message}`); }
+  }, [add]);
+
+  const turnReceive = async (on) => {
+    if (on && !(await ask())) return;
+    setReceive(on);
+    writeJson('room-receive', on);
+    add(`Receive nearby ${on ? 'on' : 'off'}`);
+    listen(on);
+  };
+
+  const move = (p) => { setPlace(p); writeJson('room-place', p); Room.setPlace(p); };
 
   useEffect(() => {
-    check();
-    readJson('room-name').then((n) => n && setName(n));
-    readJson('room-receive').then((on) => on && turnReceive(true)); // a restart of the phone ends the listening
-    const app = AppState.addEventListener('change', (s) => { if (s === 'active') check(); });
+    Promise.all([readJson('room-name'), readJson('room-place'), readJson('room-receive')]).then(([n, p, on]) => {
+      if (n) setName(n);
+      setPlace(p || PLACES[0]);
+      Room.setPlace(p || PLACES[0]);
+      setReceive(Boolean(on));
+      setReady(true);
+    });
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, []);
+
+  // A restart of the phone, or turning Bluetooth off, ends the listening. So it starts again each time the app is opened.
+  useEffect(() => {
+    if (!ready) return undefined;
+    const wake = () => { check(); if (receive && Date.now() - listened.current > 10000) listen(true); };
+    wake();
+    const app = AppState.addEventListener('change', (s) => { if (s === 'active') wake(); });
     return () => app.remove();
-  }, [check, turnReceive]);
+  }, [ready, receive, check, listen]);
 
   const { look, stop, share } = room;
   const start = useCallback(async (which) => {
@@ -88,17 +114,18 @@ function Test() {
 
   // A tap on the notification opens the app here.
   useEffect(() => {
+    if (!ready) return undefined;
     const opened = (url) => { if (url?.startsWith(LINK)) { add('Opened from the notification'); setSide('get'); ask().then((ok) => ok && look()); } };
     Linking.getInitialURL().then(opened);
     const sub = Linking.addEventListener('url', (e) => opened(e.url));
     return () => sub.remove();
-  }, [add, ask, look]);
+  }, [ready, add, ask, look]);
 
   const copy = async () => {
-    const now = JSON.parse(await Room.heard());
-    setHeard(now);
+    const closed = JSON.parse(await Room.heard());
+    setHeard(closed);
     const phone = `${Platform.constants.Brand} ${Platform.constants.Model}, Android ${Platform.constants.Release}`;
-    await Clipboard.setStringAsync(report({ phone, status, lines, heard: now }));
+    await Clipboard.setStringAsync(report({ phone, status, lines, heard: closed, signals: signals.current }));
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -122,13 +149,13 @@ function Test() {
         <Field label="Your first name" value={name} maxLength={20} onChangeText={(n) => { setName(n); writeJson('room-name', n); }} />
         <View style={{ gap: 8 }}>
           <Txt v="label">Where is this phone now?</Txt>
-          <Row style={{ flexWrap: 'wrap', gap: 8 }}>{PLACES.map((p) => <Pill key={p} active={p === place} onPress={() => setPlace(p)}>{p}</Pill>)}</Row>
+          <Row style={{ flexWrap: 'wrap', gap: 8 }}>{PLACES.map((p) => <Pill key={p} active={p === place} onPress={() => move(p)}>{p}</Pill>)}</Row>
         </View>
         <Card>
           <Row style={{ gap: 12 }}>
             <View style={{ flex: 1 }}>
               <Txt v="label">Receive nearby</Txt>
-              <Txt v="caption" c="muted">{canReceiveClosed(Platform.Version) ? 'Tells you when someone shares, also with the app closed.' : 'Needs Android 12 or newer.'}</Txt>
+              <Txt v="caption" c="muted">{!canReceiveClosed(Platform.Version) ? 'Needs Android 12 or newer.' : deaf ? 'Not listening. Turn Bluetooth on, then open this app again.' : 'Tells you when someone shares, also with the app closed.'}</Txt>
             </View>
             <Switch label="Receive nearby" on={receive} disabled={!canReceiveClosed(Platform.Version)} onChange={turnReceive} />
           </Row>
@@ -155,11 +182,11 @@ function Test() {
           <>
             <Button onPress={() => start('get')}>Look for rooms</Button>
             {room.rooms.map((r) => (
-              <Card key={r.id}>
+              <Card key={`${r.id}-${r.endpoint}`}>
                 <Row style={{ gap: 12 }}>
                   <View style={{ flex: 1 }}>
                     <Txt v="card">{r.name || 'Someone'}</Txt>
-                    <Txt v="caption" c="muted">{r.strength == null ? 'No Bluetooth signal heard yet' : `Signal ${r.strength} dBm`}</Txt>
+                    <Txt v="caption" c="muted">{r.strength == null ? 'No Bluetooth signal heard yet' : now - r.at > 5000 ? `No signal for ${Math.round((now - r.at) / 1000)} seconds` : `Signal ${r.strength} dBm`}</Txt>
                   </View>
                   <Button size="md" disabled={!r.endpoint} onPress={() => room.accept(r, me)}>Accept</Button>
                 </Row>
@@ -180,7 +207,7 @@ function Test() {
             {link.state === 'in' ? (
               <>
                 <Txt selectable>{link.text}</Txt>
-                <Row style={{ gap: 8, flexWrap: 'wrap' }}>{link.files.map((mb) => <Button key={mb} kind="soft" size="sm" onPress={() => room.get(mb)}>{`Get ${mb} MB`}</Button>)}</Row>
+                <Row style={{ gap: 8, flexWrap: 'wrap' }}>{link.files.map((mb) => <Button key={mb} kind="soft" size="sm" disabled={link.busy} onPress={() => room.get(mb)}>{`Get ${mb} MB`}</Button>)}</Row>
               </>
             ) : null}
             <Button kind="neu" size="md" onPress={() => start('get')}>Back to rooms</Button>

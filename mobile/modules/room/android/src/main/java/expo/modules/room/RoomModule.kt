@@ -45,6 +45,7 @@ class RoomModule : Module() {
   private val serviceId: String
     get() = "${context.packageName}.room"
 
+  private val wanted = ConcurrentHashMap.newKeySet<String>() // who we asked for a file
   private val files = ConcurrentHashMap<Long, Payload>() // coming in
   private val sending = ConcurrentHashMap<Long, String>() // going out, to whom
   private val told = ConcurrentHashMap<Long, Long>() // when the app last heard about each file
@@ -93,8 +94,11 @@ class RoomModule : Module() {
         override fun onScanResult(type: Int, result: ScanResult) {
           Signal.read(result)?.let { sendEvent("onRoom", mapOf("id" to it.id, "name" to it.name, "strength" to it.strength)) }
         }
+
+        // Android refuses a phone that starts listening too often. The app has to know, or it looks like "no signal".
+        override fun onScanFailed(error: Int) = sendEvent("onRoom", mapOf("deaf" to error))
       }
-      if (Signal.listen(context, callback)) ears = callback
+      if (Signal.listen(context, callback)) ears = callback else sendEvent("onRoom", mapOf("deaf" to -1))
       client.startDiscovery(serviceId, finder, DiscoveryOptions.Builder().setStrategy(Strategy.P2P_STAR).build()).tell(promise)
     }
 
@@ -109,6 +113,12 @@ class RoomModule : Module() {
 
     AsyncFunction("say") { endpoint: String, text: String, promise: Promise ->
       client.sendPayload(endpoint, Payload.fromBytes(text.toByteArray())).tell(promise)
+    }
+
+    // Call before asking for a file. A file nobody asked for is refused.
+    AsyncFunction("want") { endpoint: String ->
+      wanted.add(endpoint)
+      Unit
     }
 
     // A made-up file of this many MB, to measure how fast it goes.
@@ -134,6 +144,7 @@ class RoomModule : Module() {
     }
 
     AsyncFunction("heard") { Rooms.heard(context) }
+    AsyncFunction("setPlace") { place: String -> Rooms.setPlace(context, place) }
     AsyncFunction("forgetHeard") { Rooms.forget(context) }
 
     OnDestroy { runCatching { close() } }
@@ -166,8 +177,13 @@ class RoomModule : Module() {
 
   private val mail = object : PayloadCallback() {
     override fun onPayloadReceived(endpoint: String, payload: Payload) {
-      if (payload.type == Payload.Type.FILE) files[payload.id] = payload
-      else payload.asBytes()?.let { sendEvent("onText", mapOf("endpoint" to endpoint, "text" to String(it))) }
+      if (payload.type == Payload.Type.FILE) {
+        if (wanted.remove(endpoint)) files[payload.id] = payload
+        else {
+          client.cancelPayload(payload.id)
+          discard(payload)
+        }
+      } else payload.asBytes()?.let { sendEvent("onText", mapOf("endpoint" to endpoint, "text" to String(it))) }
     }
 
     override fun onPayloadTransferUpdate(endpoint: String, update: PayloadTransferUpdate) {
@@ -190,8 +206,12 @@ class RoomModule : Module() {
       told.remove(id)
       sending.remove(id)
       // It was only a test: the copy does not stay in the phone's downloads.
-      files.remove(id)?.asFile()?.asUri()?.let { uri -> runCatching { context.contentResolver.delete(uri, null, null) } }
+      files.remove(id)?.let(::discard)
     }
+  }
+
+  private fun discard(payload: Payload) {
+    payload.asFile()?.asUri()?.let { uri -> runCatching { context.contentResolver.delete(uri, null, null) } }
   }
 
   private fun peer(endpoint: String, state: String, vararg more: Pair<String, Any>) =
@@ -233,7 +253,9 @@ class RoomModule : Module() {
     client.stopAdvertising()
     client.stopDiscovery()
     client.stopAllEndpoints()
+    files.values.forEach(::discard)
     files.clear()
+    wanted.clear()
     sending.clear()
     told.clear()
   }
