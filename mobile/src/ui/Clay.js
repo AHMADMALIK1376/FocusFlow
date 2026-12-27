@@ -11,6 +11,7 @@ const GRADS = {
   sage: ['sageCardA', 'sageCardB'],
   sageBtn: ['sageLight', 'sage'],
   blush: ['blushLight', 'blush'],
+  blushFade: ['blushLight', 'surface'],
   snapBlush: ['snapBlushA', 'snapBlushB'],
   sun: ['sunStart', 'sunEnd'],
   habit: ['habitDoneA', 'habitDoneB'],

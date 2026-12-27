@@ -1,107 +1,65 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, BackHandler, View } from 'react-native';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { useAction, useAll } from '@/lib/data';
-import { clockText, finishFocus, isOver, leftOf, MAX_MINUTES, pauseFocus, resumeFocus, sendFocus, startFocus, useFocusRun } from '@/lib/focusRun';
-import { toNumber } from '@/lib/forms';
-import { CALENDAR, classesOnDate, colourOf, isCurrent, studyStreak, withState } from '@/lib/study';
-import { minutesNow } from '@/lib/dates';
-import { FONT } from '@/theme/tokens';
-import { Badge, Dot, Flo, Pill, Row } from '@/ui/bits';
-import Button, { IconButton } from '@/ui/Button';
-import { Field, Select } from '@/ui/Field';
-import Ring from '@/ui/Ring';
+import { focusStats } from '@web/features/focus/focusStats';
+import FocusDial from '@/features/focus/FocusDial';
+import { FocusNumbers, GoalPill, Roadmap, WeekCard } from '@/features/focus/FocusCards';
+import PurposeField from '@/features/focus/PurposeField';
+import { useAction, useAll, useNow } from '@/lib/data';
+import { finishFocus, isOver, leftOf, MAX_MINUTES, pauseFocus, resumeFocus, sendFocus, startFocus, useFocusRun } from '@/lib/focusRun';
+import { usePrefs } from '@/lib/prefs';
+import { isCurrent, studyStreak } from '@/lib/study';
+import { mix } from '@/theme/colour';
+import { useTheme } from '@/theme/ThemeProvider';
+import { Badge, Flo } from '@/ui/bits';
+import Button from '@/ui/Button';
+import Folder from '@/ui/Folder';
+import PageHead from '@/ui/PageHead';
 import Screen, { goBack } from '@/ui/Screen';
-import { AskSheet, Dialog } from '@/ui/Sheet';
+import { AskSheet } from '@/ui/Sheet';
 import Txt from '@/ui/Txt';
 
-const LENGTHS = [25, 45, 60];
-const OTHER = 'Something else';
-const MARKS = ['0', '15', '30', '45'];
+const USUAL = 25 * 60;
 
-const Dial = ({ value, time, label }) => (
-  <View style={{ alignItems: 'center' }}>
-    <Ring size={280} value={value} marks={MARKS} label={label}>
-      <Txt style={{ fontFamily: FONT.display, fontSize: time.length > 5 ? 34 : 44, lineHeight: 52 }} maxFontSizeMultiplier={1}>{time}</Txt>
-    </Ring>
-  </View>
-);
-
-function Setup({ subjects, calendar }) {
-  const params = useLocalSearchParams();
-  const current = (subjects || []).filter(isCurrent);
-  const [minutes, setMinutes] = useState(Number(params.minutes) || 25);
-  const [task, setTask] = useState(params.task || '');
-  const [custom, setCustom] = useState(null); // what is typed while the question is open
-  const now = new Date();
-  const onNow = withState(classesOnDate(current, now, calendar), minutesNow(now)).find((c) => c.state === 'now');
-  const chosen = task || onNow?.subject?.name || current[0]?.name || OTHER;
-  const typed = toNumber(custom);
-  const fine = Number.isInteger(typed) && typed >= 1 && typed <= MAX_MINUTES;
-  const names = [...new Set([...current.map((s) => s.name), ...(task ? [task] : []), OTHER])];
-
-  return (
-    <>
-      <View style={{ alignItems: 'center' }}><Flo pose="focus" size={72} /></View>
-      <Dial value={100} time={clockText(minutes * 60)} label={`${minutes} minutes`} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-        {LENGTHS.map((m) => <Pill key={m} active={minutes === m} onPress={() => setMinutes(m)}>{`${m} min`}</Pill>)}
-        <Pill active={!LENGTHS.includes(minutes)} label="Choose another length" onPress={() => setCustom(String(minutes))}>{LENGTHS.includes(minutes) ? 'Custom' : `${minutes} min`}</Pill>
-      </View>
-      <Select label="What are you studying?" value={chosen} options={names} onChange={setTask} />
-      <Button icon="play" onPress={() => startFocus(chosen, minutes)}>Start</Button>
-      <Dialog open={custom !== null} onClose={() => setCustom(null)} title="How long?">
-        <Field label="Minutes" value={custom ?? ''} onChangeText={setCustom} keyboardType="number-pad" autoFocus selectTextOnFocus maxLength={3} error={custom && !fine ? `Type a number from 1 to ${MAX_MINUTES}` : ''} />
-        <Row style={{ gap: 12, marginTop: 4 }}>
-          <Button kind="neu" style={{ flex: 1 }} onPress={() => setCustom(null)}>Cancel</Button>
-          <Button style={{ flex: 1 }} disabled={!fine} onPress={() => { setMinutes(typed); setCustom(null); }}>Set</Button>
-        </Row>
-      </Dialog>
-    </>
-  );
-}
-
-function Running({ run, subjects, onDone }) {
-  // The screen stays on while the timer is showing.
-  useEffect(() => {
-    const on = activateKeepAwakeAsync('focus').catch(() => {});
-    return () => { on.then(() => deactivateKeepAwake('focus')).catch(() => {}); };
-  }, []);
-  const [now, setNow] = useState(() => Date.now());
+// The folder with the clock. Before a run it is set here; the run itself lives on the phone (lib/focusRun).
+// again: a session to run once more, { task, seconds }.
+function Timer({ run, again, subjects, prefs, update, onDone }) {
+  const t = useTheme();
+  const [task, setTask] = useState(again?.task || '');
+  const [length, setLength] = useState(again?.seconds || USUAL);
+  const [hint, setHint] = useState('');
   const [asking, setAsking] = useState(false);
-  const left = leftOf(run, now);
+  const [now, setNow] = useState(() => Date.now());
+  const counting = Boolean(run?.endAt);
   useEffect(() => {
-    if (!run.endAt) return undefined;
+    if (!counting) return undefined;
+    // The screen stays on while the clock counts and is showing.
+    const on = activateKeepAwakeAsync('focus').catch(() => {});
     const tick = () => { const at = Date.now(); if (isOver(run, at)) onDone(finishFocus()); else setNow(at); };
-    const t = setInterval(tick, 500);
+    const timer = setInterval(tick, 500);
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') tick(); });
-    return () => { clearInterval(t); sub.remove(); };
-  }, [run, onDone]);
-  useFocusEffect(useCallback(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => { setAsking(true); return true; });
-    return () => sub.remove();
-  }, []));
-  const resume = () => { resumeFocus(); setNow(Date.now()); };
+    return () => { clearInterval(timer); sub.remove(); on.then(() => deactivateKeepAwake('focus')).catch(() => {}); };
+  }, [counting, run, onDone]);
+
+  const state = counting ? 'Running' : run ? 'Paused' : 'Ready';
+  const play = () => {
+    if (counting) { pauseFocus(); return; }
+    setNow(Date.now());
+    if (run) { resumeFocus(); return; }
+    if (!task.trim()) { setHint('Name what you are focusing on first.'); return; }
+    if (!length) { setHint('Set a time first.'); return; }
+    startFocus(task.trim(), length / 60);
+  };
   return (
-    <>
-      <View style={{ flex: 1, justifyContent: 'center', gap: 24 }}>
-        <View style={{ alignItems: 'center', gap: 20 }}>
-          <Flo pose="focus" size={72} />
-          <Row style={{ gap: 8, justifyContent: 'center', paddingHorizontal: 16 }}>
-            <Dot color={colourOf(run.task, subjects)} />
-            <Txt v="section" style={{ flexShrink: 1 }}>{run.task}</Txt>
-          </Row>
-        </View>
-        <Dial value={(left / run.total) * 100} time={clockText(left)} label={`${Math.ceil(left / 60)} minutes left`} />
-      </View>
-      <View style={{ gap: 12, alignItems: 'center' }}>
-        <Button style={{ alignSelf: 'stretch' }} icon={run.endAt ? 'pause' : 'play'} onPress={run.endAt ? pauseFocus : resume}>{run.endAt ? 'Pause' : 'Carry on'}</Button>
-        <Button kind="neu" size="sm" onPress={() => setAsking(true)}>End</Button>
-      </View>
-      <AskSheet open={asking} onClose={() => setAsking(false)} title="End this session?" text="The time so far is saved. Your data stays safe in your account." stay="Keep going" leave="End session"
+    <Folder tone="coral" big icon="hourglass" label="Focus session" badge={state} chip style={{ gap: 16, paddingTop: 16, backgroundColor: mix(t.c.brand, t.c.surface, 0.05) }}>
+      <View><PurposeField value={run ? run.task : task} onChange={(v) => { setTask(v); setHint(''); }} subjects={subjects} prefs={prefs} update={update} disabled={Boolean(run)} error={run ? '' : hint} /></View>
+      <FocusDial seconds={run ? Math.min(leftOf(run, now), run.total) : length} state={state} onChange={(s) => { setLength(s); setHint(''); }} onPlay={play}
+        onReset={() => { if (run) setAsking(true); else { setLength(USUAL); setHint(''); } }} />
+      {!run && length === MAX_MINUTES * 60 ? <Txt v="caption" c="muted" center>Four hours is the longest session.</Txt> : null}
+      <AskSheet open={asking && Boolean(run)} onClose={() => setAsking(false)} title="End this session?" text="The time so far is saved to your account." stay="Keep going" leave="End session"
         onLeave={() => { setAsking(false); onDone(finishFocus()); }} />
-    </>
+    </Folder>
   );
 }
 
@@ -137,22 +95,25 @@ function Finished({ session, sessions, waiting, onAgain }) {
 
 export default function Focus() {
   const { ready, run, waiting } = useFocusRun();
+  const params = useLocalSearchParams();
+  const now = useNow();
+  const page = useRef(null);
   const [finished, setFinished] = useState(null);
-  const d = useAll({ subjects: '/subjects' }, CALENDAR, { sessions: finished ? '/focus/sessions' : null });
+  const [again, setAgain] = useState(null);
+  const d = useAll({ sessions: '/focus/sessions', subjects: '/subjects' });
+  const { prefs, update } = usePrefs();
   const onDone = useCallback((s) => setFinished(s), []);
-  if (!ready) return <Screen logo onRefresh={null} />;
-  const setup = !run && !finished;
+  if (finished && !run) return <Screen onRefresh={null}><Finished session={finished} sessions={d.sessions} waiting={waiting.length > 0} onAgain={() => setFinished(null)} /></Screen>;
+  const asked = params.task ? { task: params.task, seconds: (Number(params.minutes) || 25) * 60 } : null; // "Repeat" on the history page
+  const repeat = again || asked;
+  const sessions = d.sessions || [];
   return (
-    <Screen logo onRefresh={null}>
-      {setup ? (
-        <Row style={{ justifyContent: 'space-between', marginBottom: -8 }}>
-          <IconButton icon="x" label="Close" onPress={() => goBack()} />
-          <IconButton icon="clock" label="Focus history" onPress={() => router.push('/focus-history')} />
-        </Row>
-      ) : null}
-      {run ? <Running run={run} subjects={d.subjects} onDone={onDone} />
-        : finished ? <Finished session={finished} sessions={d.sessions} waiting={waiting.length > 0} onAgain={() => setFinished(null)} />
-          : <Setup subjects={d.subjects} calendar={d} />}
+    <Screen ref={page} tab="progress" data={ready ? d : { ...d, loading: true }} loadingTiles={0}
+      head={<PageHead title="Deep" accent="Flow" sub="One task, one clock. Every session you finish builds your roadmap." pose="focus"><GoalPill seconds={focusStats(sessions, now).todaySeconds} prefs={prefs} update={update} /></PageHead>}>
+      <Timer key={repeat ? `${repeat.task}${repeat.seconds}${again?.at || ''}` : 'new'} run={run} again={repeat} subjects={(d.subjects || []).filter(isCurrent)} prefs={prefs} update={update} onDone={onDone} />
+      <FocusNumbers sessions={sessions} now={now} />
+      <WeekCard sessions={sessions} goalMinutes={prefs.focusGoalMinutes} now={now} />
+      <Roadmap sessions={sessions} now={now} onAgain={run ? null : (s) => { setAgain({ task: s.activityName, seconds: Math.min(MAX_MINUTES * 60, Number(s.durationSetSeconds) || USUAL), at: Date.now() }); page.current?.scrollTo({ y: 0, animated: true }); }} />
     </Screen>
   );
 }

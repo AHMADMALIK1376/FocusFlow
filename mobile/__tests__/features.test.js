@@ -92,3 +92,36 @@ test('what a page can wait for is asked only after what it needs first', async (
   await act(async () => answers['/slow'].no(new Error('down')));
   expect(result.current).toMatchObject({ error: null, late: { slow: { loading: false, error: { message: 'down' } } } });
 });
+
+describe('the timer page', () => {
+  const P = require('@/lib/focusPage');
+  test('hours, minutes and seconds make one length, never over four hours', () => {
+    expect(P.partsOf(5025)).toEqual({ h: 1, m: 23, s: 45 });
+    expect(P.withPart(1500, 'm', '08')).toBe(480);
+    expect(P.withPart(1500, 'h', '1')).toBe(5100);
+    expect(P.withPart(1500, 's', '99')).toBe(1559);
+    expect(P.withPart(1500, 'h', '9')).toBe(P.MAX_SECONDS);
+    expect(P.withPart(1500, 'm', '')).toBe(0);
+  });
+  test('a finger on the dial points at a minute', () => {
+    expect([P.minuteAt(0, -5), P.minuteAt(5, 0), P.minuteAt(0, 5), P.minuteAt(-5, 0), P.minuteAt(-0.001, -5)]).toEqual([0, 15, 30, 45, 0]);
+  });
+  test('own purposes are saved once, kept with the other choices, and can be removed', () => {
+    const one = P.addPurpose('  Read  chapter 4 ')({ theme: 'x' });
+    expect(one).toEqual({ theme: 'x', focusPurposes: ['Read chapter 4'] });
+    expect(P.addPurpose('read chapter 4')(one).focusPurposes).toEqual(['read chapter 4']);
+    expect(P.removePurpose('READ chapter 4')(one).focusPurposes).toEqual([]);
+    expect(P.savedPurposes({ focusPurposes: 'bad' })).toEqual([]);
+  });
+  test('the drop-down lists subjects and own purposes, and offers to save a new one', () => {
+    const at = (typed) => P.purposeRows(['Maths', 'Physics'], ['Read'], typed);
+    expect(at('')).toEqual({ rows: [{ name: 'Read', own: true }, { name: 'Maths' }, { name: 'Physics' }], canSave: false });
+    expect(at('maths').rows).toHaveLength(3);
+    expect(at('phy')).toEqual({ rows: [{ name: 'Physics' }], canSave: true });
+  });
+  test('the roadmap shows the newest sessions first', () => {
+    const s = (id, day) => ({ id, startTime: new Date(2026, 10, day, 9).toISOString(), endTime: new Date(2026, 10, day, 10).toISOString() });
+    const g = P.latestDays([s(1, 8), s(2, 10), s(3, 9)], 2, new Date(2026, 10, 10, 12));
+    expect(g.map((x) => [x.label, x.items.map((i) => i.id)])).toEqual([['Today', [2]], ['Yesterday', [3]]]);
+  });
+});

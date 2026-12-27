@@ -1,7 +1,7 @@
 // The focus timer. The run is saved on the phone as an end time, not a count, so it stays right when the
 // app is closed or Android stops it. A finished run is kept until the server has it, so none is lost.
 import { useEffect, useSyncExternalStore } from 'react';
-import { buildSession } from '@web/features/focus/focusStats';
+import { buildSession, durationShort } from '@web/features/focus/focusStats';
 import { api, post } from './api';
 import { refresh } from './data';
 import { clearFocusEnd, setFocusEnd } from './notifications';
@@ -11,7 +11,11 @@ const KEY = 'focusRun';
 export const MAX_MINUTES = 240;
 
 // ----- the sums. A run: { task, start, total, endAt } while it counts, { ..., left } while paused. -----
-export const newRun = (task, minutes, now = Date.now()) => ({ task, start: now, total: minutes * 60, endAt: now + minutes * 60000 });
+// minutes can have seconds in it, such as 1.5.
+export function newRun(task, minutes, now = Date.now()) {
+  const total = Math.round(minutes * 60);
+  return { task, start: now, total, endAt: now + total * 1000 };
+}
 export const leftOf = (run, now = Date.now()) => (run.endAt ? Math.max(0, Math.ceil((run.endAt - now) / 1000)) : run.left);
 export const isOver = (run, now = Date.now()) => Boolean(run.endAt) && now >= run.endAt;
 export const paused = (run, now = Date.now()) => ({ ...run, endAt: null, left: leftOf(run, now) });
@@ -72,7 +76,7 @@ export async function claimFocus(email) {
 export function startFocus(task, minutes) {
   const run = newRun(task, minutes);
   set({ run });
-  setFocusEnd(new Date(run.endAt), `${minutes} minutes on ${task}`);
+  setFocusEnd(new Date(run.endAt), `${durationShort(run.total)} on ${task}`);
 }
 export function pauseFocus() { set({ run: paused(state.run) }); clearFocusEnd(); }
 export function resumeFocus() {

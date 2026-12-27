@@ -1,37 +1,29 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
+import { groupExams } from '@web/features/exams/examsLogic';
 import { fmt12 } from '@web/features/schedule/todayClasses';
 import { api, put } from '@/lib/api';
 import { useAction } from '@/lib/data';
-import { countdown, countdownShort, daysUntil, fullDay, nearDay } from '@/lib/dates';
+import { countdown, fullDay } from '@/lib/dates';
 import { afterChange } from '@/lib/save';
-import { deadlines, FILTERS, itemTitle, minutesText, nextDeadline, roomText, TYPE_TONE } from '@/lib/study';
-import { Badge, Card, Dot, EmptyState, ListRow, Pill, Row, Flo } from '@/ui/bits';
+import { itemTitle, minutesText, roomText, TYPE_TONE } from '@/lib/study';
+import { useTickExam } from '@/lib/tick';
+import { FONT } from '@/theme/tokens';
+import { Badge, Card, Dot, EmptyState, ListRow, Row, ViewSwitch } from '@/ui/bits';
 import Button from '@/ui/Button';
-import Clay from '@/ui/Clay';
-import Folder, { FTxt } from '@/ui/Folder';
-import { Grid2, Pairs } from '@/ui/Screen';
+import Folder from '@/ui/Folder';
+import { Grid2 } from '@/ui/Screen';
 import { Sheet } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
 import Txt from '@/ui/Txt';
-import Empty from './Empty';
+import useRemove from '@/ui/useRemove';
+import ComingUp from './ComingUp';
+import ExamItem from './ExamItem';
 import Month from './Month';
 
-const typeOf = (x) => (x.kind === 'assignment' ? 'Submission' : x.type);
-
-function Item({ x, now, late, onPress }) {
-  return (
-    <ListRow label={`${x.title}, ${x.subjectName || typeOf(x)}, ${countdown(x.date, now)}`} onPress={onPress} value={countdownShort(x.date, now)}
-      title={(
-        <View style={{ gap: 3 }}>
-          <Row style={{ gap: 8, flexWrap: 'wrap' }}>{late ? <Badge tone="focus" icon="triangle-alert">Overdue</Badge> : null}<Badge tone={(!late && TYPE_TONE[x.type]) || 'muted'}>{typeOf(x)}</Badge></Row>
-          <Txt v="label" style={{ fontSize: 15 }}>{x.title}</Txt>
-        </View>
-      )}
-      subNode={x.subjectName ? <Row style={{ gap: 6 }}><Dot color={x.subjectColor} /><Txt v="caption" c="muted" style={{ flex: 1 }}>{x.subjectName}</Txt></Row> : null} />
-  );
-}
+const SECTIONS = [['overdue', 'Overdue', 'danger', 'triangle-alert'], ['today', 'Today', 'coral', 'sun'], ['week', 'This week', 'sun', 'calendar-range'], ['later', 'Later', 'info', 'calendar-check'], ['done', 'Done', 'sage', 'circle-check']];
+const VIEWS = [{ value: 'folders', label: 'Folders', icon: 'folder-open' }, { value: 'calendar', label: 'Calendar', icon: 'calendar-days' }];
 
 // X6: everything about one exam or deadline.
 export function DeadlineSheet({ item, now, onClose }) {
@@ -76,54 +68,44 @@ export function DeadlineSheet({ item, now, onClose }) {
   );
 }
 
-export default function Deadlines({ exams, assignments, now, open, onOpen, onClose }) {
-  const [filter, setFilter] = useState('all');
-  const [month, setMonth] = useState(false);
-  const all = deadlines(exams, assignments);
-  const show = (x) => (x.kind === 'exam' ? onOpen(x.key) : router.push(`/assignment?id=${x.id}`));
-  const sheet = <DeadlineSheet item={all.find((x) => x.key === open && x.kind === 'exam')} now={now} onClose={onClose} />;
-  if (!all.length) return <Empty pose="calendar" title="Nothing scheduled" text="Add an exam, quiz or deadline to get started" scan="Scan date sheet" kind="exams" add="Add" href="/deadline" />;
+function Numbers({ g }) {
+  const open = g.overdue.length + g.today.length + g.week.length + g.later.length;
+  const one = (label, n, unit, c) => (
+    <View style={{ flex: 1, minWidth: 0 }} accessible accessibilityLabel={`${label}: ${n} ${unit}`}>
+      <Txt v="micro" c="muted" style={{ fontFamily: FONT.display, textTransform: 'uppercase', letterSpacing: 0.5 }}>{label}</Txt>
+      <Row style={{ flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 }}><Txt v="stat" c={c} style={{ fontSize: 30, lineHeight: 37 }}>{n}</Txt><Txt v="caption" style={{ fontFamily: FONT.bold }}>{unit}</Txt></Row>
+    </View>
+  );
+  return (
+    <Card style={{ gap: 14 }}>
+      <Row style={{ gap: 12 }}>{one('Upcoming', open, 'not done', 'brandInk')}{one('This week', g.today.length + g.week.length, 'next 7 days', 'warnInk')}</Row>
+      <Row style={{ gap: 12 }}>{one('Overdue', g.overdue.length, 'past due', 'focusInk')}{one('Done', g.done.length, 'completed', 'successInk')}</Row>
+    </Card>
+  );
+}
 
-  const next = nextDeadline(all, now);
-  const list = all.filter((x) => FILTERS.find((f) => f.id === filter).has(typeOf(x)));
-  const late = list.filter((x) => daysUntil(x.date, now) < 0);
-  const coming = list.filter((x) => daysUntil(x.date, now) >= 0);
-  const rest = [...late.slice(2), ...coming.slice(2)]; // the first ones are folders
+// The website's Exams & Deadlines page. onOpen(key) opens one item's sheet.
+export default function Deadlines({ exams, now, open, onOpen, onClose }) {
+  const [view, setView] = useState('folders');
+  const tick = useTickExam();
+  const [ask, question] = useRemove();
+  const all = exams || [];
+  if (!all.length) return <Card><EmptyState pose="calendar" title="Nothing scheduled" text="Add an exam, quiz or deadline to get started" /></Card>;
+  const g = groupExams(all, now);
+  const item = (x) => <ExamItem key={x.id} x={x} now={now} onTick={tick} onOpen={(e) => onOpen(`e${e.id}`)} onDelete={(e) => ask({ title: `Delete ${e.title}?`, text: 'Its reminders go with it. This cannot be undone.', path: `/exams/${e.id}` })} />;
   return (
     <>
-      {next ? (
-        <Folder tone="brand" row icon="clock" label="Next up" onPress={() => show(next)} name={`Next up: ${itemTitle(next)}, ${countdown(next.date, now)}`}>
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <FTxt v="mid" style={{ fontSize: 18, lineHeight: 23 }}>{itemTitle(next)}</FTxt>
-            <FTxt v="huge" style={{ fontSize: 30, lineHeight: 36 }}>{countdown(next.date, now)}</FTxt>
-            <FTxt>{[nearDay(next.date, now), fmt12(next.time), roomText(next.location)].filter(Boolean).join(' · ')}</FTxt>
-          </View>
-          <Clay fill="surface" shadow={null} radius={38} style={{ width: 76, height: 76, alignItems: 'center', justifyContent: 'center' }}><Flo pose="deadline" size={58} /></Clay>
-        </Folder>
-      ) : null}
-      <Button kind="neu" size="md" icon={month ? 'list-checks' : 'calendar-days'} onPress={() => setMonth((x) => !x)}>{month ? 'Show as a list' : 'Show the calendar'}</Button>
-      <Row style={{ gap: 8, flexWrap: 'wrap' }}>
-        {FILTERS.map((f) => <Pill key={f.id} active={f.id === filter} onPress={() => setFilter(f.id)}>{f.label}</Pill>)}
+      <Numbers g={g} />
+      <ComingUp exams={all} now={now} />
+      <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, paddingHorizontal: 4 }}>
+        <Txt v="card" accessibilityRole="header">By when</Txt>
+        <ViewSwitch label="How to show them" value={view} options={VIEWS} onChange={setView} />
       </Row>
-      {month ? <Month items={list} now={now} renderDay={(x) => <Item key={x.key} x={x} now={now} late={daysUntil(x.date, now) < 0} onPress={() => show(x)} />} /> : null}
-      {!month ? late.slice(0, 2).map((x) => (
-        <Folder key={x.key} tone="coral" row icon="triangle-alert" label="Overdue" onPress={() => show(x)} name={`${x.title}, ${countdown(x.date, now)}`}>
-          <View style={{ flex: 1, minWidth: 0 }}><FTxt v="mid">{x.title}</FTxt><FTxt>{[x.subjectName, typeOf(x)].filter(Boolean).join(' · ')}</FTxt></View>
-          <FTxt v="link" style={{ textDecorationLine: 'none' }}>{countdownShort(x.date, now)}</FTxt>
-        </Folder>
-      )) : null}
-      {!month && coming.length ? (
-        <Pairs>
-          {coming.slice(0, 2).map((x, i) => (
-            <Folder key={x.key} tone={i ? 'neutral' : 'sage'} icon={x.kind === 'exam' ? 'graduation-cap' : 'file-text'} label={typeOf(x)} link={countdown(x.date, now)} onPress={() => show(x)} name={`${x.title}, ${x.subjectName || typeOf(x)}, ${countdown(x.date, now)}`}>
-              <FTxt v="mid">{x.title}</FTxt>{x.subjectName ? <FTxt>{x.subjectName}</FTxt> : null}
-            </Folder>
-          ))}
-        </Pairs>
-      ) : null}
-      {!month && rest.length ? <Card pad={4}>{rest.map((x) => <Item key={x.key} x={x} now={now} late={daysUntil(x.date, now) < 0} onPress={() => show(x)} />)}</Card> : null}
-      {!month && !list.length ? <EmptyState compact pose="happy" title="None of these" text="Pick another filter, or tap plus to add one" /> : null}
-      {sheet}
+      {view === 'calendar' ? <Month items={all} now={now} renderItem={item} /> : SECTIONS.map(([key, label, tone, icon]) => (g[key].length ? (
+        <Folder key={key} tone={tone} plain icon={icon} label={`${label} · ${g[key].length}`} style={{ gap: 10, paddingHorizontal: 10 }}>{g[key].map(item)}</Folder>
+      ) : null))}
+      <DeadlineSheet item={all.find((x) => `e${x.id}` === open)} now={now} onClose={onClose} />
+      {question}
     </>
   );
 }

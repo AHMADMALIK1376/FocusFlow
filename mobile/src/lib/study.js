@@ -222,13 +222,6 @@ export function targetLine(target, items) {
 
 export const TYPES = ['Exam', 'Quiz', 'Test', 'Presentation', 'Viva', 'Practical', 'Assignment', 'Project', 'Submission', 'Deadline'];
 export const TYPE_TONE = { Exam: 'warn', Quiz: 'info', Test: 'info', Viva: 'focus', Practical: 'focus', Presentation: 'brand' };
-export const FILTERS = [
-  { id: 'all', label: 'All', has: () => true },
-  { id: 'exams', label: 'Exams', has: (t) => t === 'Exam' },
-  { id: 'quizzes', label: 'Quizzes', has: (t) => t === 'Quiz' || t === 'Test' },
-  { id: 'vivas', label: 'Vivas', has: (t) => ['Viva', 'Practical', 'Presentation'].includes(t) },
-  { id: 'submissions', label: 'Submissions', has: (t) => ['Assignment', 'Project', 'Submission', 'Deadline'].includes(t) },
-];
 
 export const isDone = (a) => a.columnId === 'col-done';
 

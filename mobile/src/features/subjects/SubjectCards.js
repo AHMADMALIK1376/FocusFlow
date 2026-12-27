@@ -5,7 +5,7 @@ import { subjectGrade } from '@web/features/grades/gpa';
 import { fmt12, fmtRange } from '@web/features/schedule/todayClasses';
 import { assignmentStats, durationLabel, weekSlots } from '@web/features/subjects/subjectHub';
 import MarksWindow from '@/features/MarksWindow';
-import { del, post } from '@/lib/api';
+import { post } from '@/lib/api';
 import { refresh, useAction } from '@/lib/data';
 import { countdownShort, daysUntil, ymd } from '@/lib/dates';
 import { afterChange } from '@/lib/save';
@@ -21,9 +21,8 @@ import Folder, { FTxt } from '@/ui/Folder';
 import Icon from '@/ui/Icon';
 import Press from '@/ui/Press';
 import Ring from '@/ui/Ring';
-import { ConfirmDelete } from '@/ui/Sheet';
-import { useToast } from '@/ui/Toast';
 import Txt from '@/ui/Txt';
+import useRemove from '@/ui/useRemove';
 import { shortDay } from './AttendanceCard';
 
 // A line to type a name in, with an Add button beside it.
@@ -39,14 +38,6 @@ function QuickAdd({ placeholder, onAdd }) {
       {add.error ? <Txt v="caption" c="focusInk">{add.error}</Txt> : null}
     </View>
   );
-}
-
-// A question before something is deleted. what: { title, text, path } or null.
-function useRemove() {
-  const toast = useToast();
-  const [what, setWhat] = useState(null);
-  const remove = useAction(async () => { await del(what.path); setWhat(null); afterChange(); toast('Deleted'); });
-  return [setWhat, <ConfirmDelete key="ask" open={what} onClose={() => setWhat(null)} title={what?.title} text={what?.text || 'This cannot be undone.'} onConfirm={() => remove.run()} busy={remove.busy} error={remove.error} />];
 }
 
 const COLUMN = { 'col-todo': ['To do', 'muted'], 'col-doing': ['In progress', 'info'], 'col-done': ['Done', 'success'] };
