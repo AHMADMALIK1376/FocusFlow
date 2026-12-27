@@ -1,0 +1,58 @@
+name: Room share test app
+
+# Builds the small app that tries Room share between phones (mobile/src/roomTest). It is installed beside FocusFlow.
+# To be deleted, with that folder, once Room share is in the app itself.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['mobile/modules/room/**', 'mobile/src/roomTest/**', 'mobile/src/lib/room.js', 'mobile/index.js', 'mobile/app.config.js', '.github/workflows/room-test.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: room-test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BUILD_NUMBER: ${{ github.run_number }} # becomes the app's version, see mobile/app.config.js
+      EXPO_PUBLIC_ROOM_TEST: "1"
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+        working-directory: mobile/android
+        env:
+          NODE_ENV: production
+      # The number is in the file's name, so an older download is not installed by mistake.
+      - run: cp android/app/build/outputs/apk/release/app-release.apk "Room-share-test-$BUILD_NUMBER.apk"
+      - name: Say what is in it
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/aapt" dump badging "Room-share-test-$BUILD_NUMBER.apk" | head -1 | tee badging.txt
+          "$tools/apksigner" verify --print-certs "Room-share-test-$BUILD_NUMBER.apk" | grep "SHA-256"
+          grep -q "name='com.ahmadmalik.focusflow.roomtest' versionCode='$BUILD_NUMBER'" badging.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Room-share-test-${{ github.run_number }}
+          path: mobile/Room-share-test-${{ github.run_number }}.apk
+          retention-days: 30
