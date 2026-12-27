@@ -1,4 +1,4 @@
-// Room share: the rules of a room. modules/room carries the messages between phones; this decides who may come in.
+// Room share: the rules of a room. room-module carries the messages between phones; this decides who may come in.
 export const CODE_SECONDS = 15;
 export const TRIES = 5;
 

@@ -1,4 +1,4 @@
-// One phone in the test: either sharing a room or getting into one. Room is the native part (modules/room).
+// One phone in the test: either sharing a room or getting into one. Room is the native part (room-module).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CODE_SECONDS, firstCode, knock, megabytesPerSecond, mergeRoom, nextCode, readMessage, words } from '@/lib/room';
 
