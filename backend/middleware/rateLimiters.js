@@ -19,7 +19,11 @@ const limiter = (windowMs, limit, error, extra = {}) =>
 module.exports = {
     // Everything under /api. A dashboard page makes many calls, so this only
     // stops floods; it is not meant to be felt in normal use.
-    globalLimiter: limiter(15 * MIN, 2000, 'Too many requests, please slow down and try again in a few minutes.'),
+    globalLimiter: limiter(15 * MIN, 2000, 'Too many requests, please slow down and try again in a few minutes.', {
+        // A whole class sits behind one university address, and every open Room share page asks for news every few
+        // seconds. Those are counted per student instead (roomLimiter).
+        skip: (req) => req.method === 'GET' && req.originalUrl.startsWith('/api/room-share/'),
+    }),
 
     // Wrong passwords only: a successful login does not count.
     loginLimiter: limiter(15 * MIN, 10, 'Too many login attempts. Please wait 15 minutes and try again.', { skipSuccessfulRequests: true }),
@@ -42,4 +46,14 @@ module.exports = {
 
     // Endpoints that check a 6-digit code: stops guessing it.
     codeLimiter: limiter(15 * MIN, 10, 'Too many wrong codes. Please wait 15 minutes and try again.'),
+
+    // Room share, per student (both run after the sign-in check). Only wrong room codes count in the second.
+    roomLimiter: limiter(15 * MIN, 1500, 'Too many requests, please slow down and try again in a few minutes.', {
+        keyGenerator: (req) => `user:${req.user.userId}`,
+    }),
+    roomCodeLimiter: limiter(15 * MIN, 5, 'Too many wrong codes. Please wait 15 minutes and try again.', {
+        keyGenerator: (req) => `user:${req.user.userId}`,
+        requestWasSuccessful: (req, res) => res.statusCode !== 404,
+        skipSuccessfulRequests: true,
+    }),
 };

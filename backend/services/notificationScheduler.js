@@ -8,6 +8,7 @@ const { DEFAULT_SETTINGS, localParts, computeDue, isDue, toMinutes } = require('
 const { deliver } = require('./notifyChannels');
 const { recordTick } = require('./schedulerStatus');
 const { freshFromLms } = require('./lmsFresh');
+const { sweepRooms } = require('./roomSweep');
 
 const API_URL = () => (process.env.PUBLIC_API_URL || 'http://localhost:5555').replace(/\/$/, '');
 
@@ -342,6 +343,7 @@ async function runGuardedTick(nowDate) {
   const t0 = Date.now();
   try {
     const sent = await runTick(nowDate);
+    await sweepRooms();
     return {
       skipped: false,
       ms: Date.now() - t0,

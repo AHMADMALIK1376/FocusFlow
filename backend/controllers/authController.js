@@ -4,6 +4,7 @@ const { generateId } = require('../utils/helpers');
 const { signSession } = require('../utils/session');
 const { setSessionCookie, clearSessionCookie } = require('../utils/sessionCookie');
 const { forgetUser } = require('../middleware/auth');
+const { removeRoomsOf } = require('../services/roomSweep');
 const { generateVerificationCode, sendVerificationEmail, sendPasswordResetCode } = require('../services/emailService');
 
 // ==============================================
@@ -646,6 +647,7 @@ exports.deleteAccount = async (req, res) => {
         } else if (typeof password !== 'string' || !(await bcrypt.compare(password, user.PASSWORD_HASH))) {
             return res.status(403).json({ error: 'That password is not right.', code: 'WRONG_PASSWORD' });
         }
+        await removeRoomsOf(req.user.userId);
         await connection.execute(`DELETE FROM USERS WHERE user_id = :userId`, [req.user.userId]);
         forgetUser(req.user.userId);
         clearSessionCookie(res);

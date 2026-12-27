@@ -29,6 +29,7 @@ const cronRoutes = require('./routes/cronRoutes');
 const lmsRoutes = require('./routes/lmsRoutes');
 const calendarOverrideRoutes = require('./routes/calendarOverrideRoutes');
 const classMoveRoutes = require('./routes/classMoveRoutes');
+const roomShareRoutes = require('./routes/roomShareRoutes');
 const { startLmsSync } = require('./services/lmsSync');
 const { requireCronSecret } = require('./middleware/cronSecret');
 const { requireFeature } = require('./middleware/featureFlag');
@@ -174,6 +175,7 @@ app.use('/api/cron', cronRoutes);
 app.use('/api/lms', lmsRoutes);
 app.use('/api/calendar-overrides', calendarOverrideRoutes);
 app.use('/api/class-moves', classMoveRoutes);
+app.use('/api/room-share', roomShareRoutes);
 
 // ==============================================
 // HEALTH CHECK
