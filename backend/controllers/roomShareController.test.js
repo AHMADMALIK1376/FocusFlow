@@ -107,6 +107,24 @@ test('a file name keeps no folders or control letters, and a new file stays hidd
   assert.equal(res.body.uploads[0], `up:r1/${params.id}`);
 });
 
+test('a second try sends only what did not arrive, and waits for the file store without a connection', async () => {
+  const row = (ITEM_ID) => ({ ITEM_ID, KIND: 'file', NAME: ITEM_ID, READY: 0 });
+  answers = [[/FROM ROOM_SHARES/, [OPEN]], [/FROM ROOM_SHARE_ITEMS/, [row('i1'), row('i2')]]];
+  there = { i1: 9 };
+  const res = await run(c.save, sheet([{ id: 'i1' }, { id: 'i2' }]));
+  assert.deepEqual(res.body.uploads, [null, 'up:r1/i2']);
+  assert.equal(calls.filter((x) => x.closed).length, 1);
+});
+
+test('a change to a room whose time ran out says that it closed', async () => {
+  assert.equal((await run(c.save, sheet([{ id: 'i1' }]))).body.code, 'ROOM_CLOSED');
+});
+
+test('two windows saving their first sheet at once: a plain answer, not a fault', async () => {
+  dbError = Object.assign(new Error('duplicate key'), { code: '23505' });
+  assert.equal((await run(c.save, sheet([]))).statusCode, 409);
+});
+
 test('the room does not open while a file is missing', async () => {
   answers = [[/FROM ROOM_SHARES/, [{ ...OPEN, EXPIRES_AT: null }]], [/FROM ROOM_SHARE_ITEMS/, [{ ITEM_ID: 'i1', KIND: 'file', NAME: 'a.pdf', READY: 0 }]]];
   const res = await run(c.open);

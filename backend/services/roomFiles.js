@@ -52,8 +52,14 @@ async function arrived(roomId) {
   return Object.fromEntries(list.map((f) => [f.name, Number(f.metadata && f.metadata.size) || 0]));
 }
 
+// The rooms that have files, for finding what was left behind.
+async function rooms() {
+  const list = await call('POST', `/object/list/${BUCKET}`, { prefix: '', limit: 100, offset: 0 });
+  return list.map((f) => f.name);
+}
+
 async function remove(paths) {
   if (paths.length) await call('DELETE', `/object/${BUCKET}`, { prefixes: paths });
 }
 
-module.exports = { MAX_BYTES, enabled, createBucket, uploadLink, downloadLink, arrived, remove };
+module.exports = { MAX_BYTES, enabled, createBucket, uploadLink, downloadLink, arrived, rooms, remove };

@@ -13,6 +13,7 @@ export async function shrinkPhoto(file) {
     canvas.height = Math.round(picture.height * scale);
     canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise((done) => { canvas.toBlob(done, 'image/jpeg', 0.85); });
+    if (!blob) return file;
     return new File([blob], `${file.name.replace(/\.[^.]+$/, '')}.jpg`, { type: 'image/jpeg' });
   } catch {
     return file; // the page then says that it is too big

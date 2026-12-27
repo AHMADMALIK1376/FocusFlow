@@ -14,7 +14,7 @@ jest.mock('react-router-dom', () => ({
   useParams: () => ({ roomId: 'r1' }),
   useSearchParams: () => [new URLSearchParams(mockSearch)],
 }), { virtual: true });
-jest.mock('../../components/auth/UserContext', () => ({ useUser: () => ({ userName: 'Sara Khan' }) }));
+jest.mock('../../components/auth/UserContext', () => ({ useUser: () => ({ userName: 'Sara Khan', userEmail: 'sara@x.test' }) }));
 jest.mock('../../services/api', () => {
   const fns = (...names) => Object.fromEntries(names.map((n) => [n, jest.fn()]));
   return {
@@ -85,6 +85,49 @@ describe('the sheet', () => {
     await choose(file('a.pdf', 9));
     expect(screen.getByRole('alert')).toHaveTextContent('Files are not switched on yet');
     expect(screen.queryByText('a.pdf')).toBeNull();
+  });
+});
+
+describe('the sheet is not lost', () => {
+  const again = async () => { const page = show(<SheetScreen />); await screen.findByLabelText('Your text'); return page; };
+  const write = (value) => fireEvent.change(screen.getByLabelText('Your text'), { target: { value } });
+
+  test('typed text is still there after a look at another page, and gone once it was shared', async () => {
+    localStorage.setItem('focusflow:room-share-rules', '1');
+    roomShareAPI.mine.mockResolvedValue({ room: null, files: true });
+    roomShareAPI.save.mockResolvedValue({ room: { open: false, items: [] }, uploads: [] });
+    roomShareAPI.open.mockResolvedValue({});
+    const first = await again();
+    write('a long note');
+    first.unmount();
+    const second = await again();
+    expect(screen.getByLabelText('Your text')).toHaveValue('a long note');
+    await press('Open the room');
+    second.unmount();
+    await again();
+    expect(screen.getByLabelText('Your text')).toHaveValue('');
+  });
+
+  test('when the room ended during an edit, the text stays and it says what to add again', async () => {
+    localStorage.setItem('focusflow:room-share-rules', '1');
+    roomShareAPI.mine.mockResolvedValue({ room: openRoom({ note: 'old', items: [{ id: 'i1', kind: 'file', name: 'a.pdf', size: 9 }, { id: 'i2', kind: 'timetable', name: 'My timetable', count: 1 }] }), files: true });
+    roomShareAPI.save.mockRejectedValueOnce(fail('closed', 'ROOM_CLOSED')).mockResolvedValue({ room: { open: false, items: [{ id: 'n', kind: 'timetable', name: 'My timetable', count: 1 }] }, uploads: [null] });
+    roomShareAPI.open.mockResolvedValue({});
+    await again();
+    write('new words');
+    await press('Update the room');
+    expect(screen.getByRole('alert')).toHaveTextContent('Add again first: a.pdf.');
+    await press('Open the room');
+    expect(roomShareAPI.save.mock.calls[1][0]).toMatchObject({ note: 'new words', items: [{ kind: 'timetable' }] });
+    expect(mockGo).toHaveBeenCalledWith('/room-share/open', { replace: true });
+  });
+
+  test('a sheet that did not load can be tried again', async () => {
+    roomShareAPI.mine.mockRejectedValueOnce(fail('No connection')).mockResolvedValue({ room: null, files: true });
+    show(<SheetScreen />);
+    await screen.findByText('No connection');
+    await press('Try again');
+    expect(screen.getByLabelText('Your text')).toBeInTheDocument();
   });
 });
 

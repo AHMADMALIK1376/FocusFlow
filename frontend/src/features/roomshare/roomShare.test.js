@@ -1,4 +1,4 @@
-import { byDay, digitsOnly, firstName, itemText, joinAddress, planClasses, sizeText, standing, toSave } from './roomShare';
+import { byDay, digitsOnly, firstName, itemText, joinAddress, planClasses, sizeText, standing, stillGood, toSave } from './roomShare';
 
 const cls = (name, day, start, end, more) => ({ name, code: null, day, start, end, room: 'R1', creditHours: 3, ...more });
 const mine = [{ id: 's1', name: 'Database Systems', code: 'DB', schedule: [{ day: 'Tuesday', start: '11:00', end: '12:30' }] }];
@@ -23,6 +23,12 @@ test('an item the server knows is only named; cards are sent as their deck, not 
   expect(toSave({ id: 'i1', kind: 'file', name: 'a' })).toEqual({ id: 'i1' });
   expect(toSave({ kind: 'cards', deckId: 'd1', name: 'x', count: 2 })).toEqual({ kind: 'cards', deckId: 'd1' });
   expect(toSave({ kind: 'file', name: 'a.pdf', size: 3, file: { type: 'application/pdf' } })).toEqual({ kind: 'file', name: 'a.pdf', size: 3, mime: 'application/pdf' });
+});
+
+test('things the server forgot are sent again as new, or left out when they cannot be', () => {
+  const items = [{ id: 'a', kind: 'file', name: 'old' }, { id: 'b', kind: 'file', file: {} }, { id: 'c', kind: 'cards', deckId: 'd' }, { kind: 'timetable' }];
+  expect(stillGood(items).map((i) => [i.kind, i.id])).toEqual([['file', undefined], ['cards', undefined], ['timetable', undefined]]);
+  expect(stillGood(items, [{ id: 'a' }]).map((i) => i.id)).toEqual(['a', undefined, undefined, undefined]);
 });
 
 test('classes are in the order of the week', () => {

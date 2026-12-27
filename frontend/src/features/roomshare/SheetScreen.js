@@ -2,12 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarDays, FolderOpen, Image as ImageIcon, Layers, Radio, TriangleAlert, X } from 'lucide-react';
 import { Button, Modal, cx } from '../../components/ui';
+import { useUser } from '../../components/auth/UserContext';
 import { PageLoading } from '../../components/common/LoadingSpinner';
 import { roomShareAPI } from '../../services/api';
 import AddModal from './AddModal';
 import { shrinkPhoto } from './shrinkPhoto';
 import { Head, ItemRow, Paper } from './parts';
-import { MAX_BYTES, MAX_ITEMS, TIMES, itemText, sizeText, toSave } from './roomShare';
+import { MAX_BYTES, MAX_ITEMS, TIMES, itemText, sizeText, stillGood, toSave } from './roomShare';
 
 const RULES_KEY = 'focusflow:room-share-rules';
 const RULES = [
@@ -15,6 +16,8 @@ const RULES = [
   ['Be kind', 'Nothing rude, unsafe or fake.'],
   ['Report what looks wrong', 'You can report a share and block the person.'],
 ];
+// A changed sheet that is not shared yet, kept while the student looks at another page. Gone when the app is closed.
+let draft = null; // { who, sheet }
 let lastKey = 0;
 const withKey = (item) => ({ ...item, key: item.id || `new-${lastKey += 1}` });
 
@@ -29,18 +32,19 @@ function useThumb(file) {
   return url;
 }
 
-function SheetItem({ item, onRemove }) {
+function SheetItem({ item, onRemove, disabled }) {
   const thumb = useThumb(item.file);
   return (
     <ItemRow item={item} text={itemText(item)} className="bg-surface rounded-2xl shadow-neu-sm">
       {thumb && <img src={thumb} alt="" className="w-14 h-10 rounded-lg object-cover" />}
-      <button type="button" onClick={onRemove} aria-label={`Remove ${item.name}`} className="w-10 h-10 shrink-0 grid place-items-center rounded-full text-ink hover:bg-focus/10"><X size={16} /></button>
+      <button type="button" onClick={onRemove} disabled={disabled} aria-label={`Remove ${item.name}`} className="w-10 h-10 shrink-0 grid place-items-center rounded-full text-ink hover:bg-focus/10"><X size={16} /></button>
     </ItemRow>
   );
 }
 
 export default function SheetScreen() {
   const navigate = useNavigate();
+  const { userEmail } = useUser();
   const [sheet, setSheet] = useState(null); // { note, minutes, items, open }
   const [canSendFiles, setCanSendFiles] = useState(true);
   const [problem, setProblem] = useState(null); // { title, text }
@@ -50,19 +54,27 @@ export default function SheetScreen() {
   const [over, setOver] = useState(false);
   const fileRef = useRef(null);
   const photoRef = useRef(null);
-  const set = (change) => setSheet((s) => ({ ...s, ...(typeof change === 'function' ? change(s) : change) }));
+  const changed = useRef(false);
+  const set = (change) => {
+    changed.current = true;
+    setSheet((s) => ({ ...s, ...(typeof change === 'function' ? change(s) : change) }));
+  };
+  useEffect(() => { if (changed.current) draft = { who: userEmail, sheet }; }, [sheet, userEmail]);
 
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     let left = false;
     roomShareAPI.mine().then(({ room, files }) => {
       if (left) return;
       setCanSendFiles(files);
-      setSheet(room ? { note: room.note, minutes: room.minutes, open: room.open, items: room.items.map(withKey) } : { note: '', minutes: 10, open: false, items: [] });
+      const kept = draft?.who === userEmail ? draft.sheet : null;
+      if (kept) setSheet({ ...kept, open: Boolean(room?.open), items: stillGood(kept.items, room?.items) });
+      else setSheet(room ? { note: room.note, minutes: room.minutes, open: room.open, items: room.items.map(withKey) } : { note: '', minutes: 10, open: false, items: [] });
     }).catch((e) => { if (!left) setProblem({ title: 'Room share did not open', text: e.message, whole: true }); });
     return () => { left = true; };
-  }, []);
+  }, [tries, userEmail]);
 
-  if (problem?.whole) return <><Head title="Your sheet" onBack={() => navigate('/room-share')} /><p role="alert" className="text-muted">{problem.text}</p></>;
+  if (problem?.whole) return <><Head title="Your sheet" onBack={() => navigate('/room-share')} /><p role="alert" className="mb-4 text-muted">{problem.text}</p><Button onClick={() => { setProblem(null); setTries((n) => n + 1); }}>Try again</Button></>;
   if (!sheet) return <PageLoading message="Opening your sheet…" />;
 
   const addItems = (list) => {
@@ -72,12 +84,15 @@ export default function SheetScreen() {
 
   async function addFiles(chosen) {
     const list = Array.from(chosen || []);
-    if (!list.length) return;
+    if (!list.length || busy) return;
     if (!canSendFiles) {
       setProblem({ title: 'Files are not switched on yet', text: 'You can share text, flashcards and your timetable.' });
       return;
     }
-    const ready = await Promise.all(list.map(shrinkPhoto));
+    setBusy('Preparing…');
+    const ready = [];
+    for (const file of list) ready.push(await shrinkPhoto(file)); // one by one: ten large photos at once are too much for a phone
+    setBusy('');
     const good = ready.filter((f) => f.size > 0 && f.size <= MAX_BYTES);
     addItems(good.map((file) => ({ kind: 'file', name: file.name, size: file.size, file })));
     const big = ready.find((f) => f.size > MAX_BYTES);
@@ -92,7 +107,7 @@ export default function SheetScreen() {
     try {
       const saved = await roomShareAPI.save({ note: sheet.note, minutes: sheet.minutes, items: items.map(toSave) });
       // From here on the server knows every item, so a second try does not add them twice.
-      items = saved.room.items.map((item, i) => ({ ...item, file: items[i].file, key: items[i].key }));
+      items = saved.room.items.map((item, i) => ({ ...item, file: items[i].file, deckId: items[i].deckId, key: items[i].key }));
       set({ items, open: saved.room.open });
       const waiting = items.map((item, i) => [item.file, saved.uploads[i]]).filter(([, address]) => address);
       const lost = waiting.find(([file]) => !file);
@@ -102,9 +117,18 @@ export default function SheetScreen() {
         await roomShareAPI.sendFile(waiting[i][1], waiting[i][0]);
       }
       await roomShareAPI.open();
+      changed.current = false;
+      draft = null;
       navigate('/room-share/open', { replace: true });
     } catch (e) {
       setBusy('');
+      if (e.code === 'ROOM_CLOSED') {
+        const good = stillGood(items);
+        const lost = items.filter((i) => !good.some((g) => g.key === i.key)).map((i) => i.name);
+        set({ items: good, open: false });
+        setProblem({ title: 'The room had closed', text: `Its time was up. Your text is still here, so you can open a new room.${lost.length ? ` Add again first: ${lost.join(', ')}.` : ''}` });
+        return;
+      }
       setProblem({ title: sheet.open ? 'Your changes were not shared' : 'The room did not open', text: e.message });
     }
   }
@@ -129,7 +153,7 @@ export default function SheetScreen() {
     <>
       <Head title="Your sheet" subtitle="Type or paste anything, then add your files." onBack={() => navigate(sheet.open ? '/room-share/open' : '/room-share')} />
       <div className="grid lg:grid-cols-[1.35fr_1fr] gap-4 lg:gap-6 items-start">
-        <Paper onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop} className={cx(over && 'ring-2 ring-focus-ring')}>
+        <Paper data-keep-page="" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop} className={cx(over && 'ring-2 ring-focus-ring')}>
           <textarea
             aria-label="Your text" value={sheet.note} maxLength={20000} disabled={Boolean(busy)}
             onChange={(e) => set({ note: e.target.value })} onPaste={paste}
@@ -140,7 +164,7 @@ export default function SheetScreen() {
           {sheet.items.length > 0 && (
             <ul className="space-y-2 mt-2">
               {sheet.items.map((item) => (
-                <li key={item.key}><SheetItem item={item} onRemove={() => { setProblem(null); set((s) => ({ items: s.items.filter((x) => x !== item) })); }} /></li>
+                <li key={item.key}><SheetItem item={item} disabled={Boolean(busy)} onRemove={() => { setProblem(null); set((s) => ({ items: s.items.filter((x) => x !== item) })); }} /></li>
               ))}
             </ul>
           )}

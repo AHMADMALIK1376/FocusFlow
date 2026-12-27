@@ -7,12 +7,14 @@ const files = require('../services/roomFiles');
 const { removeRoom } = require('../services/roomSweep');
 
 const MISSING_TABLE = '42P01';
+const ALREADY_THERE = '23505';
 const MINUTES = [10, 30, 60];
 const MAX_ITEMS = 10;
 const MAX_NOTE = 20000;
 const MAX_CARDS = 500;
 const MAX_PEOPLE = 100;
 const PICTURES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+const OTHER_WINDOW = 'Your sheet changed in another window. Go back and open it again.';
 const REASONS = ['rude', 'unsafe', 'spam', 'stolen', 'other'];
 
 class Refusal extends Error {
@@ -21,16 +23,26 @@ class Refusal extends Error {
 const CLOSED = () => new Refusal(410, 'This room has closed.', 'ROOM_CLOSED');
 
 // Opens the connection, answers with what `work` returns, and turns problems into plain words.
+// `work` may return a function: it runs after the connection is given back, so that a whole class asking for files
+// does not hold the few connections there are while the file store answers.
 const route = (work) => async (req, res) => {
   let connection;
   try {
     connection = await getConnection();
-    res.json(await work(connection, req, req.user.userId));
+    let answer = await work(connection, req, req.user.userId);
+    if (typeof answer === 'function') {
+      const done = connection;
+      connection = null;
+      await done.close();
+      answer = await answer();
+    }
+    res.json(answer);
   } catch (err) {
     if (err instanceof Refusal) return res.status(err.status).json({ error: err.message, code: err.code });
     if (err && err.code === MISSING_TABLE) {
       return res.status(503).json({ error: 'Room share needs a database update: run scripts/migrate-room-share.js.', code: 'NOT_SET_UP' });
     }
+    if (err && err.code === ALREADY_THERE) return res.status(409).json({ error: OTHER_WINDOW });
     console.error('Room share error:', err);
     res.status(500).json({ error: 'Room share could not do that. Please try again.' });
   } finally {
@@ -51,13 +63,18 @@ function toItem(r) {
   const item = { id: r.ITEM_ID, kind: r.KIND, name: r.NAME };
   if (r.KIND === 'file') return { ...item, size: Number(r.SIZE_BYTES) || 0, picture: PICTURES.includes(r.MIME) };
   const data = JSON.parse(r.DATA);
-  if (r.KIND === 'cards') return { ...item, count: data.length, preview: data.slice(0, 3).map((c) => c.front) };
+  if (r.KIND === 'cards') return { ...item, count: data[0], preview: data.slice(1).filter((front) => front != null) };
   return { ...item, count: data.length, classes: data };
 }
 
+// Cards come as [how many, the first three fronts]: everyone in the room asks every few seconds, and a deck can be long.
 async function itemsOf(connection, roomId, onlyReady) {
   const r = await connection.execute(
-    `SELECT item_id, kind, name, size_bytes, mime, data, ready FROM ROOM_SHARE_ITEMS
+    `SELECT item_id, kind, name, size_bytes, mime, ready,
+       CASE WHEN kind = 'cards' THEN CAST(json_build_array(json_array_length(CAST(data AS JSON)),
+         LEFT(CAST(data AS JSON)->0->>'front', 300), LEFT(CAST(data AS JSON)->1->>'front', 300), LEFT(CAST(data AS JSON)->2->>'front', 300)) AS TEXT)
+       ELSE data END AS data
+     FROM ROOM_SHARE_ITEMS
      WHERE room_id = :roomId ${onlyReady ? 'AND ready = 1' : ''} ORDER BY position`,
     { roomId }
   );
@@ -160,12 +177,13 @@ exports.save = route(async (connection, req, userId) => {
   if (!note.trim() && !items.length) throw new Refusal(400, 'Put something on your sheet first.');
 
   let room = await myRoom(connection, userId);
+  if (!room && items.some((i) => i.id)) throw CLOSED(); // its time ran out while it was being changed
   const had = room ? await itemsOf(connection, room.ROOM_ID, false) : [];
   // Everything is checked before anything is changed.
   const plan = [];
   for (const wanted of items) {
     const old = wanted.id && had.find((h) => h.ITEM_ID === wanted.id);
-    if (wanted.id && !old) throw new Refusal(409, 'Your sheet changed in another window. Open it again.');
+    if (wanted.id && !old) throw new Refusal(409, OTHER_WINDOW);
     plan.push(old ? { old } : { fresh: await newItem(connection, userId, wanted) });
   }
 
@@ -188,7 +206,8 @@ exports.save = route(async (connection, req, userId) => {
   if (goneFiles.length && files.enabled()) await files.remove(goneFiles);
   for (const g of gone) await connection.execute('DELETE FROM ROOM_SHARE_ITEMS WHERE item_id = :id', { id: g.ITEM_ID });
 
-  const uploads = [];
+  const ids = [];
+  const missing = []; // for each item: true when its file is still to come
   for (let i = 0; i < plan.length; i++) {
     const { old, fresh } = plan[i];
     const id = old ? old.ITEM_ID : generateId();
@@ -201,10 +220,17 @@ exports.save = route(async (connection, req, userId) => {
         { id, roomId, kind: fresh.kind, name: fresh.name, size: fresh.size, mime: fresh.mime, data: fresh.data, i, ready: fresh.kind === 'file' ? 0 : 1 }
       );
     }
-    const missing = old ? old.KIND === 'file' && !old.READY : fresh.kind === 'file';
-    uploads.push(missing ? await files.uploadLink(`${roomId}/${id}`) : null);
+    ids.push(id);
+    missing.push(old ? old.KIND === 'file' && !old.READY : fresh.kind === 'file');
   }
-  return { ...(await showMine(connection, await myRoom(connection, userId))), uploads };
+  const mine = await showMine(connection, { ...room, NOTE: note, MINUTES: minutes });
+  return async () => {
+    // On a second try some files may have arrived already. The file store gives no new link for those.
+    const again = plan.some((p, i) => p.old && missing[i]);
+    const there = again ? await files.arrived(roomId) : {};
+    const uploads = await Promise.all(ids.map((id, i) => (missing[i] && !(id in there) ? files.uploadLink(`${roomId}/${id}`) : null)));
+    return { ...mine, uploads };
+  };
 });
 
 // POST /api/room-share/mine/open — checks that the files arrived, then opens the room (or shows the edited sheet).
@@ -325,7 +351,7 @@ exports.link = route(async (connection, req, userId) => {
   const room = await visit(connection, req, userId, true);
   const item = await itemIn(connection, room, req.params.itemId, 'file');
   const show = req.query.show === '1' && PICTURES.includes(item.MIME);
-  return { url: await files.downloadLink(`${room.ROOM_ID}/${item.ITEM_ID}`, show ? null : item.NAME) };
+  return async () => ({ url: await files.downloadLink(`${room.ROOM_ID}/${item.ITEM_ID}`, show ? null : item.NAME) });
 });
 
 // POST /api/room-share/rooms/:roomId/items/:itemId/add  { subjectId? } — a copy of the cards as a deck of their own.

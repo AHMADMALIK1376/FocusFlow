@@ -14,8 +14,9 @@ import ErrorScreen, { PrimaryAction } from "./ErrorScreen";
 
 export const RETRY_SECONDS = 15;
 
-// Room share keeps its page while the connection is gone: chosen files would be lost by a reload, and the page
-// catches up by itself.
+// A page that holds something not sent yet (the Room share sheet with its chosen files) is marked data-keep-page:
+// a reload would lose it.
+const keepPage = () => Boolean(document.querySelector("[data-keep-page]"));
 const inRoomShare = () => window.location.pathname.startsWith("/room-share");
 const reload = () => window.location.reload();
 
@@ -39,7 +40,7 @@ export default function ConnectionGate({ onRecover = reload }) {
     setChecking(false);
     if (ok) {
       if (statusRef.current !== "ok") {
-        if (inRoomShare()) setStatus("ok");
+        if (keepPage()) setStatus("ok");
         else onRecover();
       }
     } else {

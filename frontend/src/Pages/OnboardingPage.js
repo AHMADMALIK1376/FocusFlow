@@ -82,8 +82,8 @@ export default function OnboardingPage() {
     dashboardName: "",
   });
 
-  // Only for a brand new account; anyone else who lands here goes to the dashboard.
-  if (!needsOnboarding()) return <Navigate to="/dashboard" replace />;
+  // Only for a brand new account; anyone else who lands here goes on. Finishing the set-up passes here too.
+  if (!needsOnboarding()) return <Navigate to={pageAfterSignIn()} replace />;
 
   const patch = (k, v) => setDraft((p) => ({ ...p, [k]: v }));
   const goNext = () => { setDir(1); setStep((s) => Math.min(STEPS - 1, s + 1)); };

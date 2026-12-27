@@ -8,12 +8,14 @@ import { itemText } from './roomShare';
 export default function AddModal({ open, onClose, onAdd, already }) {
   const [choices, setChoices] = useState(null);
   const [picked, setPicked] = useState([]);
+  const [problem, setProblem] = useState('');
 
   useEffect(() => {
     if (!open) return undefined;
     let left = false;
     setPicked([]);
     setChoices(null);
+    setProblem('');
     Promise.all([flashcardAPI.getDecks(), subjectAPI.getAll()]).then(([decks, subjects]) => {
       if (left) return;
       const classes = subjects.filter((s) => !s.isArchived).reduce((n, s) => n + (s.schedule || []).length, 0);
@@ -21,7 +23,7 @@ export default function AddModal({ open, onClose, onAdd, already }) {
         ...decks.filter((d) => d.cardCount > 0).map((d) => ({ kind: 'cards', deckId: d.id, name: d.name, count: d.cardCount })),
         ...(classes ? [{ kind: 'timetable', name: 'My whole week', count: classes }] : []),
       ]);
-    }).catch(() => { if (!left) setChoices([]); });
+    }).catch((e) => { if (!left) setProblem(e.message); });
     return () => { left = true; };
   }, [open]);
 
@@ -32,7 +34,7 @@ export default function AddModal({ open, onClose, onAdd, already }) {
   return (
     <Modal open={open} onClose={onClose} title="Add to your sheet" trapFocus>
       <p className="-mt-3 mb-3 text-sm text-muted">Pick one or more.</p>
-      {!choices ? <p className="py-6 text-center text-muted">Loading…</p> : !list.length ? (
+      {problem ? <p role="alert" className="py-6 text-center font-bold text-focus-ink">{problem}</p> : !choices ? <p className="py-6 text-center text-muted">Loading…</p> : !list.length ? (
         <p className="py-6 text-center text-muted">There are no flashcards or classes to add yet.</p>
       ) : (
         <ul className="max-h-[50vh] overflow-y-auto divide-y divide-[rgb(var(--ink)/0.07)]">

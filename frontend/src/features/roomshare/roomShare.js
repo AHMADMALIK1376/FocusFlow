@@ -26,6 +26,12 @@ export const toSave = (item) => {
   return item.kind === 'cards' ? { kind: 'cards', deckId: item.deckId } : { kind: 'timetable' };
 };
 
+// When the room is gone, or an item was taken off in another window, the server no longer knows it. What can be sent
+// again stays on the sheet as new; a file from an earlier visit cannot.
+export const stillGood = (items, known = []) => items
+  .filter((i) => !i.id || known.some((k) => k.id === i.id) || i.file || i.deckId || i.kind === 'timetable')
+  .map((i) => (!i.id || known.some((k) => k.id === i.id) ? i : { ...i, id: undefined }));
+
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const dayOf = (day) => DAYS.indexOf(String(day || '').slice(0, 3).toLowerCase());
 export const shortDay = (day) => String(day || '').slice(0, 3);

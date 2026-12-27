@@ -5,10 +5,13 @@ const files = require('./roomFiles');
 
 const MISSING_TABLE = '42P01';
 
+// What is really there, not what the rows say: a file can arrive for an item that was just taken off the sheet.
+const emptyRoom = async (roomId) => files.remove(Object.keys(await files.arrived(roomId)).map((id) => `${roomId}/${id}`));
+
 async function removeRoom(connection, roomId) {
   await connection.execute(`UPDATE ROOM_SHARES SET expires_at = NOW() WHERE room_id = :roomId`, { roomId });
-  const items = await connection.execute(`SELECT item_id FROM ROOM_SHARE_ITEMS WHERE room_id = :roomId AND kind = 'file'`, { roomId });
-  if (items.rows.length && files.enabled()) await files.remove(items.rows.map((i) => `${roomId}/${i.ITEM_ID}`));
+  const items = await connection.execute(`SELECT 1 FROM ROOM_SHARE_ITEMS WHERE room_id = :roomId AND kind = 'file' LIMIT 1`, { roomId });
+  if (items.rows.length && files.enabled()) await emptyRoom(roomId);
   await connection.execute(`DELETE FROM ROOM_SHARES WHERE room_id = :roomId`, { roomId });
 }
 
@@ -27,8 +30,33 @@ async function removeWhere(where, binds) {
   }
 }
 
-// Rooms whose time is up, and sheets that were never opened.
-const sweepRooms = () => removeWhere(`expires_at <= NOW() OR (expires_at IS NULL AND created_at < NOW() - INTERVAL '2 hours')`, {});
+// Files whose room is gone: one that was still on its way when the room closed, or an account deleted while the file
+// store was down.
+const LEFT_BEHIND_MS = 60 * 60 * 1000;
+let lastLook = 0;
+async function removeLeftBehind(now) {
+  if (!files.enabled() || now - lastLook < LEFT_BEHIND_MS) return;
+  lastLook = now;
+  let connection;
+  try {
+    const ids = await files.rooms();
+    if (!ids.length) return;
+    connection = await getConnection();
+    const known = await connection.execute('SELECT room_id FROM ROOM_SHARES WHERE room_id = ANY(:ids)', { ids });
+    const there = new Set(known.rows.map((r) => r.ROOM_ID));
+    for (const id of ids) if (!there.has(id)) await emptyRoom(id);
+  } catch (err) {
+    if (err.code !== MISSING_TABLE) console.error('Room files left behind not deleted yet:', err.message);
+  } finally {
+    if (connection) await connection.close();
+  }
+}
+
+// Rooms whose time is up, sheets that were never opened, and once an hour what was left behind.
+async function sweepRooms(now = Date.now()) {
+  await removeWhere(`expires_at <= NOW() OR (expires_at IS NULL AND created_at < NOW() - INTERVAL '2 hours')`, {});
+  await removeLeftBehind(now);
+}
 // Before an account is deleted: its files would otherwise stay behind with nobody to delete them.
 const removeRoomsOf = (userId) => removeWhere('user_id = :userId', { userId });
 
