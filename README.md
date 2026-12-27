@@ -79,6 +79,12 @@ All data is saved per account in a PostgreSQL database, so it's the same on your
 | **Notes** | *Not in v1 — see "v1 feature flags" below.* Quick notes with simple Markdown-style formatting. |
 | **Flashcards** | Decks of question-and-answer cards, which can belong to a subject, studied with **Leitner spaced repetition**. A correct answer moves a card up a box (due again in 1, 3, 7 or 14 days); a wrong answer sends it back to box 1. |
 
+### Share
+
+| Feature | What it does |
+|---|---|
+| **Room share** (`/room-share`) | Share a sheet with the people in your room: text, photos, PDFs and other files (5 MB each), flashcards and your timetable. A six-digit code and a QR code show on your screen and change every 15 seconds; others scan or type it, and you let them in. The room closes after 10 minutes, 30 minutes or an hour, and everything in it is deleted. Needs internet. |
+
 ### Plan
 
 | Feature | What it does |
@@ -346,6 +352,7 @@ The Google button uses the OAuth client ID set in `frontend/src/Pages/Authpage.j
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | No | Turn on web push. Without them, push is skipped and email still works. |
 | `ALLOWED_ORIGINS` | No | Extra websites allowed to call the API, comma separated. In production only these and `APP_URL` are allowed. |
 | `VAPID_SUBJECT` | No | Contact for the push service, for example `mailto:you@example.com` |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | For files in Room share | The Supabase project address and a secret key (Project Settings, API Keys). Only on the server. Without them Room share still shares text, flashcards and timetables. Set them, then run `node scripts/migrate-room-share.js`, which also makes the private `room-share` bucket. |
 | `DEFAULT_TZ` | No | Default reminder timezone. Defaults to `Asia/Karachi`. |
 | `NODE_ENV` | No | `development` or `production` |
 

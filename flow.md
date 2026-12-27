@@ -359,6 +359,13 @@ The days of the year, the cameras and the shapes come from `features/attendance/
 6. `DaysOffPanel` and `MovedClassesPanel` are folders; their + buttons toggle their own forms, Public holidays calls `importHolidays`.
 7. `SubjectBreakdown` sorts the overview's subjects, draws each row's beads from `subjectBeads()`, and caps the list at `VISIBLE_SUBJECTS` rows. Hover or focus on a row sets `pop`; `popPlacement()` puts `SubjectPop` below the row (above it when there is no room) as a fixed card, so the scrolling list does not clip it. Scrolling the list closes it.
 
+## Room share (`Pages/RoomSharePage.js`, 27 Dec 2026)
+1. **Sharing:** `/room-share/sheet` (`SheetScreen`) → `PUT /api/room-share/mine` saves the text and items and answers with one upload link per file → `sendFile()` puts each file in the private Supabase bucket → `POST /mine/open` checks with `roomFiles.arrived()` that they are there and starts the clock → `/room-share/open`.
+2. **The code:** `OpenScreen` asks `GET /mine` every 3 seconds and at the moment the code changes. `codeNow()` (`backend/utils/roomCode.js`) makes it from the room's secret and the time.
+3. **Joining:** the QR code opens `/room-share/join?code=…`. Signed out: `ProtectedRoute` → `rememberPage()` → sign in → `pageAfterSignIn()`. `POST /join` finds the room with `codeFits()` and adds a waiting person → `/room-share/room/:id` (`RoomScreen`) asks every 3 seconds → the sharer's "Let in" (`POST /mine/people`) → the sheet shows, and is asked for every 8 seconds.
+4. **Getting:** a file → `GET /rooms/:id/items/:itemId/link` → a link for 2 minutes → the browser downloads it from Supabase. Cards → `POST …/add` makes a new deck. Classes → `standing()` and `planClasses()` (`features/roomshare/roomShare.js`) → the normal subject calls.
+5. **Closing:** "Stop sharing", the end of the time, or deleting the account → `removeRoom()` (`services/roomSweep.js`): files first, then the rows. `sweepRooms()` runs with the reminder job.
+
 ## Responsive layout
 `Layout` shows `Sidebar` from `lg` and `MobileTabBar` (with the More sheet) below it. Pages sit in one column on phones and widen at `md`/`lg`/`xl`. Signed-out pages render a phone-only header and switch link (`md:hidden`) and the sliding two-panel card from `md`. Modals cap at 90dvh and scroll inside. Wide charts scroll inside their card.
 

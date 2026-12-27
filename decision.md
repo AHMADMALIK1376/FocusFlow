@@ -6,6 +6,18 @@ Update this file with every change.
 
 ---
 
+## 2026-12-27 — Room share on the website
+- **A room is held by a code that changes and by the sharer's yes** (`docs/superpowers/specs/2026-12-27-room-share-website.md`). A website cannot know who is in the same room, so the six digits change every 15 seconds and the sharer lets each person in by name. Rejected: location (the website would have to ask for it, and it cannot tell two rooms apart) and one code that stays (it would be passed on in a chat).
+- **The code is worked out from a secret and the time**, not stored. Two rooms that happen to show the same code at the same moment let nobody in; the next code differs. Five wrong codes in 15 minutes stop that account.
+- **Files go straight between the browser and a private Supabase bucket** with links that end soon. Rejected: through Render (its free server is small and slow) and in the database (500 MB in all). The server checks that a file arrived before anyone sees it, and the bucket itself refuses more than 5 MB. Without the two Supabase settings the rest still works.
+- **Everything is deleted when the room closes.** The minute job and `/api/cron/tick` remove what is left. A room whose files cannot be deleted stays closed and is tried again. A report keeps the text and the names of the files, not the files.
+- **The pages ask every 3 to 8 seconds.** Rejected: web sockets (a second kind of connection that Vercel's pass-through does not carry).
+- **Cards and classes are read from the sharer's account by the server**, not from the page. The other student gets a copy: cards start in box 1, and a class that clashes is not ticked.
+- **A scanned QR code survives signing in** (`services/afterSignIn.js`), for this tab only. The code is dropped once it is old.
+- **Losing the connection in Room share does not reload the page**, because chosen files would be lost.
+- **New package: `qrcode-generator`** (MIT, no dependencies). Rejected: a QR picture from an outside website, which would see every code.
+- **The start page says phone-to-phone sharing "is coming to the Android app"**, because it is not there yet.
+
 ## 2026-12-27 — Room share: a test app first
 - **A small separate app tries the risky parts on three phones before Room share is built** (`docs/superpowers/specs/2026-12-27-room-share-test.md`): the Bluetooth signal, the notification with the app closed, and sending with no internet. It has its own name and id, so it sits beside FocusFlow and friends need no account. Rejected: a hidden page in FocusFlow (friends would have to sign up, and it could be shipped by mistake).
 - **Phone to phone goes through Google's Nearby Connections**: free, no internet, and it chooses Bluetooth or direct Wi-Fi itself. Rejected: our own Wi-Fi Direct or Bluetooth transfer (much more code, and phones differ a lot).
