@@ -6,6 +6,13 @@ Update this file with every change.
 
 ---
 
+## 2026-12-27 — Room share: a test app first
+- **A small separate app tries the risky parts on three phones before Room share is built** (`docs/superpowers/specs/2026-12-27-room-share-test.md`): the Bluetooth signal, the notification with the app closed, and sending with no internet. It has its own name and id, so it sits beside FocusFlow and friends need no account. Rejected: a hidden page in FocusFlow (friends would have to sign up, and it could be shipped by mistake).
+- **Phone to phone goes through Google's Nearby Connections**: free, no internet, and it chooses Bluetooth or direct Wi-Fi itself. Rejected: our own Wi-Fi Direct or Bluetooth transfer (much more code, and phones differ a lot).
+- **The code decides who comes in, not the signal**: Bluetooth passes through walls. Six digits, new every 15 seconds, the one before still works, five wrong tries lock the door. Rejected: signal strength as the test (it differs per phone and pocket), and sound (needs the microphone).
+- **The signal carries only a room number and a short first name**, never what is shared, and the phones that listen send nothing.
+- **Hearing a room with the app closed needs Android 12 or newer**: older versions want location allowed all the time.
+
 ## 2026-12-27 — Android app: the website's pages, page by page
 - **Subjects, a subject's page, Exams & Deadlines, Deep Flow (timer), Attendance skyline and Daily Routine now have the website's phone layout**, as the owner asked with screenshots. The app keeps its own bottom bar and has no top bar. Assignments and Week stay in the Plan tab, above Exams & Deadlines.
 - **Nothing in a card scrolls sideways.** Where the website lets a phone swipe, the app makes it fit: the skyline is always as wide as its card, a full year is two pictures (January to June, July to December), and the exam calendar shows a coloured mark per item and lists a tapped day under it. Rejected: the same swipe, which the owner did not want.
