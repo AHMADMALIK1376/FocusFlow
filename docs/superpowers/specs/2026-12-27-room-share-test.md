@@ -9,7 +9,7 @@ A separate small app, "Room share test" (`com.ahmadmalik.focusflow.roomtest`), b
 `EXPO_PUBLIC_ROOM_TEST=1`. It installs beside FocusFlow, needs no account and never talks to the server.
 
 ## Parts
-- `mobile/modules/room` (Kotlin, meant to be kept for the real feature): the Bluetooth signal (`Signal.kt`), hearing it
+- `mobile/room-module` (Kotlin, meant to be kept for the real feature): the Bluetooth signal (`Signal.kt`), hearing it
   with the app closed and the notification (`SignalReceiver.kt`), and Google Nearby Connections (`RoomModule.kt`).
 - `mobile/src/lib/room.js` (kept): the rules. Six digits, new every 15 seconds, the previous one still works, five wrong
   tries lock the door, permissions per Android version.
@@ -20,8 +20,7 @@ A separate small app, "Room share test" (`com.ahmadmalik.focusflow.roomtest`), b
 - The lock counts wrong codes per connection. The real feature must also hold for someone who connects again.
 - The room's number is sent openly, so another phone could pretend to be the room and catch a typed code. Such a phone shows
   up as a second line here. The real feature must tie the code to the connection instead of sending it as plain text.
-- `modules/room` is built into every app from `mobile/`, so FocusFlow would ask for Bluetooth too. Not to be merged before
-  Room share itself is in FocusFlow.
+- `room-module` is copied into `modules/` only by its own build, so FocusFlow does not get it or its Bluetooth permissions yet.
 - The sharer keeps the app open. There is no background service.
 - After the phone restarts, "Receive nearby" works again only once the app has been opened.
 - With three phones, at most two people receive at once.

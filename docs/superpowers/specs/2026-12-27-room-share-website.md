@@ -23,5 +23,6 @@ Someone in the room can still read the code out to a friend elsewhere. The frien
 
 ## Left out for now
 - Anything that needs the Android app: "This room is offline" and "Get this one in the Android app".
+- Reporting after the room has closed.
 - A page to read reports or undo a block. Reports are rows in `ROOM_SHARE_REPORTS`; the owner reads them in Supabase.
 - Changing the sheet together. Only the sharer edits.

@@ -10,11 +10,13 @@ Update this file with every change.
 - **A room is held by a code that changes and by the sharer's yes** (`docs/superpowers/specs/2026-12-27-room-share-website.md`). A website cannot know who is in the same room, so the six digits change every 15 seconds and the sharer lets each person in by name. Rejected: location (the website would have to ask for it, and it cannot tell two rooms apart) and one code that stays (it would be passed on in a chat).
 - **The code is worked out from a secret and the time**, not stored. Two rooms that happen to show the same code at the same moment let nobody in; the next code differs. Five wrong codes in 15 minutes stop that account.
 - **Files go straight between the browser and a private Supabase bucket** with links that end soon. Rejected: through Render (its free server is small and slow) and in the database (500 MB in all). The server checks that a file arrived before anyone sees it, and the bucket itself refuses more than 5 MB. Without the two Supabase settings the rest still works.
-- **Everything is deleted when the room closes.** The minute job and `/api/cron/tick` remove what is left. A room whose files cannot be deleted stays closed and is tried again. A report keeps the text and the names of the files, not the files.
+- **Everything is deleted when the room closes.** The minute job and `/api/cron/tick` remove what is left, and once an hour any file whose room no longer exists. A room whose files cannot be deleted stays closed and is tried again. A report keeps the text and the names of the files, not the files.
 - **The pages ask every 3 to 8 seconds.** Rejected: web sockets (a second kind of connection that Vercel's pass-through does not carry).
 - **Cards and classes are read from the sharer's account by the server**, not from the page. The other student gets a copy: cards start in box 1, and a class that clashes is not ticked.
+- **An unfinished sheet is kept in memory** while the student looks at another page, and also when the room ran out during an edit. Rejected: keeping it in the browser's storage (files do not fit there, and it would stay on a shared computer).
+- **Known limit: a report works only while the room is open.** Someone could share something bad and close at once. Accepting reports afterwards means keeping what was shared for a while, which is the owner's choice.
 - **A scanned QR code survives signing in** (`services/afterSignIn.js`), for this tab only. The code is dropped once it is old.
-- **Losing the connection in Room share does not reload the page**, because chosen files would be lost.
+- **Losing the connection on the sheet does not reload the page** (`data-keep-page`), because chosen files would be lost. Other pages still reload, so that data that did not load comes back.
 - **New package: `qrcode-generator`** (MIT, no dependencies). Rejected: a QR picture from an outside website, which would see every code.
 - **The start page says phone-to-phone sharing "is coming to the Android app"**, because it is not there yet.
 
@@ -23,6 +25,7 @@ Update this file with every change.
 - **Phone to phone goes through Google's Nearby Connections**: free, no internet, and it chooses Bluetooth or direct Wi-Fi itself. Rejected: our own Wi-Fi Direct or Bluetooth transfer (much more code, and phones differ a lot).
 - **The code decides who comes in, not the signal**: Bluetooth passes through walls. Six digits, new every 15 seconds, the one before still works, five wrong tries lock the door. Rejected: signal strength as the test (it differs per phone and pocket), and sound (needs the microphone).
 - **The signal carries only a room number and a short first name**, never what is shared, and the phones that listen send nothing.
+- **The phone part sits in `mobile/room-module`, not in `modules/`**, and only the test build copies it there. Everything in `modules/` goes into FocusFlow, which would then ask for Bluetooth for nothing.
 - **Hearing a room with the app closed needs Android 12 or newer**: older versions want location allowed all the time.
 
 ## 2026-12-27 — Android app: the website's pages, page by page
