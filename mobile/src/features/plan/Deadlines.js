@@ -9,8 +9,7 @@ import { countdown, fullDay } from '@/lib/dates';
 import { afterChange } from '@/lib/save';
 import { itemTitle, minutesText, roomText, TYPE_TONE } from '@/lib/study';
 import { useTickExam } from '@/lib/tick';
-import { FONT } from '@/theme/tokens';
-import { Badge, Card, Dot, EmptyState, ListRow, Row, ViewSwitch } from '@/ui/bits';
+import { Badge, Card, Dot, EmptyState, Figure, ListRow, Row, ViewSwitch } from '@/ui/bits';
 import Button from '@/ui/Button';
 import Folder from '@/ui/Folder';
 import { Grid2 } from '@/ui/Screen';
@@ -70,16 +69,10 @@ export function DeadlineSheet({ item, now, onClose }) {
 
 function Numbers({ g }) {
   const open = g.overdue.length + g.today.length + g.week.length + g.later.length;
-  const one = (label, n, unit, c) => (
-    <View style={{ flex: 1, minWidth: 0 }} accessible accessibilityLabel={`${label}: ${n} ${unit}`}>
-      <Txt v="micro" c="muted" style={{ fontFamily: FONT.display, textTransform: 'uppercase', letterSpacing: 0.5 }}>{label}</Txt>
-      <Row style={{ flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 }}><Txt v="stat" c={c} style={{ fontSize: 30, lineHeight: 37 }}>{n}</Txt><Txt v="caption" style={{ fontFamily: FONT.bold }}>{unit}</Txt></Row>
-    </View>
-  );
   return (
     <Card style={{ gap: 14 }}>
-      <Row style={{ gap: 12 }}>{one('Upcoming', open, 'not done', 'brandInk')}{one('This week', g.today.length + g.week.length, 'next 7 days', 'warnInk')}</Row>
-      <Row style={{ gap: 12 }}>{one('Overdue', g.overdue.length, 'past due', 'focusInk')}{one('Done', g.done.length, 'completed', 'successInk')}</Row>
+      <Row style={{ gap: 12 }}><Figure label="Upcoming" value={open} unit="not done" c="brandInk" /><Figure label="This week" value={g.today.length + g.week.length} unit="next 7 days" c="warnInk" /></Row>
+      <Row style={{ gap: 12 }}><Figure label="Overdue" value={g.overdue.length} unit="past due" c="focusInk" /><Figure label="Done" value={g.done.length} unit="completed" c="successInk" /></Row>
     </Card>
   );
 }

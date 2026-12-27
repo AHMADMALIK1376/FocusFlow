@@ -85,7 +85,7 @@ export function Segments({ value, options, onChange, label }) {
   );
 }
 
-// A small switch between two views, each with an icon. options: [{ value, label, icon }]
+// A small switch between two views, with or without icons. options: [{ value, label, icon }]
 export function ViewSwitch({ value, options, onChange, label }) {
   const t = useTheme();
   return (
@@ -96,7 +96,7 @@ export function ViewSwitch({ value, options, onChange, label }) {
           return (
             <Press key={o.value} onPress={() => onChange(o.value)} label={o.label} selected={on} role="tab" hitSlop={4}>
               <Clay fill={on ? 'coral' : 'transparent'} shadow={null} radius={99} style={[{ minHeight: 36, paddingHorizontal: 13, justifyContent: 'center' }, on && { boxShadow: `0 2px 6px ${alpha(t.c.brand, 0.35)}` }]}>
-                <Row style={{ gap: 5 }}><Icon name={o.icon} size={15} c={on ? 'onBrand' : 'muted'} /><Txt v="label" c={on ? 'onBrand' : 'muted'} maxFontSizeMultiplier={1.15} style={{ fontSize: 13 }}>{o.label}</Txt></Row>
+                <Row style={{ gap: 5 }}>{o.icon ? <Icon name={o.icon} size={15} c={on ? 'onBrand' : 'muted'} /> : null}<Txt v="label" c={on ? 'onBrand' : 'muted'} maxFontSizeMultiplier={1.15} style={{ fontSize: 13 }}>{o.label}</Txt></Row>
               </Clay>
             </Press>
           );
@@ -230,6 +230,15 @@ export function Flo({ pose = 'hello', size = 104, still, original }) {
     </Animated.View>
   );
 }
+
+// A big number under a small name, two beside each other in a card.
+export const Figure = ({ label, value, unit, sub, c }) => (
+  <View style={{ flex: 1, minWidth: 0, alignSelf: 'flex-start' }} accessible accessibilityLabel={`${label}: ${value} ${unit}${sub ? `, ${sub}` : ''}`}>
+    <Txt v="micro" c="muted" style={{ fontFamily: FONT.display, textTransform: 'uppercase', letterSpacing: 0.5 }}>{label}</Txt>
+    <Row style={{ flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 }}><Txt v="stat" c={c} style={{ fontSize: 30, lineHeight: 37 }}>{value}</Txt><Txt v="caption" style={{ fontFamily: FONT.bold }}>{unit}</Txt></Row>
+    {sub ? <Txt v="caption" c="muted">{sub}</Txt> : null}
+  </View>
+);
 
 export function EmptyState({ pose = 'book', size = 104, title, text, compact }) {
   return (
