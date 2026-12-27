@@ -14,9 +14,15 @@ import ErrorScreen, { PrimaryAction } from "./ErrorScreen";
 
 export const RETRY_SECONDS = 15;
 
+// A page that holds something not sent yet (the Room share sheet with its chosen files) is marked data-keep-page:
+// a reload would lose it.
+const keepPage = () => Boolean(document.querySelector("[data-keep-page]"));
+const inRoomShare = () => window.location.pathname.startsWith("/room-share");
+const reload = () => window.location.reload();
+
 const isOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
 
-export default function ConnectionGate({ onRecover = () => window.location.reload() }) {
+export default function ConnectionGate({ onRecover = reload }) {
   const [status, setStatus] = useState(() => (isOffline() ? "offline" : "ok")); // ok | offline | down
   const [left, setLeft] = useState(RETRY_SECONDS);
   const [checking, setChecking] = useState(false);
@@ -33,7 +39,10 @@ export default function ConnectionGate({ onRecover = () => window.location.reloa
     busy.current = false;
     setChecking(false);
     if (ok) {
-      if (statusRef.current !== "ok") onRecover();
+      if (statusRef.current !== "ok") {
+        if (keepPage()) setStatus("ok");
+        else onRecover();
+      }
     } else {
       setStatus("down");
       setLeft(RETRY_SECONDS);
@@ -71,8 +80,10 @@ export default function ConnectionGate({ onRecover = () => window.location.reloa
           dial={0}
           dialColor="rgb(var(--sage-deep))"
           dialCenter={<WifiOff size={40} strokeWidth={1.75} className="text-[rgb(var(--sage-deep))]" />}
-          title="You're offline"
-          message="Check your Wi-Fi or mobile data. FocusFlow picks up where you left off as soon as you're back."
+          title={inRoomShare() ? "You are not connected" : "You're offline"}
+          message={inRoomShare()
+            ? "Room share on the website needs internet. Your place is kept, so try again when you are back."
+            : "Check your Wi-Fi or mobile data. FocusFlow picks up where you left off as soon as you're back."}
           actions={<PrimaryAction icon={RotateCw} onClick={check}>Try again</PrimaryAction>}
         />
       ) : (

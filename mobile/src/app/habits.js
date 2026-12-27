@@ -1,0 +1,111 @@
+import React, { useState } from 'react';
+import { View } from 'react-native';
+import { api, del, post, put } from '@/lib/api';
+import { patchData, refresh, useAction, useAll, useNow } from '@/lib/data';
+import { ymd } from '@/lib/dates';
+import { habitStats, habitWeek, studyStreak } from '@/lib/study';
+import { Card, CheckDot, EmptyState, Flo, Row } from '@/ui/bits';
+import Bars from '@/ui/Bars';
+import Button from '@/ui/Button';
+import Clay from '@/ui/Clay';
+import EditWindow from '@/ui/EditWindow';
+import { Field } from '@/ui/Field';
+import Folder, { FTxt, MixCard } from '@/ui/Folder';
+import { ActionLink } from '@/ui/HeadActions';
+import Press from '@/ui/Press';
+import Screen, { BackHeader, Section } from '@/ui/Screen';
+import { Part } from '@/ui/Status';
+import { ConfirmDelete } from '@/ui/Sheet';
+import { useToast } from '@/ui/Toast';
+
+function HabitSheet({ habit, onClose }) {
+  const toast = useToast();
+  const old = habit !== 'new' ? habit : null;
+  const [name, setName] = useState(old?.name || '');
+  const [deleting, setDeleting] = useState(false);
+  const save = useAction(async () => {
+    if (!name.trim()) throw new Error('Type a name for the habit');
+    if (old) await put(`/habits/${old.id}`, { name: name.trim() }); else await post('/habits', { name: name.trim(), color: 'brand' });
+    onClose();
+    refresh();
+    toast(old ? 'Habit renamed' : 'Habit added');
+  });
+  const remove = useAction(async () => { await del(`/habits/${old.id}`); onClose(); refresh(); toast('Habit deleted'); });
+  return (
+    <>
+      <EditWindow open={!deleting} onClose={onClose} over={old ? 'Edit habit' : 'New habit'} title={old ? `Edit "${old.name}"` : 'Add a habit'} icon={old ? 'pencil' : 'plus'} tone="teal" save={save} saveLabel={old ? 'Save changes' : 'Add habit'} onDelete={old ? () => setDeleting(true) : null}>
+        <Field grow icon="repeat" label="Habit" placeholder="Revise notes daily" value={name} onChangeText={setName} maxLength={80} autoFocus={!old} />
+      </EditWindow>
+      {old ? <ConfirmDelete open={deleting} onClose={() => setDeleting(false)} title={`Delete ${old.name}?`} text="Its history goes with it. This cannot be undone." onConfirm={remove.run} busy={remove.busy} error={remove.error} /> : null}
+    </>
+  );
+}
+
+export default function Habits() {
+  const now = useNow();
+  const toast = useToast();
+  const [sheet, setSheet] = useState(null);
+  const d = useAll({ habits: '/habits' }, {}, { focus: '/focus/sessions' });
+  const today = ymd(now);
+  const streak = studyStreak(d.focus, now);
+  const habits = d.habits || [];
+  const week = habitWeek(habits, now);
+  const most = Math.max(1, ...week.map((x) => x.count));
+
+  // Ticks at once, and unticks if the server did not get it.
+  // The server can only flip a tick, and this may be a saved copy, so look at its own first.
+  const flip = (id) => patchData('/habits', (list) => list.map((h) => { if (h.id !== id) return h; const log = { ...h.log }; if (log[today]) delete log[today]; else log[today] = true; return { ...h, log }; }));
+  const toggle = async (h) => {
+    const want = !h.log?.[today];
+    flip(h.id);
+    try {
+      const fresh = (await api('/habits')).find((x) => x.id === h.id);
+      if (fresh && Boolean(fresh.log?.[today]) !== want) await post(`/habits/${h.id}/toggle`, { day: today });
+      refresh();
+    } catch (e) { flip(h.id); toast(e.message, { tone: 'focus' }); }
+  };
+
+  return (
+    <>
+      <Screen logo tab="progress" data={d} loadingTiles={0} head={<BackHeader title="Study streaks" right={<ActionLink label="Add habit" onPress={() => setSheet('new')} />} />}>
+        <Part of={d.late.focus}><Folder tone="sun" row icon="flame" label="Your streak">
+          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+            <FTxt v="huge" style={{ fontSize: 30, lineHeight: 37 }}>{streak.current ? `${streak.current} day streak` : 'Fresh start today'}</FTxt>
+            <FTxt>{streak.best ? `Best ${streak.best}` : 'One focus session begins a streak'}</FTxt>
+          </View>
+          <Flo pose="habit" size={80} />
+        </Folder></Part>
+        {!habits.length ? (
+          <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>
+            <EmptyState pose="habit" title="No habits tracked yet" text="Add a habit to get started" />
+            <Button icon="plus" onPress={() => setSheet('new')}>Add a habit</Button>
+          </View>
+        ) : (
+          <>
+            <Section title="This week">
+              <Card tone="sage"><Bars height={150} barWidth={34} radius={12} fill="sageMid" amount={0.85} items={week.map((x) => ({ key: x.key, label: x.label, value: (x.count / most) * 100, text: String(x.count) }))} label={`Habits done each day: ${week.map((x) => `${x.label} ${x.count}`).join(', ')}`} /></Card>
+            </Section>
+            <Section title="Habits">
+              <View style={{ gap: 14 }}>
+                {habits.map((h) => {
+                  const s = habitStats(h, now);
+                  return (
+                    <MixCard key={h.id} look={s.done ? 'filled' : 'simple'} tone="sage" icon="circle-check" label={s.done ? 'Done today' : null} row style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      <Press onPress={() => setSheet(h)} label={`${h.name}, ${s.current} day streak. Edit`} style={{ flex: 1, minWidth: 0 }}>
+                        <FTxt v="mid">{h.name}</FTxt>
+                        <FTxt>{s.current ? `${s.current} day streak` : 'Fresh start today'}</FTxt>
+                        <Row style={{ gap: 6, marginTop: 6 }}>{s.last7.map((on, i) => <Clay key={i} fill={on ? 'habit' : 'surface2'} shadow={on ? 'neuSm' : 'neuInset'} radius={8} style={{ width: 16, height: 16 }} />)}</Row>
+                      </Press>
+                      <CheckDot on={s.done} label={`${h.name}, done today`} onPress={() => toggle(h)} />
+                    </MixCard>
+                  );
+                })}
+              </View>
+            </Section>
+          </>
+        )}
+      </Screen>
+      {sheet ? <HabitSheet habit={sheet} onClose={() => setSheet(null)} /> : null}
+    </>
+  );
+}

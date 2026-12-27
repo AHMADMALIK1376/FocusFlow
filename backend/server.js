@@ -29,6 +29,7 @@ const cronRoutes = require('./routes/cronRoutes');
 const lmsRoutes = require('./routes/lmsRoutes');
 const calendarOverrideRoutes = require('./routes/calendarOverrideRoutes');
 const classMoveRoutes = require('./routes/classMoveRoutes');
+const roomShareRoutes = require('./routes/roomShareRoutes');
 const { startLmsSync } = require('./services/lmsSync');
 const { requireCronSecret } = require('./middleware/cronSecret');
 const { requireFeature } = require('./middleware/featureFlag');
@@ -94,7 +95,7 @@ app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 2);
 const { globalLimiter, loginLimiter, loginEmailLimiter, emailLimiter, codeLimiter } = require('./middleware/rateLimiters');
 
 app.use('/api/', globalLimiter);
-app.use('/api/auth/login', loginLimiter);
+app.use(['/api/auth/login', '/api/auth/delete-account'], loginLimiter);
 app.use(['/api/auth/register', '/api/auth/resend-verification', '/api/auth/forgot-password'], emailLimiter);
 app.use(['/api/auth/verify-email', '/api/auth/verify-reset-code', '/api/auth/reset-password'], codeLimiter);
 
@@ -174,6 +175,7 @@ app.use('/api/cron', cronRoutes);
 app.use('/api/lms', lmsRoutes);
 app.use('/api/calendar-overrides', calendarOverrideRoutes);
 app.use('/api/class-moves', classMoveRoutes);
+app.use('/api/room-share', roomShareRoutes);
 
 // ==============================================
 // HEALTH CHECK

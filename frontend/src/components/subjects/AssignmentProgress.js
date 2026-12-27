@@ -1,17 +1,8 @@
 import React from "react";
 import { ProgressRing } from "../ui";
+import { assignmentStats } from "../../features/subjects/subjectHub";
 
-const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in the student's own time zone
-
-// How a subject's assignments stand: how many are submitted (Done), in progress, to do, and overdue.
-export function assignmentStats(cards, now = today()) {
-  const list = Array.isArray(cards) ? cards : [];
-  const done = list.filter((c) => c.columnId === "col-done").length;
-  const doing = list.filter((c) => c.columnId === "col-doing").length;
-  const todo = list.length - done - doing;
-  const overdue = list.filter((c) => c.columnId !== "col-done" && c.dueDate && c.dueDate < now).length;
-  return { total: list.length, done, doing, todo, overdue, pct: list.length ? Math.round((done / list.length) * 100) : 0 };
-}
+export { assignmentStats };
 
 // A ring with the percentage submitted and a bar split into done / in progress / to do. Nothing for a subject with no assignments.
 // `compact`: a smaller ring, for the subject page where everything has to fit the window.

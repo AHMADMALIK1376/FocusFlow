@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mascot opening a box of new work</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+svg.stage{display:block;width:100%;height:100%}
+:root{--sleeve:#e8706c;--hand:#e8706c}
+.nod{transform-origin:160px 236px;animation:nod 1.3s ease-in-out infinite alternate}
+@keyframes nod{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(5px) rotate(2deg)}}
+.face2{animation:face 2.6s steps(1) infinite}
+@keyframes face{0%{opacity:0}70%{opacity:1}}
+.face1{animation:face1 2.6s steps(1) infinite}
+@keyframes face1{0%{opacity:1}70%{opacity:0}}
+.pop{animation:pop 1.8s cubic-bezier(.3,1.5,.5,1) infinite}
+@keyframes pop{0%,100%{transform:translateY(34px)}35%,75%{transform:translateY(9px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.face2,.hits{opacity:0}}
+</style>
+</head>
+<body>
+<svg class="stage" viewBox="0 0 320 300" role="img" aria-label="Your study buddy opening a box of new work">
+<defs><clipPath id="floor"><rect x="-40" y="-60" width="400" height="322"/></clipPath></defs>
+<g clip-path="url(#floor)"><g class="nod"><svg class="face1 bust"><image/></svg><svg class="face2 bust"><image/></svg></g></g>
+<g><g class="pop"><rect x="122" y="176" width="76" height="80" rx="7" fill="#fffdf9" stroke="#342e3e" stroke-opacity=".12" stroke-width="1.5"/><rect x="132" y="187" width="34" height="8" rx="4" fill="#ec706d"/><path d="M134 206H186M134 218H176" stroke="#cbbfae" stroke-width="5" stroke-linecap="round"/></g>
+<path d="M84 226H236V282Q236 292 226 292H94Q84 292 84 282Z" fill="#d79a5b"/><path d="M84 226H236V236H84Z" fill="#a96f38"/><path d="M84 226L62 244L96 250L112 232ZM236 226L258 244L224 250L208 232Z" fill="#e6b071"/><rect x="146" y="236" width="28" height="56" fill="#f3d6a8"/><circle cx="160" cy="262" r="17" fill="#fffdf9"/><path d="M160 253v11M160 270v.5" stroke="#ec706d" stroke-width="6" stroke-linecap="round"/>
+<path d="M104 194C70 200 58 224 70 256" fill="none" style="stroke:var(--sleeve)" stroke-width="21" stroke-linecap="round"/><path d="M216 194C250 200 262 224 250 256" fill="none" style="stroke:var(--sleeve)" stroke-width="21" stroke-linecap="round"/><circle cx="78" cy="264" r="14" style="fill:var(--hand)" stroke="#342e3e" stroke-opacity=".18" stroke-width="1.5"/><circle cx="242" cy="264" r="14" style="fill:var(--hand)" stroke="#342e3e" stroke-opacity=".18" stroke-width="1.5"/></g>
+</svg>
+<script>
+// ?m=cap picks the mascot. Its picture holds two faces side by side; Flo's is taller than the others.
+(function () {
+  var who = {flo:["#e8706c","#e8706c"],cap:["#2f6b41","#f7c39b"],beard:["#26262c","#e9a578"],sloth:["#b39b7f","#8b7359"],radio:["#8a4a22","#e8d9b8"],rocket:["#d93a3f","#f3ead2"],goggle:["#ee7d1d","#4a4746"],toaster:["#8fc3f0","#c8d0da"],antenna:["#a5502c","#5b3324"],box:["#e2646c","#f3ece1"],violet:["#a98be0","#e6dcf5"]};
+  var id = new URLSearchParams(location.search).get("m");
+  if (!Object.prototype.hasOwnProperty.call(who, id)) id = "flo";
+  var root = document.documentElement.style, flo = id === "flo", h = flo ? 330 : 270;
+  root.setProperty("--sleeve", who[id][0]);
+  root.setProperty("--hand", who[id][1]);
+  document.querySelectorAll(".bust").forEach(function (box, i) {
+    var set = function (el, a) { for (var k in a) el.setAttribute(k, a[k]); };
+    set(box, { x: flo ? 60 : 25, y: flo ? 4 : -50, width: flo ? 200 : 270, height: flo ? 244 : 270, viewBox: i * 270 + " 0 270 " + h });
+    set(box.firstElementChild, { href: "faces/" + id + ".webp", width: 540, height: h });
+  });
+})();
+</script>
+</body>
+</html>

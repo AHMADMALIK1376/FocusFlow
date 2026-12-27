@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Hand, Rocket } from "lucide-react";
 import { useNavigate, Navigate } from "react-router-dom";
+import { pageAfterSignIn } from "../services/afterSignIn";
 import { motion, AnimatePresence } from "framer-motion";
 import Lottie from "lottie-react";
 import workAnim from "../assets/animation/Man Working on Laptop in Office.json";
@@ -81,8 +82,8 @@ export default function OnboardingPage() {
     dashboardName: "",
   });
 
-  // Only for a brand new account; anyone else who lands here goes to the dashboard.
-  if (!needsOnboarding()) return <Navigate to="/dashboard" replace />;
+  // Only for a brand new account; anyone else who lands here goes on. Finishing the set-up passes here too.
+  if (!needsOnboarding()) return <Navigate to={pageAfterSignIn()} replace />;
 
   const patch = (k, v) => setDraft((p) => ({ ...p, [k]: v }));
   const goNext = () => { setDir(1); setStep((s) => Math.min(STEPS - 1, s + 1)); };
@@ -121,7 +122,7 @@ export default function OnboardingPage() {
     }
     completeOnboarding();
     clearNeedsOnboarding();
-    navigate("/dashboard");
+    navigate(pageAfterSignIn());
   }
 
   const progress = ((step + 1) / STEPS) * 100;

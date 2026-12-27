@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Target, Zap, Settings, ShieldCheck, ChevronDown, Camera } from "lucide-react";
+import { Radio, Target, Zap, Settings, ShieldCheck, ChevronDown, Camera } from "lucide-react";
 import { useUser } from "../auth/UserContext";
 import { useApp } from "../context/AppContext";
 import { usePreferences } from "../../preferences/usePreferences";
@@ -63,6 +63,12 @@ export default function Navbar() {
       </button>
 
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button
+          onClick={() => navigate("/room-share")}
+          className="flex items-center gap-2 px-3 h-9 rounded-full bg-surface text-brand-ink shadow-neu-sm hover:-translate-y-0.5 transition-transform text-xs font-black whitespace-nowrap"
+        >
+          <Radio size={16} aria-hidden="true" /> {t("nav.roomShare")}
+        </button>
         {/* Pending / routine cells */}
         <div className="hidden sm:flex gap-2 items-center">
           <div className="flex items-center gap-2 px-3 h-9 rounded-full bg-grad-sage shadow-neu-sm">

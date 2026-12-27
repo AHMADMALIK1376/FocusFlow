@@ -17,7 +17,7 @@ const API_URL = `${API_BASE_URL}/api`;
 const handleResponse = async (response) => {
     const data = await response.json();
     if (!response.ok) {
-        throw new Error(data.error || data.message || 'Something went wrong');
+        throw Object.assign(new Error(data.error || data.message || 'Something went wrong'), { code: data.code });
     }
     return data;
 };
@@ -221,6 +221,14 @@ export const authAPI = {
         });
     },
     
+    // { password }, or { confirmEmail } for an account made with Google.
+    deleteAccount: async (confirm) => {
+        return authFetch('/auth/delete-account', {
+            method: 'POST',
+            body: JSON.stringify(confirm)
+        });
+    },
+
     logout: () => {
         // The server empties the sign-in cookie (the page can't touch it itself).
         fetch(`${API_URL}/auth/logout`, {
@@ -358,6 +366,31 @@ export const classMoveAPI = {
     getAll: async () => authFetch('/class-moves'),
     create: async (data) => authFetch('/class-moves', { method: 'POST', body: JSON.stringify(data) }),
     remove: async (id) => authFetch(`/class-moves/${id}`, { method: 'DELETE' }),
+};
+
+// ==============================================
+// ROOM SHARE (a sheet shared with the people in one room)
+// ==============================================
+export const roomShareAPI = {
+    // The person sharing
+    mine: async () => authFetch('/room-share/mine'),
+    save: async (data) => authFetch('/room-share/mine', { method: 'PUT', body: JSON.stringify(data) }),
+    open: async () => authFetch('/room-share/mine/open', { method: 'POST' }),
+    close: async () => authFetch('/room-share/mine', { method: 'DELETE' }),
+    answer: async (ids, letIn) => authFetch('/room-share/mine/people', { method: 'POST', body: JSON.stringify({ ids, letIn }) }),
+    // Everyone else
+    join: async (code) => authFetch('/room-share/join', { method: 'POST', body: JSON.stringify({ code }) }),
+    room: async (roomId) => authFetch(`/room-share/rooms/${roomId}`),
+    leave: async (roomId) => authFetch(`/room-share/rooms/${roomId}/leave`, { method: 'POST' }),
+    link: async (roomId, itemId, show) => authFetch(`/room-share/rooms/${roomId}/items/${itemId}/link${show ? '?show=1' : ''}`),
+    addCards: async (roomId, itemId, subjectId) => authFetch(`/room-share/rooms/${roomId}/items/${itemId}/add`, { method: 'POST', body: JSON.stringify({ subjectId }) }),
+    report: async (roomId, data) => authFetch(`/room-share/rooms/${roomId}/report`, { method: 'POST', body: JSON.stringify(data) }),
+    // Straight to the private file store, with the short-lived address the server gave: not a call to our own server.
+    sendFile: async (address, file) => {
+        const res = await fetch(address, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
+        // "Duplicate": it had already arrived on an earlier try.
+        if (!res.ok && !/duplicate|exists/i.test(await res.text())) throw new Error(`${file.name} could not be sent. Try again.`);
+    },
 };
 
 // ==============================================

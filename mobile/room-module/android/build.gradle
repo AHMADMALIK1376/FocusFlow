@@ -1,0 +1,21 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.room'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.room"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // Google's free phone-to-phone connection (Bluetooth and direct Wi-Fi, no internet).
+  // Not 19.5.1: it is made with a newer Kotlin than React Native's, and does not build with it.
+  implementation "com.google.android.gms:play-services-nearby:19.3.0"
+}

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mascot reading a book</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+svg.stage{display:block;width:100%;height:100%}
+:root{--sleeve:#e8706c;--hand:#e8706c}
+.nod{transform-origin:160px 236px;animation:nod 1.3s ease-in-out infinite alternate}
+@keyframes nod{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(5px) rotate(2deg)}}
+.face2{animation:face 2.6s steps(1) infinite}
+@keyframes face{0%{opacity:0}70%{opacity:1}}
+.face1{animation:face1 2.6s steps(1) infinite}
+@keyframes face1{0%{opacity:1}70%{opacity:0}}
+.book{animation:bk 1.3s ease-in-out infinite alternate}
+.leaf{transform-origin:160px 214px;animation:leaf 2.6s ease-in-out infinite}
+@keyframes bk{to{transform:translateY(5px)}}
+@keyframes leaf{0%,45%{transform:scaleX(1)}75%,100%{transform:scaleX(-1)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.face2,.hits{opacity:0}}
+</style>
+</head>
+<body>
+<svg class="stage" viewBox="0 0 320 300" role="img" aria-label="Your study buddy reading a book">
+<defs><clipPath id="floor"><rect x="-40" y="-60" width="400" height="322"/></clipPath></defs>
+<g clip-path="url(#floor)"><g class="nod"><svg class="face1 bust"><image/></svg><svg class="face2 bust"><image/></svg></g></g>
+<g class="book"><path d="M104 192C74 200 62 218 62 240" fill="none" style="stroke:var(--sleeve)" stroke-width="21" stroke-linecap="round"/><path d="M216 192C246 200 258 218 258 240" fill="none" style="stroke:var(--sleeve)" stroke-width="21" stroke-linecap="round"/>
+<path d="M160 211C136 193 100 189 74 193V270H246V193C220 189 184 193 160 211Z" fill="#fffdf9"/><path d="M160 214C138 198 104 194 80 197M160 214C182 198 216 194 240 197" fill="none" stroke="#e6d6bf" stroke-width="2"/>
+<path class="leaf" d="M160 211C146 196 122 190 100 190L104 204C126 204 146 210 160 222Z" fill="#fff3dc" stroke="#e6d6bf" stroke-width="1.5"/>
+<path d="M160 219C136 203 98 199 72 203Q64 204 64 212V276Q64 284 72 283C98 280 136 283 160 297Z" fill="#3f8a63"/><path d="M160 219C184 203 222 199 248 203Q256 204 256 212V276Q256 284 248 283C222 280 184 283 160 297Z" fill="#35795a"/>
+<path d="M153 215Q160 219 167 215V293Q160 297 153 293Z" fill="#28624a"/>
+<path d="M88 220C104 219 122 222 136 227V247C122 242 104 239 88 240Z" fill="#fff3dc"/><path d="M97 230C107 230 118 232 127 235" fill="none" stroke="#28624a" stroke-width="3.500" stroke-linecap="round"/>
+<path d="M206 226l5.500 10 11.500 1.500-8.500 8 2.200 11.500-10.700-5.500-10.300 5.500 2-11.500-8.200-8 11.300-1.500Z" fill="#ffd400"/>
+<circle cx="64" cy="246" r="14" style="fill:var(--hand)" stroke="#342e3e" stroke-opacity=".18" stroke-width="1.5"/><circle cx="256" cy="246" r="14" style="fill:var(--hand)" stroke="#342e3e" stroke-opacity=".18" stroke-width="1.5"/></g>
+</svg>
+<script>
+// ?m=cap picks the mascot. Its picture holds two faces side by side; Flo's is taller than the others.
+(function () {
+  var who = {flo:["#e8706c","#e8706c"],cap:["#2f6b41","#f7c39b"],beard:["#26262c","#e9a578"],sloth:["#b39b7f","#8b7359"],radio:["#8a4a22","#e8d9b8"],rocket:["#d93a3f","#f3ead2"],goggle:["#ee7d1d","#4a4746"],toaster:["#8fc3f0","#c8d0da"],antenna:["#a5502c","#5b3324"],box:["#e2646c","#f3ece1"],violet:["#a98be0","#e6dcf5"]};
+  var id = new URLSearchParams(location.search).get("m");
+  if (!Object.prototype.hasOwnProperty.call(who, id)) id = "flo";
+  var root = document.documentElement.style, flo = id === "flo", h = flo ? 330 : 270;
+  root.setProperty("--sleeve", who[id][0]);
+  root.setProperty("--hand", who[id][1]);
+  document.querySelectorAll(".bust").forEach(function (box, i) {
+    var set = function (el, a) { for (var k in a) el.setAttribute(k, a[k]); };
+    set(box, { x: flo ? 60 : 25, y: flo ? 4 : -50, width: flo ? 200 : 270, height: flo ? 244 : 270, viewBox: i * 270 + " 0 270 " + h });
+    set(box.firstElementChild, { href: "faces/" + id + ".webp", width: 540, height: h });
+  });
+})();
+</script>
+</body>
+</html>

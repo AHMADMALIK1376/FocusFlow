@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mascot typing on a laptop</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+svg.stage{display:block;width:100%;height:100%}
+:root{--sleeve:#e8706c;--hand:#e8706c}
+.nod{transform-origin:160px 236px;animation:nod 1.3s ease-in-out infinite alternate}
+@keyframes nod{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(5px) rotate(2deg)}}
+.face2{animation:face 2.6s steps(1) infinite}
+@keyframes face{0%{opacity:0}70%{opacity:1}}
+.face1{animation:face1 2.6s steps(1) infinite}
+@keyframes face1{0%{opacity:1}70%{opacity:0}}
+.ty{animation:ty .22s ease-in-out infinite alternate}
+.ty2{animation-direction:alternate-reverse}
+.l2{animation-delay:.35s}
+.l3{animation-delay:.7s}
+.l4{animation-delay:1.05s}
+@keyframes ty{from{transform:translateY(-7px)}to{transform:translateY(2px)}}
+.ln{transform-box:fill-box;transform-origin:0 50%;animation:ln 3s linear infinite}
+.l2{animation-delay:.35s}.l3{animation-delay:.7s}.l4{animation-delay:1.05s}
+@keyframes ln{0%{transform:scaleX(0);opacity:0}4%{opacity:1}22%,92%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.face2,.hits{opacity:0}}
+</style>
+</head>
+<body>
+<svg class="stage" viewBox="0 0 320 300" role="img" aria-label="Your study buddy typing on a laptop">
+<defs><clipPath id="floor"><rect x="-40" y="-60" width="400" height="322"/></clipPath></defs>
+<g clip-path="url(#floor)"><g class="nod"><svg class="face1 bust"><image/></svg><svg class="face2 bust"><image/></svg></g></g>
+<g><path d="M52 270H268L282 288Q283 294 276 294H44Q37 294 38 288Z" fill="#d9dbe3"/><path d="M38 288H282Q283 296 274 296H46Q37 296 38 288Z" fill="#b4b7c4"/><path d="M60 274H260L265 281H55Z" fill="#5a5566"/>
+<g class="ty"><path d="M104 194C78 202 66 222 68 254" fill="none" style="stroke:var(--sleeve)" stroke-width="21" stroke-linecap="round"/><circle cx="70" cy="262" r="14" style="fill:var(--hand)" stroke="#342e3e" stroke-opacity=".18" stroke-width="1.5"/></g><g class="ty ty2"><path d="M216 194C242 202 254 222 252 254" fill="none" style="stroke:var(--sleeve)" stroke-width="21" stroke-linecap="round"/><circle cx="250" cy="262" r="14" style="fill:var(--hand)" stroke="#342e3e" stroke-opacity=".18" stroke-width="1.5"/></g>
+<rect x="90" y="198" width="140" height="84" rx="10" fill="#4a4557"/><rect x="94" y="202" width="132" height="76" rx="7" fill="#5f596e"/><path d="M94 209Q94 202 101 202H180L140 278H101Q94 278 94 271Z" fill="#fff" opacity=".08"/><circle cx="160" cy="240" r="15" fill="#fffdf9"/><path d="M153 240.500l5 5 9.500-10" fill="none" stroke="#ec706d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<g class="note"><path d="M250 62H304Q312 62 312 70V122Q312 130 304 130H270L254 142V130H250Q242 130 242 122V70Q242 62 250 62Z" fill="#fffdf9" stroke="#342e3e" stroke-opacity=".12" stroke-width="1.500"/><g fill="none" stroke-width="5" stroke-linecap="round"><path class="ln" d="M254 78H300" stroke="#ec706d"/><path class="ln l2" d="M254 92H292" stroke="#cbbfae"/><path class="ln l3" d="M254 105H300" stroke="#cbbfae"/><path class="ln l4" d="M254 118H280" stroke="#cbbfae"/></g></g></g>
+</svg>
+<script>
+// ?m=cap picks the mascot. Its picture holds two faces side by side; Flo's is taller than the others.
+(function () {
+  var who = {flo:["#e8706c","#e8706c"],cap:["#2f6b41","#f7c39b"],beard:["#26262c","#e9a578"],sloth:["#b39b7f","#8b7359"],radio:["#8a4a22","#e8d9b8"],rocket:["#d93a3f","#f3ead2"],goggle:["#ee7d1d","#4a4746"],toaster:["#8fc3f0","#c8d0da"],antenna:["#a5502c","#5b3324"],box:["#e2646c","#f3ece1"],violet:["#a98be0","#e6dcf5"]};
+  var id = new URLSearchParams(location.search).get("m");
+  if (!Object.prototype.hasOwnProperty.call(who, id)) id = "flo";
+  var root = document.documentElement.style, flo = id === "flo", h = flo ? 330 : 270;
+  root.setProperty("--sleeve", who[id][0]);
+  root.setProperty("--hand", who[id][1]);
+  document.querySelectorAll(".bust").forEach(function (box, i) {
+    var set = function (el, a) { for (var k in a) el.setAttribute(k, a[k]); };
+    set(box, { x: flo ? 60 : 25, y: flo ? 4 : -50, width: flo ? 200 : 270, height: flo ? 244 : 270, viewBox: i * 270 + " 0 270 " + h });
+    set(box.firstElementChild, { href: "faces/" + id + ".webp", width: 540, height: h });
+  });
+})();
+</script>
+</body>
+</html>

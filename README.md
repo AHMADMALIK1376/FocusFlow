@@ -46,7 +46,7 @@ Scan your timetable or date sheet, and FocusFlow tells you when your next class 
 
 FocusFlow started as a general productivity app and has been rebuilt around **students** at school, college and university. Everything is organised around your **subjects**. A subject ties together its class times, attendance, grades, exams, assignments, notes and flashcards.
 
-All data is saved per account in a PostgreSQL database, so it's the same on your phone and your laptop. The app installs on a phone as a **Progressive Web App (PWA)**, so you don't need the Play Store, and it can send reminder pop-ups even when it's closed.
+All data is saved per account in a PostgreSQL database, so it's the same on your phone and your laptop. The app installs on a phone as a **Progressive Web App (PWA)**, so you don't need the Play Store, and it can send reminder pop-ups even when it's closed. There is also an **Android app** (`mobile/`), with the same accounts and data, and alarms that ring over the lock screen before a class, exam or deadline.
 
 ---
 
@@ -78,6 +78,12 @@ All data is saved per account in a PostgreSQL database, so it's the same on your
 |---|---|
 | **Notes** | *Not in v1 — see "v1 feature flags" below.* Quick notes with simple Markdown-style formatting. |
 | **Flashcards** | Decks of question-and-answer cards, which can belong to a subject, studied with **Leitner spaced repetition**. A correct answer moves a card up a box (due again in 1, 3, 7 or 14 days); a wrong answer sends it back to box 1. |
+
+### Share
+
+| Feature | What it does |
+|---|---|
+| **Room share** (`/room-share`) | Share a sheet with the people in your room: text, photos, PDFs and other files (5 MB each), flashcards and your timetable. A six-digit code and a QR code show on your screen and change every 15 seconds; others scan or type it, and you let them in. The room closes after 10 minutes, 30 minutes or an hour, and everything in it is deleted. Needs internet. |
 
 ### Plan
 
@@ -184,6 +190,13 @@ FocusFlow/
 │       ├── i18n/                Translations (locales/*.json)
 │       └── preferences/         Dashboard layouts and user preferences
 │
+├── mobile/                      Android app (React Native, Expo). Shares the study rules in frontend/src
+│   ├── src/app/                 One file per screen (Expo Router)
+│   ├── src/ui/, src/theme/      The phone design's parts, colours and type
+│   ├── src/lib/, src/features/  Data, sign-in, reminders, sums, and pieces shared by screens
+│   └── modules/text-reader/     Reads text in a picture, on the phone (Google ML Kit)
+│
+├── docs/mobile/                 Phone screen flow, and how to put the app on the Play Store
 ├── docs/superpowers/            Design specs and phase-by-phase implementation plans
 ├── decision.md                  Log of every design and code decision, with reasons
 └── flow.md                      How execution moves through the code
@@ -339,6 +352,7 @@ The Google button uses the OAuth client ID set in `frontend/src/Pages/Authpage.j
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | No | Turn on web push. Without them, push is skipped and email still works. |
 | `ALLOWED_ORIGINS` | No | Extra websites allowed to call the API, comma separated. In production only these and `APP_URL` are allowed. |
 | `VAPID_SUBJECT` | No | Contact for the push service, for example `mailto:you@example.com` |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | For files in Room share | The Supabase project address and a secret key (Project Settings, API Keys). Only on the server. Without them Room share still shares text, flashcards and timetables. Set them, then run `node scripts/migrate-room-share.js`, which also makes the private `room-share` bucket. |
 | `DEFAULT_TZ` | No | Default reminder timezone. Defaults to `Asia/Karachi`. |
 | `NODE_ENV` | No | `development` or `production` |
 
@@ -400,6 +414,16 @@ cd frontend
 npm test -- --watchAll=false
 ```
 
+**Android app** (sums, reminders, focus timer, scanner, and that every address it calls exists on the server). `frontend` does not need to be installed:
+
+```bash
+cd mobile
+```
+
+```bash
+npm ci && npm run lint && npm test
+```
+
 The scanner tests use real OCR output from university portal screenshots, stored in `src/features/scanner/__fixtures__/` and `src/features/subjects/__fixtures__/`.
 
 ---
@@ -410,7 +434,7 @@ All routes are under `/api`. Every route except the auth routes and health check
 
 | Area | Base path | Main endpoints |
 |---|---|---|
-| Auth | `/api/auth` | `POST /register`, `/verify-email`, `/resend-verification`, `/login`, `/logout`, `/forgot-password`, `/verify-reset-code`, `/reset-password`, `/google`; `GET /me` |
+| Auth | `/api/auth` | `POST /register`, `/verify-email`, `/resend-verification`, `/login`, `/logout`, `/forgot-password`, `/verify-reset-code`, `/reset-password`, `/google`, `/delete-account`; `GET /me` |
 | Subjects | `/api/subjects` | `GET /`, `POST /`, `GET /:id`, `PUT /:id`, `DELETE /:id` |
 | Attendance | `/api/subject-attendance` | `GET /all`, `GET /overview`, `GET`/`POST /subjects/:subjectId`, `DELETE /records/:recordId` |
 | Days that are different | `/api/calendar-overrides` | `GET /`, `POST /`, `POST /import-holidays`, `DELETE /:id` |
@@ -517,6 +541,10 @@ The planned production setup uses free tiers only:
 
 Once deployed, open the Vercel address on your phone and use **Add to Home screen** to install FocusFlow as an app.
 
+### The Android app
+
+GitHub builds an install file on every push that touches it: **Actions > Android app > a finished run > FocusFlow-(number)**. Each file has a higher number than the last, and Settings in the app shows it as the version (1.0.number). It talks to the live server through the Vercel address (`EXPO_PUBLIC_API_ORIGIN` changes that for a test build). For the store, follow [`docs/mobile/PLAY-STORE.md`](docs/mobile/PLAY-STORE.md).
+
 ---
 
 ## Design system
@@ -533,6 +561,7 @@ Once deployed, open the Vercel address on your phone and use **Add to Home scree
 |---|---|
 | [`decision.md`](decision.md) | Every meaningful design or code decision: what was chosen, why, and what was rejected. Newest first. |
 | [`flow.md`](flow.md) | How execution moves through the code: entry points, start-up order, a request from start to finish, the scanner pipeline and the reminder pipeline. |
+| [`docs/mobile/PLAY-STORE.md`](docs/mobile/PLAY-STORE.md) | Signing, store build, listing and data safety answers for the Android app. |
 | [`docs/superpowers/specs/`](docs/superpowers/specs/) | Design specs, including the student-focused pivot |
 | [`docs/superpowers/plans/`](docs/superpowers/plans/) | Phase-by-phase implementation plans for the pivot |
 
