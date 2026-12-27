@@ -8,12 +8,13 @@ import { toNumber } from '@/lib/forms';
 import { setProfile, usePrefs } from '@/lib/prefs';
 import { GPA_MAX, gpaText, pastTerms, targetGpa } from '@/lib/study';
 import { Badge, Card, Dot, EmptyState, ListRow, Row } from '@/ui/bits';
-import Button, { IconButton } from '@/ui/Button';
+import Button from '@/ui/Button';
 import { Field } from '@/ui/Field';
 import Folder, { FTxt } from '@/ui/Folder';
+import HeadActions from '@/ui/HeadActions';
 import Ring from '@/ui/Ring';
 import Screen, { BackHeader, Pairs, Section } from '@/ui/Screen';
-import { Dialog } from '@/ui/Sheet';
+import { Dialog, Sheet } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
 import Txt from '@/ui/Txt';
 
@@ -39,13 +40,16 @@ export default function Grades() {
   const d = useAll({ gpa: '/grades/gpa', subjects: '/subjects' }, {}, { lms: '/lms/grades' });
   const { prefs, update } = usePrefs();
   const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false); // asking which subject the marks are for
   const target = targetGpa(prefs.profile);
   const cgpa = d.gpa?.cgpa;
   const rows = (d.gpa?.subjects || []).filter((s) => !s.isArchived);
   const past = pastTerms(d.gpa?.subjects, d.subjects);
   return (
     <>
-      <Screen logo tab="progress" data={d} head={<BackHeader title="Grades" right={<IconButton icon="scan-line" label="Scan marks" onPress={() => router.push('/scan?kind=marks')} />} />}>
+      <Screen logo tab="progress" data={d} head={<BackHeader title="Grades" right={rows.length ? (
+        <HeadActions main={{ label: 'Add', name: 'Add marks', onPress: () => setAdding(true) }} more={[{ icon: 'scan-line', label: 'Scan marks', onPress: () => router.push('/scan?kind=marks') }]} />
+      ) : null} />}>
         {!d.gpa?.subjects?.length ? (
           <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>
             <EmptyState pose="paper" title="No subjects yet" text="Add subjects and grade items to see your CGPA" />
@@ -85,6 +89,11 @@ export default function Grades() {
           </>
         )}
       </Screen>
+      <Sheet open={adding} onClose={() => setAdding(false)} title="Which subject?">
+        <View style={{ marginHorizontal: -12 }}>
+          {rows.map((r) => <ListRow key={r.subjectId} title={r.name} chevron onPress={() => { setAdding(false); router.push(`/grades/${r.subjectId}?add=1`); }} />)}
+        </View>
+      </Sheet>
       {editing ? <Target open onClose={() => setEditing(false)} value={target} update={update} /> : null}
     </>
   );

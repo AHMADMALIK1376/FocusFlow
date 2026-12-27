@@ -13,6 +13,7 @@ import { Card, Dashes, Row } from '@/ui/bits';
 import Button, { RoundButton } from '@/ui/Button';
 import EditWindow, { WindowChips } from '@/ui/EditWindow';
 import Folder, { FTxt } from '@/ui/Folder';
+import { ActionLink } from '@/ui/HeadActions';
 import Icon from '@/ui/Icon';
 import { Grid2 } from '@/ui/Screen';
 import { ConfirmDelete } from '@/ui/Sheet';
@@ -27,7 +28,7 @@ export function GoalPill({ seconds, prefs, update }) {
   const save = useAction(async () => { await update((p) => ({ ...p, focusGoalMinutes: picked })); setPicked(null); });
   return (
     <>
-      <Button kind="neu" size="sm" icon="zap" onPress={() => setPicked(goal)}>{`Daily goal · ${durationShort(seconds)} of ${goalText(goal)}`}</Button>
+      <ActionLink icon="zap" label={`${durationShort(seconds)} of ${goalText(goal)}`} name={`Daily goal, ${durationShort(seconds)} of ${goalText(goal)}`} onPress={() => setPicked(goal)} />
       <EditWindow open={picked !== null} onClose={() => setPicked(null)} save={save} saveLabel="Save goal" tone="coral" icon="zap" title="Daily goal" sub="How long you want to focus each day">
         <WindowChips value={goalText(picked || goal)} options={GOAL_CHOICES.map(goalText)} onChange={(text) => setPicked(GOAL_CHOICES.find((m) => goalText(m) === text))} />
       </EditWindow>

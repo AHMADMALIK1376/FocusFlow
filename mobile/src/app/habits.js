@@ -6,11 +6,12 @@ import { ymd } from '@/lib/dates';
 import { habitStats, habitWeek, studyStreak } from '@/lib/study';
 import { Card, CheckDot, EmptyState, Flo, Row } from '@/ui/bits';
 import Bars from '@/ui/Bars';
-import Button, { IconButton } from '@/ui/Button';
+import Button from '@/ui/Button';
 import Clay from '@/ui/Clay';
 import EditWindow from '@/ui/EditWindow';
 import { Field } from '@/ui/Field';
 import Folder, { FTxt, MixCard } from '@/ui/Folder';
+import { ActionLink } from '@/ui/HeadActions';
 import Press from '@/ui/Press';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
 import { Part } from '@/ui/Status';
@@ -66,7 +67,7 @@ export default function Habits() {
 
   return (
     <>
-      <Screen logo tab="progress" data={d} loadingTiles={0} head={<BackHeader title="Study streaks" right={<IconButton icon="plus" label="Add a habit" onPress={() => setSheet('new')} />} />}>
+      <Screen logo tab="progress" data={d} loadingTiles={0} head={<BackHeader title="Study streaks" right={<ActionLink label="Add habit" onPress={() => setSheet('new')} />} />}>
         <Part of={d.late.focus}><Folder tone="sun" row icon="flame" label="Your streak">
           <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
             <FTxt v="huge" style={{ fontSize: 30, lineHeight: 37 }}>{streak.current ? `${streak.current} day streak` : 'Fresh start today'}</FTxt>

@@ -109,7 +109,7 @@ export default function Focus() {
   const sessions = d.sessions || [];
   return (
     <Screen ref={page} tab="progress" data={ready ? d : { ...d, loading: true }} loadingTiles={0}
-      head={<PageHead title="Deep" accent="Flow" sub="One task, one clock. Every session you finish builds your roadmap." pose="focus"><GoalPill seconds={focusStats(sessions, now).todaySeconds} prefs={prefs} update={update} /></PageHead>}>
+      head={<PageHead title="Deep" accent="Flow" sub="One task, one clock. Every session you finish builds your roadmap." pose="focus" action={<GoalPill seconds={focusStats(sessions, now).todaySeconds} prefs={prefs} update={update} />} />}>
       <Timer key={repeat ? `${repeat.task}${repeat.seconds}${again?.at || ''}` : 'new'} run={run} again={repeat} subjects={(d.subjects || []).filter(isCurrent)} prefs={prefs} update={update} onDone={onDone} />
       <FocusNumbers sessions={sessions} now={now} />
       <WeekCard sessions={sessions} goalMinutes={prefs.focusGoalMinutes} now={now} />

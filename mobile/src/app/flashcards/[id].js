@@ -6,9 +6,10 @@ import { cardCount, dueCards, isDue, whenDue } from '@/lib/cards';
 import { del, post, put } from '@/lib/api';
 import { refresh, useAction, useData, useNow } from '@/lib/data';
 import { Badge, Card, EmptyState, Lines, ListRow } from '@/ui/bits';
-import Button, { IconButton } from '@/ui/Button';
+import Button from '@/ui/Button';
 import EditWindow from '@/ui/EditWindow';
 import { Field } from '@/ui/Field';
+import { ActionLink } from '@/ui/HeadActions';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
 import { ConfirmDelete } from '@/ui/Sheet';
 import { useToast } from '@/ui/Toast';
@@ -62,7 +63,7 @@ export default function Deck() {
   if (round) return <Study title={deck.name} cards={round} onClose={() => { setRound(null); refresh(); }} />;
   return (
     <>
-      <Screen data={d} head={<BackHeader title={deck?.name || 'Deck'} right={<IconButton icon="plus" label="Add a card" onPress={() => setSheet('new')} />} />}
+      <Screen data={d} head={<BackHeader title={deck?.name || 'Deck'} right={<ActionLink label="Add card" onPress={() => setSheet('new')} />} />}
         dock={cards.length ? <Button icon="play" onPress={() => setRound(due.length ? due : cards)}>{due.length ? `Study ${cardCount(due.length)}` : 'Practise all cards'}</Button> : null}>
         {!cards.length ? (
           <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>

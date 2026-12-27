@@ -8,7 +8,6 @@ import { usePrefs } from '@/lib/prefs';
 import { isCurrent } from '@/lib/study';
 import { Card, EmptyState, ListRow, ViewSwitch } from '@/ui/bits';
 import Button from '@/ui/Button';
-import Fab from '@/ui/Fab';
 import Icon from '@/ui/Icon';
 import PageHead from '@/ui/PageHead';
 import Screen from '@/ui/Screen';
@@ -35,15 +34,12 @@ export default function Subjects() {
     <>
       <Screen logo ref={scroll} tabs data={d} head={(
         <PageHead title="Subjects" sub={`Your courses this term${term ? ` (${term})` : ''}: schedule, grades, attendance and more in one place.`} pose="book"
-          aside={current.length ? <ViewSwitch label="How to show the subjects" value={view} options={VIEWS} onChange={show} /> : null}>
-          {current.length ? (
-            <>
-              <Button kind="soft" size="sm" icon="orbit" onPress={() => router.push('/subject/progress')}>Progress graph</Button>
-              <Button size="sm" icon="scan-line" onPress={() => router.push('/scan')}>IMPORT TIMETABLE</Button>
-              <Button size="sm" icon="plus" onPress={() => router.push('/subject/edit')}>ADD SUBJECT</Button>
-            </>
-          ) : null}
-        </PageHead>
+          aside={current.length ? <ViewSwitch label="How to show the subjects" value={view} options={VIEWS} onChange={show} /> : null}
+          action={current.length ? { label: 'Add subject', onPress: () => router.push('/subject/edit') } : null}
+          more={[
+            { icon: 'scan-line', label: 'Import timetable', onPress: () => router.push('/scan?kind=timetable') },
+            { icon: 'orbit', label: 'Progress graph', onPress: () => router.push('/subject/progress') },
+          ]} />
       )}>
         {!current.length ? (
           <View style={{ flex: 1, justifyContent: 'flex-end', gap: 4, paddingBottom: 24 }}>
@@ -61,7 +57,6 @@ export default function Subjects() {
           </Card>
         ) : null}
       </Screen>
-      {current.length ? <Fab /> : null}
     </>
   );
 }

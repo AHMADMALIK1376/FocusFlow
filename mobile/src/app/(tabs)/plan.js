@@ -6,12 +6,17 @@ import Deadlines from '@/features/plan/Deadlines';
 import Week from '@/features/plan/Week';
 import { useAll, useNow } from '@/lib/data';
 import { Segments } from '@/ui/bits';
-import Button from '@/ui/Button';
-import Fab from '@/ui/Fab';
 import PageHead from '@/ui/PageHead';
 import Screen from '@/ui/Screen';
 
 const VIEWS = [{ value: 'deadlines', label: 'Deadlines' }, { value: 'assignments', label: 'Assignments' }, { value: 'week', label: 'Week' }];
+
+const go = (href) => () => router.push(href);
+const HEADS = {
+  deadlines: { title: 'Exams & Deadlines', small: true, sub: "Everything with a due date, sorted by what's next.", pose: 'deadline', action: { label: 'Add', name: 'Add an exam or deadline', onPress: go('/deadline') }, more: [{ icon: 'scan-line', label: 'Scan date sheet', onPress: go('/scan?kind=exams') }] },
+  assignments: { title: 'Assignments', sub: 'What to hand in, and how far you are.', pose: 'paper', action: { label: 'Add', name: 'Add an assignment', onPress: go('/assignment') }, more: [{ icon: 'scan-line', label: 'Scan assignments', onPress: go('/scan?kind=assignments') }] },
+  week: { title: 'Your week', sub: 'Your classes, day by day.', pose: 'timetable', action: { label: 'Add class', onPress: go('/subject/edit') }, more: [{ icon: 'scan-line', label: 'Scan timetable', onPress: go('/scan?kind=timetable') }] },
+};
 
 export default function Plan() {
   const params = useLocalSearchParams();
@@ -34,17 +39,11 @@ export default function Plan() {
       <Screen logo ref={scroll} tabs data={d} loadingTiles={0} head={(
         <View style={{ gap: 16 }}>
           <Segments label="Plan views" value={view} options={VIEWS} onChange={setView} />
-          {view === 'deadlines' ? (
-            <PageHead title="Exams & Deadlines" sub="Everything with a due date, sorted by what's next." pose="deadline">
-              <Button size="sm" icon="scan-line" onPress={() => router.push('/scan?kind=exams')}>SCAN DATE SHEET</Button>
-              <Button size="sm" icon="plus" onPress={() => router.push('/deadline')}>ADD</Button>
-            </PageHead>
-          ) : <PageHead title={view === 'week' ? 'Your week' : 'Assignments'} sub={view === 'week' ? 'Your classes, day by day.' : 'What to hand in, and how far you are.'} pose={view === 'week' ? 'timetable' : 'paper'} />}
+          <PageHead {...HEADS[view]} />
         </View>
       )}>
         {() => <Body {...d} now={now} open={open} onOpen={setOpen} onClose={close} />}
       </Screen>
-      <Fab />
     </>
   );
 }

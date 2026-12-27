@@ -5,8 +5,8 @@ import MarksWindow, { kindOf, SECTIONS } from '@/features/MarksWindow';
 import { useAll } from '@/lib/data';
 import { gpaText, targetLine } from '@/lib/study';
 import { Badge, Card, Dot, EmptyState, ListRow } from '@/ui/bits';
-import Button from '@/ui/Button';
 import Folder, { FTxt } from '@/ui/Folder';
+import { ActionLink } from '@/ui/HeadActions';
 import Screen, { BackHeader, Grid2, Pairs, Section } from '@/ui/Screen';
 
 const plain = (n) => String(Math.round(Number(n) * 100) / 100);
@@ -26,8 +26,7 @@ export default function SubjectGrades() {
   const target = s?.targetGrade ? targetLine(s.targetGrade, marked) : null;
   return (
     <>
-      <Screen logo tab="progress" data={d} head={<BackHeader title={s?.name || 'Grades'} dot={s ? <Dot color={s.color} size={12} /> : null} />}
-        dock={s ? <Button icon="plus" onPress={() => setSheet('new')}>Add marks</Button> : null}>
+      <Screen logo tab="progress" data={d} head={<BackHeader title={s?.name || 'Grades'} dot={s ? <Dot color={s.color} size={12} /> : null} right={s ? <ActionLink label="Add" name="Add marks" onPress={() => setSheet('new')} /> : null} />}>
         <Grid2>
           <Folder tone="brand" icon="chart-column" label="Percentage"><FTxt v="huge">{g ? `${Math.round(g.percent)}%` : '--'}</FTxt><FTxt>of marks so far</FTxt></Folder>
           <Folder tone="sage" icon="award" label="Letter"><FTxt v="huge">{g?.letter || '--'}</FTxt><FTxt>{g ? `${gpaText(g.points)} grade points` : 'No marks yet'}</FTxt></Folder>

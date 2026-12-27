@@ -387,6 +387,7 @@ LMS sign-in card: step 1 button calls registerHandler (navigator.registerProtoco
 18. **Exams & Deadlines:** `(tabs)/plan.js` → `features/plan/Deadlines.js`: numbers, `ComingUp` (towers from the web's `deadlineSkyline`, the next one from `nextUp`), then folders by `groupExams` or `Month`.
 19. **Timer page:** `focus.js` → `FocusDial` sets the length, `PurposeField` the purpose (`lib/focusPage.js`), `startFocus()` starts the run of point 6. The numbers, the week and the roadmap come from the web's `focusStats`.
 20. **Attendance page:** `attendance/index.js` → `yearOfDays()` (the web's `skylineYear.js`) → `BigSkyline` draws the weeks in view. A tap finds its tower with `towerAt()` (`lib/towers.js`) and shows that day in the Selected day folder.
+21. **Page actions:** `PageHead` takes `action` and `more` and draws them with `HeadActions` (the small link, and the menu under the three dots); pages with a `BackHeader` pass `ActionLink` or `HeadActions` as `right`.
 
 **Deleting an account:** web Settings (`features/account/DeleteAccount.js`) or the app (`settings/delete.js`) → `POST /auth/delete-account` → password or email checked → `DELETE FROM USERS` for the signed-in id (everything cascades) → `forgetUser()` clears the sign-in cache → the cookie is cleared.
 

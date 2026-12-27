@@ -206,10 +206,9 @@ export default function Routine() {
   return (
     <>
       <Screen logo tab="progress" data={d} head={(
-        <PageHead back title="Daily" accent="Routine" sub="The things you do every week, one day at a time. Tap a slice when it is done." pose="habit">
-          <Button kind="neu" size="sm" icon="scan-line" onPress={() => router.push('/scan?kind=timetable')}>Import timetable</Button>
-          <Button size="sm" icon="plus" onPress={() => setAdding(true)}>Add activity</Button>
-        </PageHead>
+        <PageHead back small title="Daily" accent="Routine" sub="The things you do every week, one day at a time. Tap a slice when it is done." pose="habit"
+          action={{ label: 'Add', name: 'Add activity', onPress: () => setAdding(true) }}
+          more={[{ icon: 'scan-line', label: 'Import timetable', onPress: () => router.push('/scan?kind=timetable') }]} />
       )}>
         {!routines.length ? (
           <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>

@@ -67,7 +67,7 @@ export default function Assignments({ assignments, now }) {
             ) : null}
           </Swipe>
         ))}
-        {!list.length ? <EmptyState compact pose={col === 'col-done' ? 'paper' : 'happy'} title={{ 'col-todo': 'Nothing left to start', 'col-doing': 'Nothing in progress', 'col-done': 'Nothing submitted yet' }[col]} text={{ 'col-todo': 'Tap plus to add an assignment', 'col-doing': 'Move one here when you start it', 'col-done': 'Finished work shows here' }[col]} /> : null}
+        {!list.length ? <EmptyState compact pose={col === 'col-done' ? 'paper' : 'happy'} title={{ 'col-todo': 'Nothing left to start', 'col-doing': 'Nothing in progress', 'col-done': 'Nothing submitted yet' }[col]} text={{ 'col-todo': 'Tap Add to put one here', 'col-doing': 'Move one here when you start it', 'col-done': 'Finished work shows here' }[col]} /> : null}
       </View>
     </>
   );

@@ -6,9 +6,10 @@ import { post } from '@/lib/api';
 import { refresh, useAction, useAll } from '@/lib/data';
 import { subjectOptions } from '@/lib/forms';
 import { Badge, Card, Dot, EmptyState, Lines, ListRow, Row } from '@/ui/bits';
-import Button, { IconButton } from '@/ui/Button';
+import Button from '@/ui/Button';
 import EditWindow from '@/ui/EditWindow';
 import { Field, Select } from '@/ui/Field';
+import { ActionLink } from '@/ui/HeadActions';
 import Screen, { BackHeader, Section } from '@/ui/Screen';
 import Txt from '@/ui/Txt';
 
@@ -38,7 +39,7 @@ export default function Flashcards() {
   const first = decks.find((x) => x.dueCount);
   return (
     <>
-      <Screen logo tab="progress" data={d} head={<BackHeader title="Flashcards" right={<IconButton icon="plus" label="Add a deck" onPress={() => setAdding(true)} />} />}>
+      <Screen logo tab="progress" data={d} head={<BackHeader title="Flashcards" right={<ActionLink label="Add deck" onPress={() => setAdding(true)} />} />}>
         {!decks.length ? (
           <View style={{ flex: 1, justifyContent: 'center', gap: 4 }}>
             <EmptyState pose="book" title="No decks yet" text="Make a deck of questions and answers, then test yourself a little every day" />

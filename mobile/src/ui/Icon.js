@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   ArrowLeft, ArrowUpRight, Award, Bell, BookOpen, Box, Calendar, CalendarCheck2, CalendarClock, CalendarDays, CalendarOff, CalendarRange, CalendarSync, Camera, ChartColumn, Check, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleCheck, CircleX,
-  ClipboardPaste, Clock, Download, Eye, EyeOff, FileText, Flame, FlaskConical, FolderOpen, Globe, GraduationCap, Hourglass, House, Image, Languages, Layers, LayoutGrid, ListChecks,
+  ClipboardPaste, Clock, Download, Ellipsis, Eye, EyeOff, FileText, Flame, FlaskConical, FolderOpen, Globe, GraduationCap, Hourglass, House, Image, Languages, Layers, LayoutGrid, ListChecks,
   Lock, LogIn, LogOut, Mail, MapPin, MessageCircle, Minus, Orbit, Palette, Paperclip, Pause, Pencil, Pin, Play, Plus, Repeat, RotateCcw, ScanLine, School,
   Search, Settings, ShieldCheck, SquareKanban, Sun, Target, Timer, Trash2, TrendingUp, TriangleAlert, User, WifiOff, X, Archive, Zap,
 } from 'lucide-react-native';
@@ -17,7 +17,7 @@ const ICONS = {
   repeat: Repeat, 'rotate-ccw': RotateCcw, 'scan-line': ScanLine, school: School, search: Search, settings: Settings,
   'shield-check': ShieldCheck, 'square-kanban': SquareKanban, target: Target, timer: Timer, 'trash-2': Trash2, 'trending-up': TrendingUp,
   'triangle-alert': TriangleAlert, user: User, 'wifi-off': WifiOff, x: X, archive: Archive,
-  box: Box, 'calendar-off': CalendarOff, 'calendar-sync': CalendarSync, download: Download,
+  box: Box, ellipsis: Ellipsis, 'calendar-off': CalendarOff, 'calendar-sync': CalendarSync, download: Download,
   'arrow-left': ArrowLeft, 'arrow-up-right': ArrowUpRight, 'calendar-check': CalendarCheck2, 'calendar-range': CalendarRange, 'flask-conical': FlaskConical,
   'folder-open': FolderOpen, 'layout-grid': LayoutGrid, 'map-pin': MapPin, minus: Minus, orbit: Orbit, sun: Sun, zap: Zap,
 };
