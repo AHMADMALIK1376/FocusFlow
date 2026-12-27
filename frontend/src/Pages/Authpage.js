@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { pageAfterSignIn } from "../services/afterSignIn";
 import { markNeedsOnboarding } from "../features/onboarding/needsOnboarding";
 import { setToken } from "../services/api";
 import { allowsGoogle, setConsent } from "../features/consent/consent";
@@ -85,7 +86,7 @@ export default function AuthPage() {
             localStorage.setItem('focus_username', data.user?.fullName || data.user?.email || 'User');
             // A first-ever Google sign-in gets the welcome set-up; later ones go straight in.
             if (data.isNewUser) markNeedsOnboarding();
-            navigate(data.isNewUser ? '/onboarding' : '/dashboard');
+            navigate(data.isNewUser ? '/onboarding' : pageAfterSignIn());
           } else {
             setGoogleError(data.error || "Google login failed");
             alert(data.error || "Google login failed");

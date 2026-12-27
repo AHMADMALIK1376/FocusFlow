@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Hand, Rocket } from "lucide-react";
 import { useNavigate, Navigate } from "react-router-dom";
+import { pageAfterSignIn } from "../services/afterSignIn";
 import { motion, AnimatePresence } from "framer-motion";
 import Lottie from "lottie-react";
 import workAnim from "../assets/animation/Man Working on Laptop in Office.json";
@@ -121,7 +122,7 @@ export default function OnboardingPage() {
     }
     completeOnboarding();
     clearNeedsOnboarding();
-    navigate("/dashboard");
+    navigate(pageAfterSignIn());
   }
 
   const progress = ((step + 1) / STEPS) * 100;

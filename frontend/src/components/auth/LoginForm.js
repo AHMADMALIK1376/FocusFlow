@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { Info, TriangleAlert } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import { pageAfterSignIn } from "../../services/afterSignIn";
 import { useUser } from "./UserContext";
 import { peekSignOutReason, clearSignOutReason, describeSignOut } from "../../services/signOutReason";
 
@@ -26,7 +27,7 @@ export default function LoginForm() {
     const result = await login(email, password);
 
     if (result.success) {
-      navigate("/dashboard");
+      navigate(pageAfterSignIn());
     } else if (result.requiresVerification) {
       sessionStorage.setItem("pendingVerificationEmail", email);
       setRequiresVerification(true);
