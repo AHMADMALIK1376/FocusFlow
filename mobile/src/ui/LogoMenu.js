@@ -19,7 +19,7 @@ export default function LogoMenu() {
       <Press onPress={() => setShow('pages')} label="Open menu" hitSlop={8} style={{ alignSelf: 'flex-start', width: 48, height: 40, marginBottom: -8, justifyContent: 'center' }}>
         <Image source={require('../../assets/mark.png')} style={{ width: 48, height: 48, tintColor: t.c.brand }} accessibilityLabel="FocusFlow" />
       </Press>
-      <Sidebar open={show === 'pages'} onClose={close} onWorkspaces={() => setShow('spaces')} name={prefs.profile.displayName || user?.fullName} />
+      <Sidebar open={show === 'pages'} onClose={close} onWorkspaces={() => setShow('spaces')} name={prefs.profile.displayName || user?.fullName} email={user?.email} />
       <Workspaces open={show === 'spaces'} onClose={close} />
     </>
   );

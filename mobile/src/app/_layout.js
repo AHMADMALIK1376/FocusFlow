@@ -90,6 +90,7 @@ function Screens() {
           <Stack.Screen name="subject/edit" options={WINDOW} />
           <Stack.Screen name="deadline" options={WINDOW} />
           <Stack.Screen name="assignment" options={WINDOW} />
+          <Stack.Screen name="assignments" />
           <Stack.Screen name="grades/index" />
           <Stack.Screen name="grades/[id]" />
           <Stack.Screen name="attendance/index" />

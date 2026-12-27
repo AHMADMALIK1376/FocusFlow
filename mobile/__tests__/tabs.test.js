@@ -37,6 +37,6 @@ test('each button of the bottom bar opens its page', async () => {
 
 test('a page picked in the sidebar opens', async () => {
   await open(true);
-  await act(async () => { fireEvent.press(screen.getByLabelText('Grades and CGPA')); });
+  await act(async () => { fireEvent.press(screen.getByLabelText('Grades')); });
   expect(screen.getPathname()).toBe('/grades');
 });

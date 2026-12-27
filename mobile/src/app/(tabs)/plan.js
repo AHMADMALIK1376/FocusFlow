@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams, useScrollToTop } from 'expo-router';
-import Assignments from '@/features/plan/Assignments';
+import Assignments, { ASSIGNMENTS_HEAD } from '@/features/plan/Assignments';
 import Deadlines from '@/features/plan/Deadlines';
 import Week from '@/features/plan/Week';
 import { useAll, useNow } from '@/lib/data';
@@ -14,7 +14,7 @@ const VIEWS = [{ value: 'deadlines', label: 'Deadlines' }, { value: 'assignments
 const go = (href) => () => router.push(href);
 const HEADS = {
   deadlines: { title: 'Exams & Deadlines', small: true, sub: "Everything with a due date, sorted by what's next.", pose: 'deadline', action: { label: 'Add', name: 'Add an exam or deadline', onPress: go('/deadline') }, more: [{ icon: 'scan-line', label: 'Scan date sheet', onPress: go('/scan?kind=exams') }] },
-  assignments: { title: 'Assignments', sub: 'What to hand in, and how far you are.', pose: 'paper', action: { label: 'Add', name: 'Add an assignment', onPress: go('/assignment') }, more: [{ icon: 'scan-line', label: 'Scan assignments', onPress: go('/scan?kind=assignments') }] },
+  assignments: ASSIGNMENTS_HEAD,
   week: { title: 'Your week', sub: 'Your classes, day by day.', pose: 'timetable', action: { label: 'Add class', onPress: go('/subject/edit') }, more: [{ icon: 'scan-line', label: 'Scan timetable', onPress: go('/scan?kind=timetable') }] },
 };
 

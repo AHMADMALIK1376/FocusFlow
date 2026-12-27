@@ -1,8 +1,10 @@
 import fs from 'fs';
 import path from 'path';
-import { isHere, openPage, PAGES, SETTINGS } from '@/lib/pages';
+import { isHere, openPage, PAGES } from '@/lib/pages';
+import { NAV_ITEMS } from '@web/components/layout/navItems';
+import en from '@web/i18n/locales/en.json';
 
-const all = [...PAGES, SETTINGS];
+const all = PAGES;
 const go = (href, from) => {
   const calls = [];
   const note = (name) => (x) => { calls.push(x ? `${name} ${x}` : name); };
@@ -19,7 +21,7 @@ test('every page in the sidebar is a real screen', () => {
 });
 
 test('at most one item is lit', () => {
-  for (const at of ['/', '/plan', '/grades', '/settings', '/subject/s1']) expect(all.filter((x) => isHere(x.href, at)).length).toBe(at === '/subject/s1' ? 0 : 1);
+  for (const at of ['/', '/plan', '/grades', '/assignments', '/subject/s1']) expect(all.filter((x) => isHere(x.href, at)).length).toBe(at === '/subject/s1' ? 0 : 1);
 });
 
 test('a page opens from anywhere, and pages do not pile up', () => {
@@ -29,4 +31,14 @@ test('a page opens from anywhere, and pages do not pile up', () => {
   expect(go('/habits', '/grades')).toEqual(['dismissAll', 'push /habits']);
   expect(go('/grades', '/grades')).toEqual([]);
   expect(go('/plan?view=week', '/plan')).toEqual(['navigate /plan?view=week']);
+});
+
+test("the sidebar has the website's pages, by the same names, and no page twice", () => {
+  const main = ['dashboard', 'deepwork', 'routine', 'attendance'];
+  const web = [...NAV_ITEMS.filter((x) => main.includes(x.id)), ...NAV_ITEMS.filter((x) => !main.includes(x.id))];
+  expect(PAGES.map((x) => x.id).sort()).toEqual(web.map((x) => x.id).sort());
+  for (const x of web) expect(PAGES.find((y) => y.id === x.id).label).toBe(en.nav[x.labelKey.split('.')[1]]);
+  expect(PAGES.filter((x) => x.main).map((x) => x.id)).toEqual(web.slice(0, 4).map((x) => x.id));
+  expect(PAGES.filter((x) => !x.main).map((x) => x.id)).toEqual(web.slice(4).map((x) => x.id));
+  expect(new Set(PAGES.map((x) => x.href.split('?')[0])).size).toBe(PAGES.length);
 });

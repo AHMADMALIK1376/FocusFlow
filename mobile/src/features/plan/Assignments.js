@@ -20,6 +20,9 @@ const label = (id) => COLUMNS.find((c) => c.id === id).label;
 const nextColumn = (id) => COLUMNS[COLUMNS.findIndex((c) => c.id === id) + 1]?.id;
 const byDue = (a, b) => String(a.dueDate || '9').localeCompare(String(b.dueDate || '9')) || (a.order || 0) - (b.order || 0);
 
+const go = (href) => () => router.push(href);
+export const ASSIGNMENTS_HEAD = { title: 'Assignments', sub: 'What to hand in, and how far you are.', pose: 'paper', action: { label: 'Add', name: 'Add an assignment', onPress: go('/assignment') }, more: [{ icon: 'scan-line', label: 'Scan assignments', onPress: go('/scan?kind=assignments') }] };
+
 export default function Assignments({ assignments, now }) {
   const t = useTheme();
   const toast = useToast();
