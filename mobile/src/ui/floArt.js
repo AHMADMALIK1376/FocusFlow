@@ -1,7 +1,11 @@
 // Flo, the FocusFlow buddy, exactly as drawn in the app design. Every pose shares one body and adds
 // its own face and props. The colours are Flo's own artwork, not app colours.
-const BODY =
-  '<ellipse cx="200" cy="396" rx="96" ry="12" fill="#342e3e" opacity=".12"/><rect x="132" y="360" width="50" height="34" rx="17" fill="#bb4445"/><rect x="218" y="360" width="50" height="34" rx="17" fill="#bb4445"/><path d="M100 250C70 252 58 282 70 306C78 318 94 316 104 300Z" fill="#e8706c"/><path d="M300 250C330 252 342 282 330 306C322 318 306 316 296 300Z" fill="#e8706c"/><path d="M88 252C88 140 142 94 200 94C258 94 312 140 312 252C312 332 270 374 200 374C130 374 88 332 88 252Z" fill="#ee7c78"/><path d="M312 252C312 332 270 374 200 374C150 374 112 352 96 312C150 350 230 340 280 290C300 270 308 262 312 252Z" fill="#e56a66" opacity=".55"/><path d="M118 150C140 112 180 98 220 100C190 112 150 128 128 170Z" fill="#fff" opacity=".28"/><g><path d="M198 98C184 66 150 58 128 70C152 74 176 80 198 98Z" fill="#fffdf9"/><path d="M204 98C216 56 256 40 284 52C258 62 232 74 204 98Z" fill="#ffd400"/></g><ellipse cx="200" cy="246" rx="82" ry="70" fill="#fffdf9"/><ellipse cx="146" cy="268" rx="14" ry="9" fill="#ffb8b0" opacity=".9"/><ellipse cx="254" cy="268" rx="14" ry="9" fill="#ffb8b0" opacity=".9"/>';
+const SHADOW = '<ellipse cx="200" cy="396" rx="96" ry="12" fill="#342e3e" opacity=".12"/>';
+const TRUNK =
+  '<rect x="132" y="360" width="50" height="34" rx="17" fill="#bb4445"/><rect x="218" y="360" width="50" height="34" rx="17" fill="#bb4445"/><path d="M100 250C70 252 58 282 70 306C78 318 94 316 104 300Z" fill="#e8706c"/><path d="M300 250C330 252 342 282 330 306C322 318 306 316 296 300Z" fill="#e8706c"/><path d="M88 252C88 140 142 94 200 94C258 94 312 140 312 252C312 332 270 374 200 374C130 374 88 332 88 252Z" fill="#ee7c78"/><path d="M312 252C312 332 270 374 200 374C150 374 112 352 96 312C150 350 230 340 280 290C300 270 308 262 312 252Z" fill="#e56a66" opacity=".55"/><path d="M118 150C140 112 180 98 220 100C190 112 150 128 128 170Z" fill="#fff" opacity=".28"/>';
+const TUFT = '<g><path d="M198 98C184 66 150 58 128 70C152 74 176 80 198 98Z" fill="#fffdf9"/><path d="M204 98C216 56 256 40 284 52C258 62 232 74 204 98Z" fill="#ffd400"/></g>';
+const FACE = '<ellipse cx="200" cy="246" rx="82" ry="70" fill="#fffdf9"/><ellipse cx="146" cy="268" rx="14" ry="9" fill="#ffb8b0" opacity=".9"/><ellipse cx="254" cy="268" rx="14" ry="9" fill="#ffb8b0" opacity=".9"/>';
+const BODY = SHADOW + TRUNK + TUFT + FACE;
 
 const POSES = {
   hello:
@@ -58,3 +62,17 @@ export const POSE_NAMES = Object.keys(POSES);
 
 export const floXml = (pose) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="50 36 300 366">${BODY}${POSES[pose] || POSES.hello}</svg>`;
+
+// Flo in layers, for the opening screen, where the wings, the tuft and the eyes move by themselves. All layers share one
+// box, wider and taller than Flo, so a moving wing is not cut off at its edge.
+const WING = '<path d="M104 244C56 214 26 160 50 118C78 134 106 176 118 214Z" fill="#fffdf9" stroke="#342e3e" stroke-width="5" stroke-linejoin="round"/><path d="M62 150C80 160 94 178 104 204M50 128C70 138 88 156 98 182" fill="none" stroke="#ceead6" stroke-width="5" stroke-linecap="round"/>';
+const [EYES, SMILE] = [POSES.hello.slice(0, POSES.hello.indexOf('</g>') + 4), POSES.hello.slice(POSES.hello.indexOf('</g>') + 4)];
+const layer = (xml) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 16 400 386">${xml}</svg>`;
+export const FLO_LAYERS = {
+  wingLeft: layer(WING),
+  wingRight: layer(`<g transform="translate(400 0) scale(-1 1)">${WING}</g>`),
+  body: layer(TRUNK),
+  tuft: layer(TUFT),
+  face: layer(FACE + SMILE),
+  eyes: layer(EYES),
+};
