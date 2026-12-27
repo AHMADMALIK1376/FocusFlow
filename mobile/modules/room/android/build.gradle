@@ -16,5 +16,6 @@ android {
 
 dependencies {
   // Google's free phone-to-phone connection (Bluetooth and direct Wi-Fi, no internet).
-  implementation "com.google.android.gms:play-services-nearby:19.5.1"
+  // Not 19.5.1: it is made with a newer Kotlin than React Native's, and does not build with it.
+  implementation "com.google.android.gms:play-services-nearby:19.3.0"
 }
