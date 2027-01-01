@@ -64,6 +64,7 @@ export function PillRow({ children }) {
   );
 }
 
+// options: [{ value, label, count }]; the count is optional.
 export function Segments({ value, options, onChange, label }) {
   const t = useTheme();
   return (
@@ -72,10 +73,11 @@ export function Segments({ value, options, onChange, label }) {
         {options.map((o) => {
           const on = o.value === value;
           return (
-            <Press key={o.value} onPress={() => onChange(o.value)} label={o.label} selected={on} role="tab" style={{ flex: 1 }}>
+            <Press key={o.value} onPress={() => onChange(o.value)} label={o.count === undefined ? o.label : `${o.label}, ${o.count}`} selected={on} role="tab" style={{ flex: 1 }}>
               <Clay fill={on ? 'coral' : 'transparent'} shadow={null} radius={14}
-                style={[{ minHeight: 40, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center' }, on && { boxShadow: `0 2px 6px ${alpha(t.c.brand, 0.35)}` }]}>
+                style={[{ minHeight: 40, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center' }, o.count !== undefined && { minHeight: 44, flexDirection: 'row', gap: 7 }, on && { boxShadow: `0 2px 6px ${alpha(t.c.brand, 0.35)}` }]}>
                 <Txt v="label" c={on ? 'onBrand' : 'muted'} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} style={{ fontSize: 13 }}>{o.label}</Txt>
+                {o.count === undefined ? null : <View style={{ minWidth: 20, paddingHorizontal: 6, borderRadius: 99, backgroundColor: on ? t.c.surface : alpha(t.c.ink, 0.07) }}><Txt v="micro" c={on ? 'brandInk' : 'muted'} center maxFontSizeMultiplier={1.1} style={{ fontFamily: FONT.bold, fontSize: 11.5, lineHeight: 20 }}>{o.count}</Txt></View>}
               </Clay>
             </Press>
           );
