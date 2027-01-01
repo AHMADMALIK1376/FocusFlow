@@ -160,7 +160,7 @@ Solid status fills (delete pop-up, danger `Button`, the done tick) take `text-on
 - Google's sign-in script is added by `features/consent/googleSignIn.js` only after "Accept all", or when the Google button is pressed and the student agrees. `/privacy` (`Pages/PrivacyPage.js`) explains everything. The choice can be changed there and in Settings → Privacy and cookies, both through `components/consent/CookieChoice.js`.
 
 ### Preferences on the account
-- `PreferencesProvider` calls `useServerSync` (`preferences/useServerSync.js`). On sign-in (the `ff:auth` event from `setToken`) it loads `GET /api/preferences`; the account's copy wins, and if there is none this browser's copy is uploaded.
+- `PreferencesProvider` calls `useServerSync` (`preferences/useServerSync.js`). On sign-in (the `ff:auth` event from `setToken`) it loads `GET /api/preferences`; the account's copy wins, and if there is none this browser's copy is uploaded. When the tab comes back into view and nothing is unsaved, it loads the account again (the phone app may have changed it).
 - Edits are saved with `PUT /api/preferences` after 1.5 s (or when the tab is hidden). Signing out wipes the browser's copy.
 - Backend: `routes/preferencesRoutes.js` → `controllers/preferencesController.js` → table `USER_PREFERENCES` (`utils/preferences.js` checks the document).
 
@@ -209,6 +209,9 @@ A row is written from three places, all through `calendarOverrideController.inse
 
 #### Answer pages (opened from a reminder)
 `GET /api/notify/answer` → `readToken` (bad or expired: default look, no database) → `lookOf(p.u)` (opens a connection with one try (`getConnection(1, 0)`) only to read the theme via `loadUserTheme`, waits at most 1.5 s for it, closes it in `finally` even if it arrives late, default look on any problem or delay) → `page()` with CSS from `pageCss(palette)` and icons from `iconSet('web', palette)`. `POST` saves the answer first, then `lookOn(connection, p.u)` reads the theme for the confirmation or error page (not after a database error). Both use the default look when anything fails.
+
+#### Pictures in the chosen colour
+`themeCode(theme)` (`design/theme/theme.js`) turns the colours into a short code. `GET /api/brand/<name>.png?t=<code>` and `/api/brand/manifest.json?t=<code>` (`routes/brandRoutes.js`, no sign-in) → `services/brandArt.js` paints the masks in `assets/brand` → cached for a week. Used by web push (`notifyChannels.js` puts the addresses in the message; `sw.js` accepts only `/api/brand/`), the email logo, and `brandIcons.js`, which points the page's icon and manifest there. On the normal coral the ready-made files are used.
 
 ### Reminders on a free, sleeping server (10 Oct 2026)
 1. **Trigger:** the in-process `node-cron` (every minute while awake), a pass 20 s after boot, or the monitor calling `GET /api/cron/tick?key=...` every 5 minutes (`routes/cronRoutes.js` → `middleware/cronSecret.js` → `cronLimiter` → `runGuardedTick`).
@@ -388,6 +391,10 @@ LMS sign-in card: step 1 button calls registerHandler (navigator.registerProtoco
 19. **Timer page:** `focus.js` → `FocusDial` sets the length, `PurposeField` the purpose (`lib/focusPage.js`), `startFocus()` starts the run of point 6. The numbers, the week and the roadmap come from the web's `focusStats`.
 20. **Attendance page:** `attendance/index.js` → `yearOfDays()` (the web's `skylineYear.js`) → `BigSkyline` draws the weeks in view. A tap finds its tower with `towerAt()` (`lib/towers.js`) and shows that day in the Selected day folder.
 21. **Page actions:** `PageHead` takes `action` and `more` and draws them with `HeadActions` (the small link, and the menu under the three dots); pages with a `BackHeader` pass `ActionLink` or `HeadActions` as `right`.
+22. **The chosen colour:** `ThemeProvider` keeps `look` on the phone; `LookSync` (`features/LookSync.js`) compares it with the account's `theme` through `settleLook()` (`theme/palette.js`) and then either takes the account's or saves the phone's. `buildTheme()` gives `own`, the chosen colour.
+    - **Flo:** `floXml(pose, brand)` (`ui/floArt.js`) passes each coral shade through `recolour()` (`theme/colour.js`).
+    - **Notifications and alarms:** `setNoteColour()` (`lib/notifications.js`); alarms get `own`, and in Kotlin `Recolour` paints Flo's picture and hands it to the page as `Flo.get()`.
+    - **App icon:** `wearIcon()` (`lib/appIcon.js`) → `FocusIcon` (`modules/app-icon`) remembers the name and switches the `activity-alias` once the app is left. `plugins/with-app-icons.js` writes the aliases from `icons.json`; `make-icons.py` draws them.
 
 **Deleting an account:** web Settings (`features/account/DeleteAccount.js`) or the app (`settings/delete.js`) → `POST /auth/delete-account` → password or email checked → `DELETE FROM USERS` for the signed-in id (everything cascades) → `forgetUser()` clears the sign-in cache → the cookie is cleared.
 
