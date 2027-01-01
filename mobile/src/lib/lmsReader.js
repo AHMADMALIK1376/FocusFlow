@@ -1,5 +1,14 @@
+// The page with the "Microsoft" button. Presses it once; if that comes back here, the student does it. True when pressed.
+const PRESS = String.raw`function (w) {
+  const go = w.document.querySelector('a[href*="/auth/oidc/"], a[href*="/auth/oauth2/login.php"], a[href*="/auth/saml2/"]');
+  if (!go || w.sessionStorage.getItem('focusflowTried')) return false;
+  w.sessionStorage.setItem('focusflowTried', '1');
+  w.location.href = go.href;
+  return true;
+}`;
+
 // Runs inside the LMS page, in the student's own signed-in browser page. It does nothing on any other site, such as Microsoft's.
-// Kept as text: the released app's functions have no source to send to a page. No backticks or template values inside.
+// Kept as text: the released app's functions have no source to send to a page. No backticks inside.
 export const READER = String.raw`async function readPages({ site, lmsUserId, courseIds }, w) {
   const d = w.document;
   const say = (x) => w.ReactNativeWebView.postMessage(JSON.stringify(x));
@@ -7,9 +16,7 @@ export const READER = String.raw`async function readPages({ site, lmsUserId, cou
   w.focusflowReading = true;
   const cfg = (w.M && w.M.cfg) || {};
   if (/^\/login\//.test(w.location.pathname) || d.body.classList.contains('notloggedin')) {
-    // The page with the "Microsoft" button. Press it once; if that comes back here, the student does it.
-    const go = d.querySelector('a[href*="/auth/oidc/"], a[href*="/auth/oauth2/login.php"], a[href*="/auth/saml2/"]');
-    if (go && !w.sessionStorage.getItem('focusflowTried')) { w.sessionStorage.setItem('focusflowTried', '1'); w.location.href = go.href; return; }
+    if ((${PRESS})(w)) return;
     say({ type: 'login' });
     return;
   }
@@ -58,3 +65,6 @@ export const READER = String.raw`async function readPages({ site, lmsUserId, cou
 }`;
 
 export const readerScript = (ask) => `(${READER})(${JSON.stringify(ask)}, window).catch(function (e) { window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'failed', why: String(e && e.message) })); }); true;`;
+
+// For signing in only: on the LMS's own login page, goes on to Microsoft. Nothing runs on Microsoft's page.
+export const signInScript = (site) => `(function (w) { if (w.location.origin === ${JSON.stringify(site)} && /^\\/login\\//.test(w.location.pathname)) (${PRESS})(w); })(window); true;`;

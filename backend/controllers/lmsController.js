@@ -96,7 +96,7 @@ exports.connect = async (req, res) => {
     if (connection) await connection.close();
   }
   const result = await startSync(req.user.userId, { manual: true, ignoreGap: true });
-  res.status(201).json({ connected: true, result, syncing: result === undefined });
+  res.status(201).json({ connected: true, name: info.name || '', result, syncing: result === undefined });
 };
 
 // POST /api/lms/sync  { manual? }  -- cheap when nothing is due: the server decides how often it really asks the LMS

@@ -112,6 +112,7 @@ function Screens() {
           <Stack.Screen name="settings/reminders" />
           <Stack.Screen name="settings/appearance" />
           <Stack.Screen name="settings/lms" />
+          <Stack.Screen name="settings/lms-sign-in" />
           <Stack.Screen name="settings/lms-attendance" />
           <Stack.Screen name="settings/delete" />
         </Stack.Protected>

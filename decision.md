@@ -12,6 +12,15 @@ Update this file with every change.
 - **People who had chosen another language** open in English. The saved choice (`focusflow:i18n.language`) is no longer read and is deleted from the browser on the next visit. An old `?open=language` link opens Settings with no pop-up.
 - **Kept:** `i18next` with `locales/en.json`, which still holds the menu and card labels. Rejected: taking the library out too, which would edit every screen that uses a label and change nothing anyone can see.
 
+## 2027-01-01 — LMS: signing in comes back to the app by itself and says it worked
+- **Problem:** the owner signed in on the LMS from the app and then nothing happened. Two causes in how Moodle and Android work: Moodle's default setting `forcedurlscheme` sends the key to `moodlemobile://` (the Moodle app's name) whatever name was asked for, so Android never offers it to FocusFlow; and Chrome can refuse to open an app at the end of a chain of automatic redirects, which is what a Microsoft sign-in is. Which of the two the university's LMS hits was not seen, because the LMS cannot be reached from the build machine.
+- **Fix:** the sign-in page opens inside the app (`settings/lms-sign-in.js`, the same kind of page the attendance reader uses). The app sees the key's link itself, whatever name it carries, closes the page, and has the server try the key. If the sign-in ends on the LMS's home page, the key is asked for again, twice at most.
+- **Then the student sees it worked:** "LMS login successful", "Connection test passed: your LMS answered as <name>" (the server really asked the LMS with the new key), and how many courses were found. `POST /api/lms/connect` now also answers with the student's name on the LMS.
+- **One sign-in for both:** the attendance reader shares the page's sign-in, so it does not ask again straight away.
+- **A key link from outside the app is now always ignored,** so a stranger's link can never connect their LMS. Nothing runs on Microsoft's page; on the LMS's own login page the Microsoft button is pressed once.
+- **Website:** a phone browser cannot hand the sign-in back, so the card now says to connect from the Android app; the connection belongs to the account and shows on both.
+- **Rejected:** keeping the browser tab and also claiming `moodlemobile://` (it would fight with the Moodle app on the student's phone, and Chrome could still block the return).
+
 ## 2026-12-27 — Android app: the website's pages, page by page
 - **Subjects, a subject's page, Exams & Deadlines, Deep Flow (timer), Attendance skyline and Daily Routine now have the website's phone layout**, as the owner asked with screenshots. The app keeps its own bottom bar and has no top bar. Assignments and Week stay in the Plan tab, above Exams & Deadlines.
 - **Nothing in a card scrolls sideways.** Where the website lets a phone swipe, the app makes it fit: the skyline is always as wide as its card, a full year is two pictures (January to June, July to December), and the exam calendar shows a coloured mark per item and lists a tapped day under it. Rejected: the same swipe, which the owner did not want.

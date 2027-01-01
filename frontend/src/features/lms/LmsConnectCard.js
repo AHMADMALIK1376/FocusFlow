@@ -31,7 +31,8 @@ export default function LmsConnectCard() {
     try {
       const r = await lmsAPI.connect(pasted);
       setText("");
-      setNote(r && r.syncing ? "Connected. Adding your courses and assignments now: this can take a minute." : summarizeSync(r && r.result) || "Connected.");
+      const worked = `LMS login successful. Your LMS answered${r && r.name ? ` as ${r.name}` : ""}.`;
+      setNote(`${worked} ${r && r.syncing ? "Adding your courses and assignments now: this can take a minute." : summarizeSync(r && r.result)}`.trim());
     } catch (e) {
       setError(e.message || "Could not connect. Try again.");
     } finally {
@@ -110,6 +111,7 @@ export default function LmsConnectCard() {
 
   const signIn = buildLaunchUrl(status.site, passport);
   const signInManual = buildLaunchUrl(status.site, passport, MANUAL_SCHEME);
+  const canReturn = Boolean(navigator.registerProtocolHandler); // no phone browser can
   const needsConnect = !status.connected || status.needsReconnect;
 
   return (
@@ -136,6 +138,11 @@ export default function LmsConnectCard() {
 
       {needsConnect && (
         <div className="space-y-3">
+          {!canReturn && (
+            <p className="rounded-token-md bg-surface-2 p-3 font-bold">
+              This browser cannot bring you back here after you sign in. Sign in from the FocusFlow Android app instead (Settings, University LMS): it then shows as connected here too.
+            </p>
+          )}
           <div className="space-y-1.5">
             <p className="text-xs font-bold text-ink">Step 1. Let your browser bring you back here</p>
             <Button variant="ghost" size="sm" onClick={() => setAsked(registerHandler(window.location.origin) ? "yes" : "no")}>
