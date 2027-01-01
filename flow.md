@@ -368,7 +368,7 @@ The days of the year, the cameras and the shapes come from `features/attendance/
 3. `inboxLogic.js` counts, filters by tab, groups by day and words the times, for both.
 4. Opening a row or tapping its dot: `PUT /notify/inbox/read`. "Mark all read": `PUT /notify/inbox/read-all`. Both show at once and go back if the save fails.
 5. Answering: `POST /notify/inbox/answer` finds the saved question, signs the same token the pop-up uses and hands it to `notifyController.answer`, which saves the answer and calls `saveAnswer()`. Answers from the pop-up or the email end in the same place.
-6. No table yet (42P01): the list comes back with `ready: false` and the page says so.
+6. At start, `server.js` calls `ensureTable()`, which creates `NOTIFICATIONS` if it is missing. Still no table (42P01): the list comes back with `ready: false` and the page says so.
 
 ## Responsive layout
 `Layout` shows `Sidebar` from `lg` and `MobileTabBar` (with the More sheet) below it. Pages sit in one column on phones and widen at `md`/`lg`/`xl`. Signed-out pages render a phone-only header and switch link (`md:hidden`) and the sliding two-panel card from `md`. Modals cap at 90dvh and scroll inside. Wide charts scroll inside their card.

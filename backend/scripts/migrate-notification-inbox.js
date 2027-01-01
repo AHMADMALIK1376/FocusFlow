@@ -1,26 +1,11 @@
 // Additive migration: the table behind the notifications page (every reminder that went out, whether it
-// was read, and the answer given). Idempotent.
+// was read, and the answer given). Idempotent. The server also does this by itself when it starts.
 // Usage: node backend/scripts/migrate-notification-inbox.js
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const { Client } = require('pg');
 
-const SQL = `
-CREATE TABLE IF NOT EXISTS NOTIFICATIONS (
-  user_id    VARCHAR(50) NOT NULL REFERENCES USERS(user_id) ON DELETE CASCADE,
-  notif_key  VARCHAR(200) NOT NULL,
-  kind       VARCHAR(20) NOT NULL,
-  title      TEXT NOT NULL,
-  body       TEXT,
-  url        VARCHAR(200),
-  data       TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  read_at    TIMESTAMPTZ,
-  answered   VARCHAR(200),
-  PRIMARY KEY (user_id, notif_key)
-);
-CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON NOTIFICATIONS(user_id, created_at DESC);
-`;
+const TABLE = require('../config/notificationsTable');
 
 (async () => {
   const client = new Client({
@@ -32,7 +17,7 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON NOTIFICATIONS(user_
     ssl: { rejectUnauthorized: false },
   });
   await client.connect();
-  await client.query(SQL);
+  for (const sql of TABLE) await client.query(sql);
   const t = await client.query("SELECT to_regclass('public.notifications') AS t");
   console.log('notifications table:', t.rows[0].t || 'MISSING');
   console.log('Notifications page ready');

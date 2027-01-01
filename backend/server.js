@@ -3,8 +3,9 @@ const express = require('express');
 const { corsMiddleware } = require('./middleware/cors');
 const helmet = require('helmet');
 const compression = require('compression');
-const { initialize, healthCheck: dbHealthCheck, getPoolStats, closePool } = require('./config/database');
+const { initialize, getConnection, healthCheck: dbHealthCheck, getPoolStats, closePool } = require('./config/database');
 const { startNotificationScheduler } = require('./services/notificationScheduler');
+const { ensureTable: ensureNotificationsTable } = require('./services/inbox');
 const { getEmailQueueStats, clearEmailQueue } = require('./services/emailService');
 
 // Import routes
@@ -246,6 +247,9 @@ async function startServer() {
         await initialize();
         console.log('✅ Database connection pool created');
         
+        // Before the first reminder goes out, so it is kept for the notifications page.
+        await ensureNotificationsTable(getConnection);
+
         // Class / exam / routine reminders, morning digest and attendance prompts.
         startNotificationScheduler();
         startLmsSync();
