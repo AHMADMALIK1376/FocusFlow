@@ -49,6 +49,6 @@ internal object Recolour {
   private const val HALF = 270
   private const val FACE_X = 135f
   private const val FACE_Y = 187f
-  private const val FACE_W = 73f
-  private const val FACE_H = 62f
+  private const val FACE_W = 71f
+  private const val FACE_H = 60f
 }
