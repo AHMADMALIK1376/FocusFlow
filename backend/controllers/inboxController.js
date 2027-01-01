@@ -13,7 +13,7 @@ async function withDb(res, fn) {
     connection = await getConnection();
     return await fn(connection);
   } catch (err) {
-    if (inbox.noTable(err)) return res.status(409).json({ error: NOT_READY }); // not 503: the app reads that as "server down";
+    if (inbox.noTable(err)) return res.status(409).json({ error: NOT_READY }); // not 503: the app reads that as "server down"
     console.error('Notifications page error:', err);
     return res.status(500).json({ error: 'Could not load or save your notifications. Please try again.' });
   } finally {

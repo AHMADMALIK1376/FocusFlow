@@ -8,7 +8,7 @@ import Navbar from "../layout/Navbar";
 import { PreferencesContext } from "../../preferences/PreferencesProvider";
 import { DEFAULT_THEME } from "../../design/theme/theme";
 
-jest.mock("react-router-dom", () => ({ useNavigate: () => jest.fn() }), { virtual: true });
+jest.mock("react-router-dom", () => ({ useNavigate: () => jest.fn(), useLocation: () => ({ pathname: "/dashboard" }) }), { virtual: true });
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k) => k }) }));
 jest.mock("../auth/UserContext", () => ({ useUser: () => ({ userName: "Sam Lee", logout: jest.fn() }) }));
 jest.mock("../context/AppContext", () => ({ useApp: () => ({ pendingCount: 0, routineTodayDone: 0, routineTodayTotal: 0 }) }));

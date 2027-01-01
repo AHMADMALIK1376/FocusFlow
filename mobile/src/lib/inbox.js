@@ -11,10 +11,8 @@ const show = (fn) => patchData(INBOX, (d) => ({ ...d, items: fn(d.items) }));
 // Shown at once. If it could not be saved, the real list comes back and the page says why.
 async function change(fn, save) {
   show(fn);
-  try { await save(); } catch (e) {
-    await load(INBOX, { force: true }).catch(() => {});
-    throw e;
-  }
+  // Asked again either way: a list that was already on its way may not have this change in it.
+  try { await save(); } finally { await load(INBOX, { force: true }).catch(() => {}); }
 }
 export const setRead = (id, read) => change((l) => withRead(l, id, read), () => put('/notify/inbox/read', { id, read }));
 export const readAll = () => change(withAllRead, () => put('/notify/inbox/read-all'));

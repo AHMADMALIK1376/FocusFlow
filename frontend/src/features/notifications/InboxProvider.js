@@ -14,10 +14,11 @@ export function InboxProvider({ children }) {
   const [error, setError] = useState("");
   const changes = useRef(0); // a list asked for before a change would undo it on screen, so it is dropped
 
-  const refresh = useCallback(async () => {
+  // background: the quiet look below, which must not put the "server unreachable" page over someone's work.
+  const refresh = useCallback(async ({ background = false } = {}) => {
     const at = changes.current;
     try {
-      const r = await notifyAPI.getInbox();
+      const r = await notifyAPI.getInbox({ background });
       if (at !== changes.current) return;
       setItems(r.items || []);
       setReady(r.ready !== false);
@@ -29,7 +30,7 @@ export function InboxProvider({ children }) {
 
   // On opening the app, on coming back to it, and every few minutes while it is on screen.
   useEffect(() => {
-    const look = () => { if (document.visibilityState === "visible") refresh(); };
+    const look = () => { if (document.visibilityState === "visible") refresh({ background: true }); };
     look();
     const timer = setInterval(look, EVERY_MS);
     document.addEventListener("visibilitychange", look);
@@ -42,6 +43,7 @@ export function InboxProvider({ children }) {
     setItems((list) => next(list || []));
     try {
       await save();
+      changes.current += 1; // also drops a list that was asked for while this was being saved
     } catch (e) {
       changes.current += 1;
       await refresh();

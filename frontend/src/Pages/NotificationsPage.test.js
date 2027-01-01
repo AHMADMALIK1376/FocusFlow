@@ -14,6 +14,9 @@ jest.mock("react-router-dom", () => ({
   Link: ({ to, children, ...rest }) => <a href={to} {...rest}>{children}</a>,
 }), { virtual: true });
 jest.mock("../services/api", () => ({ notifyAPI: { getInbox: jest.fn(), setRead: jest.fn(), readAll: jest.fn(), answerInbox: jest.fn() } }));
+const mockSubjects = jest.fn();
+const mockTasks = jest.fn();
+jest.mock("../components/context/AppContext", () => ({ useApp: () => ({ refreshSubjectData: mockSubjects, refreshTasks: mockTasks }) }));
 jest.mock("../components/ui/Toast", () => ({ useToast: () => ({ toast: mockToast }), ToastProvider: ({ children }) => children }));
 jest.mock("../components/common/PageMascot", () => () => null);
 
@@ -79,6 +82,8 @@ test("answering in the list saves it, then shows the answer as read", async () =
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Missed" })); });
   expect(notifyAPI.answerInbox).toHaveBeenCalledWith("att:1", "absent");
   expect(screen.getByText("You answered: Missed")).toBeInTheDocument();
+  expect(mockSubjects).toHaveBeenCalledTimes(1);
+  expect(mockTasks).not.toHaveBeenCalled();
   expect(screen.queryByRole("button", { name: "Attended" })).toBeNull();
   expect(bell()).toHaveAccessibleName("Notifications, 1 unread");
 });
@@ -107,6 +112,20 @@ test("a change that failed comes back to what the server has", async () => {
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Mark all read" })); });
   expect(bell()).toHaveAccessibleName("Notifications, 2 unread");
   expect(mockToast).toHaveBeenCalledWith("No internet", { tone: "focus" });
+});
+
+test("a list asked for while a change is being saved does not undo it", async () => {
+  await open();
+  let saved;
+  let list;
+  notifyAPI.readAll.mockReturnValue(new Promise((r) => { saved = r; }));
+  fireEvent.click(screen.getByRole("button", { name: "Mark all read" }));
+  notifyAPI.getInbox.mockReturnValue(new Promise((r) => { list = r; }));
+  fireEvent(document, new Event("visibilitychange"));
+  expect(notifyAPI.getInbox).toHaveBeenLastCalledWith({ background: true });
+  await act(async () => { saved({}); });
+  await act(async () => { list({ ready: true, items: ITEMS() }); });
+  expect(bell()).toHaveAccessibleName("Notifications");
 });
 
 test("nothing yet, not set up yet, and could not load", async () => {

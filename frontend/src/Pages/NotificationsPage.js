@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bell, CalendarDays, CheckCheck, CloudOff, Settings } from "lucide-react";
 import { Button, EmptyState, useToast } from "../components/ui";
+import { useApp } from "../components/context/AppContext";
 import { PageShell, PageHeader, Panel } from "../components/dashboard/DashKit";
 import Folder from "../components/dashboard/folder/Folder";
 import { PageLoading } from "../components/common/LoadingSpinner";
@@ -49,6 +50,7 @@ function DayFolder({ day, ...row }) {
 
 export default function NotificationsPage() {
   const { items, ready, error, unread, refresh, setRead, readAll, answer } = useInbox();
+  const { refreshSubjectData, refreshTasks } = useApp();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [tab, setTab] = useState("All");
@@ -60,7 +62,10 @@ export default function NotificationsPage() {
     if (n.url) navigate(n.url);
   };
   const flip = (n) => setRead(n.id, !n.read).catch(sorry);
-  const reply = (n, a) => answer(n.id, a).then(() => toast(`Saved: ${a.title}`, { tone: "success" })).catch(sorry);
+  const reply = (n, a) => answer(n.id, a).then(() => {
+    toast(`Saved: ${a.title}`, { tone: "success" });
+    (n.kind === "attendance" ? refreshSubjectData : refreshTasks)(); // the dashboard's numbers
+  }).catch(sorry);
 
   const now = new Date();
   const list = items || [];
@@ -72,7 +77,7 @@ export default function NotificationsPage() {
   let body;
   if (!items) {
     body = error
-      ? <Panel><EmptyState icon={CloudOff} title="Could not load your notifications" description={error} action={<Button variant="primary" onClick={refresh}>Try again</Button>} /></Panel>
+      ? <Panel><EmptyState icon={CloudOff} title="Could not load your notifications" description={error} action={<Button variant="primary" onClick={() => refresh()}>Try again</Button>} /></Panel>
       : <PageLoading message="Loading notifications…" />;
   } else {
     body = (

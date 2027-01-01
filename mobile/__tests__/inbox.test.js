@@ -27,13 +27,27 @@ beforeEach(async () => {
 });
 
 test('read and read all show at once and are saved', async () => {
+  put.mockImplementation(async () => { api.mockResolvedValue({ ready: true, items: ITEMS.map((n) => (n.id === 'a' ? { ...n, read: true } : n)) }); });
   const saving = setRead('a', true);
   expect(shown().map((n) => n.read)).toEqual([true, false]);
   await saving;
   expect(put).toHaveBeenCalledWith('/notify/inbox/read', { id: 'a', read: true });
+  put.mockImplementation(async () => { api.mockResolvedValue({ ready: true, items: ITEMS.map((n) => ({ ...n, read: true })) }); });
   await readAll();
   expect(shown().every((n) => n.read)).toBe(true);
   expect(put).toHaveBeenLastCalledWith('/notify/inbox/read-all');
+});
+
+test('a list already on its way does not undo a change', async () => {
+  let old;
+  api.mockReturnValueOnce(new Promise((r) => { old = r; }));
+  const early = load('/notify/inbox', { force: true });
+  put.mockImplementation(async () => { api.mockResolvedValue({ ready: true, items: ITEMS.map((n) => ({ ...n, read: true })) }); });
+  const saving = readAll();
+  old({ ready: true, items: ITEMS });
+  await early;
+  await saving;
+  expect(shown().every((n) => n.read)).toBe(true);
 });
 
 test('a change that was not saved goes back, and says why', async () => {
