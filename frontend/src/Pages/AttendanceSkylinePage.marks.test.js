@@ -2,6 +2,9 @@ import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import AttendanceSkylinePage from "./AttendanceSkylinePage";
 
+// Pinned to the end of 2026: the chart only draws days that have already happened. Left on the real clock, these fail in a new year.
+jest.useFakeTimers("modern").setSystemTime(new Date(2026, 11, 26, 12));
+
 jest.mock("react-router-dom", () => ({ useNavigate: () => jest.fn() }), { virtual: true });
 jest.mock("../features/account/useAccountYears", () => ({ useAccountYears: () => [2026] }));
 jest.mock("../services/api", () => ({
