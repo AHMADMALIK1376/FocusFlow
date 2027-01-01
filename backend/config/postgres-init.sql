@@ -504,6 +504,22 @@ CREATE TABLE IF NOT EXISTS SCHEDULER_STATUS (
 );
 ALTER TABLE NOTIFICATION_LOG ADD COLUMN IF NOT EXISTS result TEXT;
 
+-- The notifications page: every reminder that went out, whether it was read, and the answer given.
+CREATE TABLE IF NOT EXISTS NOTIFICATIONS (
+  user_id    VARCHAR(50) NOT NULL REFERENCES USERS(user_id) ON DELETE CASCADE,
+  notif_key  VARCHAR(200) NOT NULL,
+  kind       VARCHAR(20) NOT NULL,
+  title      TEXT NOT NULL,
+  body       TEXT,
+  url        VARCHAR(200),
+  data       TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  read_at    TIMESTAMPTZ,
+  answered   VARCHAR(200),
+  PRIMARY KEY (user_id, notif_key)
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON NOTIFICATIONS(user_id, created_at DESC);
+
 -- LMS (Moodle) connection: the student's encrypted key, what was synced, and the semester's class dates
 CREATE TABLE IF NOT EXISTS LMS_CONNECTIONS (
   user_id         VARCHAR(50) PRIMARY KEY REFERENCES USERS(user_id) ON DELETE CASCADE,
