@@ -40,7 +40,7 @@ test("coming back from the LMS: the key in the address is used once, wiped from 
   expect(window.location.hash).toBe("");
   expect(window.location.search).toBe("?open=lms");
   expect(window.location.href).not.toContain("SECRETKEY");
-  expect(await screen.findByText("Added 3 subjects, 7 assignments, 1 marked done.")).toBeInTheDocument();
+  expect(await screen.findByText("LMS login successful. Your LMS answered. Added 3 subjects, 7 assignments, 1 marked done.")).toBeInTheDocument();
 });
 
 test("pasting the text by hand works too, and a refusal is shown in plain words", async () => {
@@ -54,6 +54,16 @@ test("pasting the text by hand works too, and a refusal is shown in plain words"
   fireEvent.click(button);
   await waitFor(() => expect(mockApi.connect).toHaveBeenCalledWith("moodlemobile://token=abc"));
   expect(await screen.findByRole("alert")).toHaveTextContent("The LMS did not accept that key.");
+});
+
+test("connecting says the login worked and who the LMS answered as; a browser that cannot bring the student back says so", async () => {
+  mockApi.status.mockResolvedValue({ available: true, site: SITE, connected: false });
+  mockApi.connect.mockResolvedValue({ connected: true, name: "Sara Khan", result: { subjects: 3 } });
+  render(<LmsConnectCard />);
+  expect(await screen.findByText(/This browser cannot bring you back here/)).toBeInTheDocument(); // the test browser has no registerProtocolHandler
+  fireEvent.change(screen.getByLabelText("Text from the LMS"), { target: { value: "moodlemobile://token=abc" } });
+  fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+  expect(await screen.findByText("LMS login successful. Your LMS answered as Sara Khan. Added 3 subjects.")).toBeInTheDocument();
 });
 
 test("connected: shows the last sync, Sync now reports what changed, and a rapid second press says so", async () => {

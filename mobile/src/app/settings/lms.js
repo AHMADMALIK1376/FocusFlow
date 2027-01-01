@@ -6,7 +6,7 @@ import { fmt12 } from '@web/features/schedule/todayClasses';
 import { del, post } from '@/lib/api';
 import { useAction, useAll } from '@/lib/data';
 import { nearDay, ymd } from '@/lib/dates';
-import { dropLink, importText, openSignIn, useLmsLink } from '@/lib/lms';
+import { importText } from '@/lib/lms';
 import { chooseSource, fromLms, lastReading } from '@/lib/lmsAttendance';
 import { usePrefs } from '@/lib/prefs';
 import { afterChange } from '@/lib/save';
@@ -88,20 +88,12 @@ function BringAttendance({ subjects }) {
 export default function Lms() {
   const toast = useToast();
   const d = useAll({ status: '/lms/status' }, {}, { subjects: '/subjects' });
-  const link = useLmsLink();
   const { prefs, update } = usePrefs();
   const [note, setNote] = useState('');
   const [leaving, setLeaving] = useState(false);
   const s = d.status || {};
   const on = s.connected && !s.needsReconnect;
 
-  const connect = useAction(async (text) => {
-    dropLink();
-    setNote('');
-    const r = await post('/lms/connect', { text });
-    setNote(r.syncing ? `Connected. ${PENDING}` : `Connected. ${summarizeSync(r.result)}`.trim());
-    afterChange();
-  });
   const sync = useAction(async () => {
     setNote('');
     const r = await post('/lms/sync', { manual: true });
@@ -109,11 +101,7 @@ export default function Lms() {
     afterChange();
   });
   const disconnect = useAction(async () => { if (fromLms(prefs)) await chooseSource('me', update); await del('/lms'); setLeaving(false); setNote(''); afterChange(); toast('LMS disconnected'); });
-  const open = useAction(() => openSignIn(s.site).then(() => true));
 
-  // Back from the university's page with the key.
-  const { run } = connect;
-  useEffect(() => { if (link) run(link); }, [link, run]);
   // Still working on the server: look again every few seconds.
   const reload = useRef(null);
   useEffect(() => { reload.current = d.reload; });
@@ -143,9 +131,9 @@ export default function Lms() {
                   </View>
                 </Row>
                 {on && s.lastError ? <Txt v="bodySm">{s.lastError}</Txt> : null}
-                <Said error={connect.error || sync.error || open.error} note={note} />
+                <Said error={sync.error} note={note} />
                 {on ? <Button kind="neu" size="md" icon="repeat" onPress={() => sync.run()} busy={sync.busy || Boolean(s.syncing)}>Bring in what is new</Button>
-                  : <Button icon="log-in" onPress={() => open.run()} busy={connect.busy || open.busy}>Sign in with the LMS</Button>}
+                  : <Button icon="log-in" onPress={() => router.push('/settings/lms-sign-in')}>Sign in with the LMS</Button>}
               </View>
             </Card>
             <Txt v="bodySm" c="muted" style={{ paddingHorizontal: 4 }}>You sign in on your university&apos;s own page. FocusFlow never sees your password, only reads, and changes nothing on the LMS.</Txt>
