@@ -75,17 +75,18 @@ export function lookOf(theme, mode) {
 }
 
 // The phone and the account have one colour between them. `look.saved` is the account's colour when the two last agreed,
-// so it is clear which side changed. Returns { look } to change on this phone, { push } to save to the account, or {}.
-export function settleLook(look, account) {
+// so it is clear which side changed. `look.owner` is whose colour it is: another student who signs in here gets their own. Returns { look } to change on this phone, { push } to save to the account, or {}.
+export function settleLook(look, account, who) {
+  if (!look.owner) return { look: { owner: who } };
   const mine = themeOf(look);
   const key = colourKey(account);
-  if (sameColours(mine, account)) return look.saved === key ? {} : { look: { saved: key } };
+  if (sameColours(mine, account)) return look.saved === key && look.owner === who ? {} : { look: { saved: key, owner: who } };
   // Never compared before (an app from when the colour stayed on the phone): a colour picked there wins over an account that has none.
-  const phoneChanged = look.saved ? look.saved !== colourKey(mine) : isDefaultPalette(account);
+  const phoneChanged = look.owner === who && (look.saved ? look.saved !== colourKey(mine) : isDefaultPalette(account));
   if (phoneChanged) return { push: mine };
-  return { look: { ...lookOf(account, look.palette === DEFAULT_PALETTE ? look.mode : 'light'), saved: key } };
+  return { look: { ...lookOf(account, look.palette === DEFAULT_PALETTE ? look.mode : 'light'), saved: key, owner: who } };
 }
-const colourKey = (theme) => ['background', 'brand', 'accent', 'text', 'logo', 'icon'].map((k) => theme[k] || '').join('|');
+export const colourKey = (theme) => ['background', 'brand', 'accent', 'text', 'logo', 'icon'].map((k) => theme[k] || '').join('|');
 
 export const APP_PALETTES = [
   { id: DEFAULT_PALETTE, name: 'Coral Cream', group: 'soft', background: LIGHT.c.canvas, brand: LIGHT.c.brand, text: LIGHT.c.ink },

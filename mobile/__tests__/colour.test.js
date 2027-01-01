@@ -35,18 +35,19 @@ test('a look goes to the account and comes back the same', () => {
 });
 
 describe('which side wins', () => {
-  const settle = (look, account) => { const next = settleLook(look, account); return next.look ? { ...look, ...next.look } : next; };
+  const settle = (look, account, who = 'a') => { const next = settleLook(look, account, who); return next.look ? settle({ ...look, ...next.look }, account, who) : look; };
+  const push = (look, account, who = 'a') => settleLook(settle(look, account, who), account, who).push;
   const coral = { palette: DEFAULT_PALETTE, mode: 'system' };
   const agreed = settle(coral, DEFAULT_THEME);
 
   test('once they agree nothing more happens', () => {
     expect(agreed).toMatchObject(coral);
-    expect(settleLook(agreed, DEFAULT_THEME)).toEqual({});
+    expect(settleLook(agreed, DEFAULT_THEME, 'a')).toEqual({});
   });
   test('a colour picked on the phone is saved to the account', () => {
     const picked = { ...agreed, palette: 'sky-notes', mode: 'light' };
-    expect(settleLook(picked, DEFAULT_THEME)).toEqual({ push: sky });
-    expect(settleLook(settle(picked, sky), sky)).toEqual({});
+    expect(push(picked, DEFAULT_THEME)).toEqual(sky);
+    expect(settleLook(settle(picked, sky), sky, 'a')).toEqual({});
   });
   test('a colour picked on the website comes to the phone', () => {
     expect(settle(agreed, sky)).toMatchObject({ palette: 'sky-notes', mode: 'light' });
@@ -54,8 +55,16 @@ describe('which side wins', () => {
   });
   test('coral keeps its light, dark or system choice', () => expect(agreed.mode).toBe('system'));
   test('the first time: a phone colour wins only over an account without one', () => {
-    expect(settleLook({ palette: 'sky-notes', mode: 'light' }, DEFAULT_THEME)).toEqual({ push: sky });
+    expect(push({ palette: 'sky-notes', mode: 'light' }, DEFAULT_THEME)).toEqual(sky);
     expect(settle({ palette: 'hot-pink', mode: 'light' }, sky).palette).toBe('sky-notes');
+  });
+  test('the next student on this phone gets their own colour, and nothing is saved to their account', () => {
+    const unsaved = { ...agreed, palette: 'hot-pink', mode: 'light' };
+    for (const look of [unsaved, { ...unsaved, saved: undefined }]) for (const account of [sky, DEFAULT_THEME]) {
+      expect(push(look, account, 'b')).toBeUndefined();
+      expect(themeOf(settle(look, account, 'b'))).toEqual(account);
+    }
+    expect(push(unsaved, DEFAULT_THEME)).toBeTruthy(); // the same student signing in again keeps the pick
   });
 });
 

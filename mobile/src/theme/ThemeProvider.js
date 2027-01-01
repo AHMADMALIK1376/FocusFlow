@@ -7,7 +7,7 @@ import { buildTheme, DEFAULT_PALETTE, MODES } from './palette';
 const KEY = 'look';
 const Ctx = createContext(null);
 
-// The look is kept on this phone, so the app opens in it. Its colour is also the account's: see LookSync in app/_layout.js.
+// The look is kept on this phone, so the app opens in it. Its colour is also the account's: see features/LookSync.js.
 export function ThemeProvider({ children }) {
   const system = useColorScheme();
   const [look, setLook] = useState({ mode: 'light', palette: DEFAULT_PALETTE });
