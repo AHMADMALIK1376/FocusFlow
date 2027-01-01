@@ -72,7 +72,8 @@ async function sessionStillValid() {
     }
 }
 
-const authFetchOnce = async (endpoint, options, retried) => {
+// background: a check nobody is waiting for. If it gets no answer, the "server unreachable" page stays away.
+const authFetchOnce = async (endpoint, { background, ...options }, retried) => {
     const signedIn = !!getToken();
     const legacyToken = localStorage.getItem(LEGACY_TOKEN_KEY);
     const headers = {
@@ -96,10 +97,10 @@ const authFetchOnce = async (endpoint, options, retried) => {
         });
     } catch (err) {
         // No answer at all: offline, or the server is down.
-        reportServerTrouble();
+        if (!background) reportServerTrouble();
         throw err;
     }
-    if (response.status === 502 || response.status === 503 || response.status === 504) {
+    if (!background && (response.status === 502 || response.status === 503 || response.status === 504)) {
         reportServerTrouble();
     }
 
@@ -427,6 +428,11 @@ export const notifyAPI = {
     sendTest: async (kind = 'basic') => authFetch('/notify/test', { method: 'POST', body: JSON.stringify({ kind }) }),
     // Is the reminder server awake, is a phone subscribed, is email working? (Settings > Reminders)
     getStatus: async () => authFetch('/notify/status'),
+    // The notifications page
+    getInbox: async ({ background = false } = {}) => authFetch('/notify/inbox', { background }),
+    setRead: async (id, read) => authFetch('/notify/inbox/read', { method: 'PUT', body: JSON.stringify({ id, read }) }),
+    readAll: async () => authFetch('/notify/inbox/read-all', { method: 'PUT' }),
+    answerInbox: async (id, action) => authFetch('/notify/inbox/answer', { method: 'POST', body: JSON.stringify({ id, action }) }),
 };
 
 export const routineAPI = {

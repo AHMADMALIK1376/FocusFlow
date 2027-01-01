@@ -57,6 +57,7 @@ const SettingsPage = lazy(() => import("./Pages/SettingsPage"));
 // ======================================================
 // 10 NEW FEATURE PAGES (Lazy loaded)
 // ======================================================
+const NotificationsPage = lazy(() => import("./Pages/NotificationsPage"));
 const NotesPage = lazy(() => import("./Pages/NotesPage"));
 const GoalsPage = lazy(() => import("./Pages/GoalsPage"));
 const HabitsPage = lazy(() => import("./Pages/HabitsPage"));
@@ -164,6 +165,7 @@ function App() {
                         <Route path="/routine/view" element={<RoutineView />} />
                         <Route path="/attendance" element={<AttendanceSkylinePage />} />
                         <Route path="/settings" element={<SettingsPage />} />
+                        <Route path="/notifications" element={<NotificationsPage />} />
                         {/* 10 new feature routes. notes/goals/time/budget are not in v1
                             (config/featureFlags.js) — FeatureRoute bounces a direct visit
                             back to the dashboard instead of rendering the page. */}

@@ -11,6 +11,8 @@ const logged = new Set();          // NOTIFICATION_LOG rows: "user|key"
 const results = {};                // saved result text per row
 let USERS = [];
 let failConnect = false;
+const kept = [];                   // rows for the notifications page
+let keepError = null;
 const ticks = [];                  // what the heartbeat was told
 
 const CLASS = (id, start = '13:15', end = '15:20') => ({
@@ -32,6 +34,8 @@ function makeConnection() {
         logged.add(k);
         return { rows: [{ notif_key: binds.key }] };
       }
+      if (/INSERT INTO NOTIFICATIONS /.test(q)) { if (keepError) throw keepError; kept.push(binds); return { rows: [] }; }
+      if (/DELETE FROM NOTIFICATIONS /.test(q)) return { rows: [] };
       if (/DELETE FROM NOTIFICATION_LOG/.test(q)) { logged.delete(`${binds.userId}|${binds.key}`); return { rows: [] }; }
       if (/UPDATE NOTIFICATION_LOG SET result/.test(q)) { results[`${binds.userId}|${binds.key}`] = binds.result; return { rows: [] }; }
       throw new Error('unexpected SQL: ' + q.slice(0, 90));
@@ -191,4 +195,27 @@ test('two callers at once: the second is skipped, so a reminder is never process
   assert.equal(done.due, 1);
   const after = await runGuardedTick(TUE('12:16'));
   assert.equal(after.skipped, false, 'free again afterwards');
+});
+
+// ---- the notifications page ------------------------------------------------
+test('a reminder is kept for the notifications page, even when no channel can reach the student', async () => {
+  const uid = setup('keep');
+  kept.length = 0;
+  deliverImpl = async () => ({ push: { sent: 0, devices: 0 } });
+  await runTick(TUE('12:20'));
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0].userId, uid);
+  assert.equal(kept[0].kind, 'class');
+  assert.match(kept[0].title, /^Compiler Construction/);
+});
+
+test('without the notifications table (42P01) the reminder still goes out', async () => {
+  setup('nokeep');
+  keepError = Object.assign(new Error('relation "notifications" does not exist'), { code: '42P01' });
+  deliverImpl = async () => ({ push: { sent: 1, devices: 1 } });
+  const sent = await runTick(TUE('12:20'));
+  keepError = null;
+  assert.equal(delivered.length, 1);
+  assert.equal(sent[0].delivered, true);
+  assert.equal(ticks[0].error, null);
 });

@@ -95,6 +95,7 @@ The mobile app's first version ships only the core study flow: Dashboard, Subjec
 
 - **Screenshot scanner.** Take a screenshot of your university portal's timetable, date sheet, marks or assignments list. FocusFlow reads it in the browser with OCR, shows every row on an editable review screen, and then saves only what's new or changed. [More below](#how-the-scanner-works).
 - **Reminders** by phone pop-up (web push), email, and optionally WhatsApp: classes, exams, deadlines, routine items, a morning digest, plus follow-up questions like *"Did you attend?"*, *"Did you submit?"* and *"How did the quiz go?"*. In the evening before a class day it can also ask *"Anything different about tomorrow?"*, so a holiday or a week of papers can be marked before it starts. You can answer straight from the notification or email. [More below](#how-reminders-work).
+- **Notifications page:** every reminder of the last 30 days behind a bell with the unread count, with an All / Unread / Read switch. Attendance and hand-in questions can be answered in the list.
 - **Sign in** with email and password (with email verification and password reset codes) or with **Google**.
 - **Onboarding** for new accounts.
 - **Light and dark mode.**
@@ -443,7 +444,7 @@ All routes are under `/api`. Every route except the auth routes and health check
 | Study hours *(not in v1 — 404s)* | `/api/study-hours` | `GET /`, `POST /`, `DELETE /:id` |
 | Budget *(not in v1 — 404s)* | `/api/budget` | `GET /`, `POST /entries`, `DELETE /entries/:id`, `PUT /settings` |
 | Dashboard | `/api/dashboard` | `GET /complete`, `GET /stats` |
-| Reminders | `/api/notify` | `GET`/`PUT /settings`, `POST /subscribe`, `POST /unsubscribe`, `POST /test`, `GET`/`POST /answer` |
+| Reminders | `/api/notify` | `GET`/`PUT /settings`, `POST /subscribe`, `POST /unsubscribe`, `POST /test`, `GET`/`POST /answer`, `GET /inbox`, `PUT /inbox/read`, `PUT /inbox/read-all`, `POST /inbox/answer` |
 | Health | `/api/health` | `GET /api/health`, `GET /api/health/detailed` (database, connection pool and email queue status) |
 
 ### Database
@@ -454,7 +455,7 @@ The schema lives in [`backend/config/postgres-init.sql`](backend/config/postgres
 - **Subjects:** `SUBJECTS`, `SUBJECT_SCHEDULE` (class times), `SUBJECT_ATTENDANCE`
 - **Academic work:** `GRADES`, `EXAMS_DEADLINES`, `ASSIGNMENTS`, `NOTES`, `FLASHCARD_DECKS`, `FLASHCARDS`
 - **Personal planning:** `GOALS`, `GOAL_MILESTONES`, `HABITS`, `HABIT_LOG`, `DAILY_ROUTINE`, `FOCUS_SESSIONS`, `STUDY_HOURS`, `BUDGET_ENTRIES`, `BUDGET_SETTINGS`
-- **Reminders:** `NOTIFICATION_SETTINGS`, `PUSH_SUBSCRIPTIONS`, `NOTIFICATION_LOG`, `CALENDAR_OVERRIDES` (holidays, paper periods, swapped days), `CLASS_MOVES`
+- **Reminders:** `NOTIFICATION_SETTINGS`, `PUSH_SUBSCRIPTIONS`, `NOTIFICATION_LOG`, `NOTIFICATIONS` (the notifications page), `CALENDAR_OVERRIDES` (holidays, paper periods, swapped days), `CLASS_MOVES`
 
 Every user-owned table links to `USERS` with `ON DELETE CASCADE`, so deleting an account removes all of its data.
 

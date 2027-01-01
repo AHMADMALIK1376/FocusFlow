@@ -134,6 +134,9 @@ export const AppProvider = ({ children }) => {
     if (attendance) setAttendanceSummary(attendance);
   };
 
+  // After a deadline is answered on the notifications page, so the pending count follows.
+  const refreshTasks = () => assignmentAPI.getAll().then((list) => setTasksState((list || []).map(assignmentToTask))).catch(() => {});
+
   // Load data only once on mount
   useEffect(() => {
     loadAllData();
@@ -234,6 +237,7 @@ export const AppProvider = ({ children }) => {
       todaysClasses,
       attendanceSummary,
       refreshSubjectData,
+      refreshTasks,
       
       // Derived
       pendingCount,

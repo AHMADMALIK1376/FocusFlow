@@ -9,6 +9,7 @@ import { useActiveTheme } from "../../preferences/useActiveTheme";
 import ThemedMark from "../common/ThemedMark";
 import { LogoutButton } from "../ui/LogoutButton";
 import { MascotPicker } from "../ui/MascotPicker";
+import BellButton from "../../features/notifications/BellButton";
 import { fileToAvatar } from "../ui/avatarImage";
 import { mascotSrc } from "../ui/mascots";
 
@@ -89,6 +90,8 @@ export default function Navbar() {
             </span>
           </button>
         </div>
+
+        <BellButton />
 
         {/* Profile dropdown (logout lives inside it) */}
         <div className="relative" ref={dropdownRef}>

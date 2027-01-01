@@ -13,6 +13,7 @@ const { themeCode } = require('../services/brandArt');
 // GET /api/notify/logo.png — the clay app icon for the answer pages.
 exports.logo = (req, res) => res.sendFile(LOGO_ATTACHMENT.path, { maxAge: '7d' });
 const { loadSettings, withAnswerLink } = require('../services/notificationScheduler');
+const { saveAnswer } = require('../services/inbox');
 const { summarize } = require('./subjectAttendanceController');
 const { insertOverride, overrideProblem } = require('./calendarOverrideController');
 
@@ -591,6 +592,9 @@ exports.answer = async (req, res) => {
     return res.status(code).send(page('Sorry', `${top(look, 'triangle-alert', 'blush', 'Not saved')}<h1>Sorry, that didn't work</h1><p>${escapeHtml(msg)}</p><a class="open" href="${APP_URL()}">Open FocusFlow →</a>`, look));
   };
 
+  // Shown on the notifications page as "You answered: ..." (p.k: the notification it came from).
+  const noted = (text) => saveAnswer(connection, p.u, p.k, text);
+
   if (!p) return await fail(400, 'This link has expired. Use the app instead.');
   const a = String(b.a || '').toLowerCase();
 
@@ -609,6 +613,7 @@ exports.answer = async (req, res) => {
          ON CONFLICT (subject_id, class_date) DO UPDATE SET status = EXCLUDED.status`,
         { id: generateId(), u: p.u, s: p.s, d: p.d, status }
       );
+      await noted({ Present: 'Attended', Absent: 'Missed', Cancelled: "Didn't happen" }[status]);
       // A class that never happened is in neither half of the percentage, so there is
       // nothing new to report — and a report email here would be the third message about
       // one class that did not even take place.
@@ -640,18 +645,25 @@ exports.answer = async (req, res) => {
     // ── Did you submit? ──
     if (p.p === 'sub') {
       if (!['yes', 'no'].includes(a)) return await fail(400, 'Choose Submitted or Not yet.');
-      if (a === 'no') return await done('Okay — not yet', `${p.n} is still open. You've got this — don't forget to submit it!`, ['hourglass', 'sun', 'Still open']);
+      if (a === 'no') {
+        await noted('Not yet');
+        return await done('Okay — not yet', `${p.n} is still open. You've got this — don't forget to submit it!`, ['hourglass', 'sun', 'Still open']);
+      }
       const sql = p.src === 'assignment'
         ? `UPDATE ASSIGNMENTS SET column_id = 'col-done' WHERE assignment_id = :id AND user_id = :u RETURNING assignment_id`
         : `UPDATE EXAMS_DEADLINES SET is_done = 1 WHERE item_id = :id AND user_id = :u RETURNING item_id`;
       const r = await connection.execute(sql, { id: p.id, u: p.u });
       if (!r.rows.length) return await fail(404, 'That item no longer exists.');
+      await noted('Submitted');
       return await done('Marked submitted', `${p.n} is marked done. One less thing on your plate!`, ['circle-check', 'sage', 'Saved']);
     }
 
     // ── Anything different about tomorrow? ──
     if (p.p === 'day') {
-      if (a === 'normal') return await done('Nothing changed', `${niceDate(p.d)} stays a normal class day.`, ['circle-check', 'sage', 'Thanks']);
+      if (a === 'normal') {
+        await noted('Normal classes');
+        return await done('Nothing changed', `${niceDate(p.d)} stays a normal class day.`, ['circle-check', 'sage', 'Thanks']);
+      }
       if (a !== 'mark') return await fail(400, 'Choose "Normal classes" or mark the days off.');
       const from = String(b.from || p.d);
       const to = String(b.to || from);
@@ -660,13 +672,17 @@ exports.answer = async (req, res) => {
       const label = String(b.label || '').trim().slice(0, 100);
       await insertOverride(connection, p.u, { startDate: from, endDate: to, kind: b.kind, label });
       const named = label || KIND_NAMES[b.kind];
+      await noted(named);
       const span = from === to ? niceDate(from) : `${niceDate(from)} to ${niceDate(to)}`;
       if (wantsJson) return res.json({ success: true, startDate: from, endDate: to, kind: b.kind, label });
       return await done('Marked', `${span} — ${named}. FocusFlow will not ask you to mark attendance for those days.`, ['calendar-days', 'sage', 'Saved']);
     }
 
     // ── Quiz / test / exam marks ──
-    if (a === 'skip') return await done('Skipped for now', `No marks saved for ${p.n}. You can add them later on the Grades page.`, ['clock', 'sun', 'Skipped']);
+    if (a === 'skip') {
+      await noted('Skipped');
+      return await done('Skipped for now', `No marks saved for ${p.n}. You can add them later on the Grades page.`, ['clock', 'sun', 'Skipped']);
+    }
     if (a !== 'save') return await fail(400, 'Enter your marks or skip.');
     // Number('') is 0, so a blank box must be caught before converting.
     const blank = (v) => v === undefined || v === null || String(v).trim() === '';
@@ -688,6 +704,7 @@ exports.answer = async (req, res) => {
       { id: gradeId, u: p.u, s: subjectId, title: p.n, cat: QUIZ_CATEGORY(p.ty, p.n), score, max, d: p.d }
     );
     await connection.execute(`UPDATE EXAMS_DEADLINES SET is_done = 1 WHERE item_id = :e AND user_id = :u`, { e: p.e, u: p.u });
+    await noted(`${score} of ${max}`);
     const pct = Math.round((score / max) * 100);
     if (wantsJson) return res.json({ success: true, score, max, percentage: pct });
     return await done('Marks saved', `${p.n}: ${score}/${max} (${pct}%) — added to Grades.`, ['award', pct >= 75 ? 'sun' : 'sage', 'Saved']);

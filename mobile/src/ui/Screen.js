@@ -7,12 +7,13 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { IconButton } from './Button';
 import { Beside, Row } from './bits';
 import LogoMenu from './LogoMenu';
+import Bell from './Bell';
 import TabBar from './TabBar';
 import { LoadError, Loading, StaleBanner } from './Status';
 import Txt from './Txt';
 
 // The frame of every screen: safe edges, scrolling, pull to refresh, and the loading and error states.
-// `logo` puts the logo, which opens the sidebar, at the top of the page. `data` is what useData/useAll returned. `dock` stays at the bottom (the main button of a form).
+// `logo` puts the logo, which opens the sidebar, and the notifications bell at the top of the page. `data` is what useData/useAll returned. `dock` stays at the bottom (the main button of a form).
 const Screen = forwardRef(function Screen({ children, data, logo, dock, tab, tabs: isTab, gap = 20, decor, head, loadingTiles, onRefresh, contentStyle }, ref) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -29,7 +30,7 @@ const Screen = forwardRef(function Screen({ children, data, logo, dock, tab, tab
         contentContainerStyle={[{ flexGrow: 1, paddingTop: insets.top + (logo ? 10 : 24), paddingHorizontal: GUTTER, paddingBottom: bottom, gap, width: '100%', maxWidth: 640, alignSelf: 'center' }, contentStyle]}
         refreshControl={reload ? <RefreshControl refreshing={false} onRefresh={reload} colors={[t.c.brand]} progressBackgroundColor={t.c.surface} progressViewOffset={insets.top} /> : undefined}
       >
-        {logo ? <LogoMenu /> : null}
+        {logo ? <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}><LogoMenu /><Bell /></Row> : null}
         {head}
         {data?.error ? <LoadError error={data.error} onRetry={data.reload} busy={data.refreshing} />
           : data?.loading ? <Loading tiles={loadingTiles} />
