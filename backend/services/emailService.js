@@ -17,8 +17,8 @@ const sendVerificationEmail = async (toEmail, verificationCode) => {
 };
 
 // Send password reset code (now queued)
-const sendPasswordResetCode = async (toEmail, resetCode) => {
-    return await sendPasswordResetCodeQueued(toEmail, resetCode);
+const sendPasswordResetCode = async (toEmail, resetCode, theme) => {
+    return await sendPasswordResetCodeQueued(toEmail, resetCode, theme);
 };
 
 module.exports = {

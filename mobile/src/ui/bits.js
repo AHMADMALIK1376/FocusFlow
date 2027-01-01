@@ -212,6 +212,7 @@ export function Skeleton({ width = '100%', height = 16, radius = 20 }) {
 // The mascot: the study buddy this student picked, on every page, or Flo when they picked none. `size` is the
 // height (Flo is drawn 300 wide by 366 tall). `original` is always Flo, for the pages where a buddy is picked.
 export function Flo({ pose = 'hello', size = 104, still, original }) {
+  const { own } = useTheme();
   const mascot = usePeek('/preferences')?.data?.profile?.mascot;
   const buddy = original ? null : BUDDIES.find((b) => b.id === mascot);
   const [y] = useState(() => new Animated.Value(0));
@@ -226,7 +227,7 @@ export function Flo({ pose = 'hello', size = 104, still, original }) {
   }, [y, still]);
   return (
     <Animated.View style={{ transform: [{ translateY: y }] }} accessible accessibilityRole="image" accessibilityLabel={buddy ? `${buddy.name}, your study buddy` : 'Flo, the FocusFlow buddy'}>
-      {buddy ? <Image source={buddy.image} style={{ width: size, height: size }} resizeMode="contain" /> : <SvgXml xml={floXml(pose)} width={(size * 300) / 366} height={size} />}
+      {buddy ? <Image source={buddy.image} style={{ width: size, height: size }} resizeMode="contain" /> : <SvgXml xml={floXml(pose, own)} width={(size * 300) / 366} height={size} />}
     </Animated.View>
   );
 }

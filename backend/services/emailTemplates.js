@@ -31,10 +31,12 @@ const DISPLAY = "'Fredoka','Arial Rounded MT Bold','Nunito','Poppins','Segoe UI'
 
 // Clay colourways: tile gradient, the icon colour on that tile, a soft chip.
 function tones(P, S) {
+  const coral = { tile: [P.coralTop, P.coral], iconTone: 'white', chip: P.blush, chipInk: P.coralChipInk, glow: S.coral };
   return {
-    coral: { tile: [P.coralTop, P.coral], iconTone: 'white', chip: P.blush, chipInk: P.coralChipInk, glow: S.coral },
+    coral,
     sage: { tile: [P.sageTop, P.sage], iconTone: 'sage', chip: P.sageWash, chipInk: P.sageChipInk, glow: S.small },
-    sun: { tile: [P.sunTop, P.sun], iconTone: 'sun', chip: P.sunChip, chipInk: P.sunChipInk, glow: S.small },
+    // Yellow belongs to the normal look; in the student's own colours these tiles are their brand colour.
+    sun: P !== DEFAULT_PALETTE ? coral : { tile: [P.sunTop, P.sun], iconTone: 'sun', chip: P.sunChip, chipInk: P.sunChipInk, glow: S.small },
     blush: { tile: [P.blushTop, P.blush], iconTone: 'blush', chip: P.blush, chipInk: P.coralChipInk, glow: S.small },
   };
 }
@@ -60,7 +62,16 @@ const ASSETS = path.join(__dirname, '..', 'assets');
 const ICON_MANIFEST = require('../assets/icons/manifest.json');
 const ICON_SVG = require('../assets/icons/icons.json');
 const LOGO_CID = 'ff-logo';
-const LOGO_GLOW = shadowsFor(DEFAULT_PALETTE).coral; // the logo image is the coral app icon, whatever the theme
+// The app icon at the top of every email, in the student's colours. Any problem gives the coral file.
+function logoFor(theme, P) {
+  if (P === DEFAULT_PALETTE) return LOGO_ATTACHMENT;
+  try {
+    return { filename: 'focusflow.png', content: require('./brandArt').brandPicture('icon-192', theme), cid: LOGO_CID }; // loaded here: brandArt needs KINDS from this file
+  } catch (err) {
+    console.warn('Email logo: coral one used (' + (err && err.message) + ')');
+    return LOGO_ATTACHMENT;
+  }
+}
 const LOGO_ATTACHMENT = { filename: 'focusflow.png', path: path.join(ASSETS, 'logo.png'), cid: LOGO_CID };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -251,7 +262,7 @@ function frame(P, { title, preheader, content, footer }) {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
     <tr><td align="center" style="padding:0 0 18px;">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        <td valign="middle" style="padding-right:10px;"><img src="cid:${LOGO_CID}" width="44" height="44" alt="" style="display:block;border:0;border-radius:15px;box-shadow:${LOGO_GLOW};"></td>
+        <td valign="middle" style="padding-right:10px;"><img src="cid:${LOGO_CID}" width="44" height="44" alt="" style="display:block;border:0;border-radius:15px;box-shadow:${S.coral};"></td>
         <td valign="middle" style="font:700 22px/1 ${DISPLAY};color:${P.coralText};">FocusFlow</td>
       </tr></table>
     </td></tr>
@@ -290,7 +301,7 @@ function reminderEmail(n, appUrl, theme = null) {
   const lines = [v.headline || n.title, v.sub, ...(v.facts || []).filter((f) => f && f.value).map((f) => `${f.label}: ${f.value}`)].filter(Boolean);
   const text = `${lines.join('\n')}\n\n${n.body || ''}${actions.map((a) => `\n${a.label}: ${a.url}`).join('')}\n\nFocusFlow`;
   const html = frame(P, { title: n.title, preheader: v.sub || String(n.body || '').split('\n')[0], content, footer });
-  return { subject: n.title, html, text, attachments: [LOGO_ATTACHMENT, ...ic.attachments()] };
+  return { subject: n.title, html, text, attachments: [logoFor(theme, P), ...ic.attachments()] };
 }
 
 /** Sign-up verification / password-reset code. purpose: 'verify' | 'reset' */
@@ -314,8 +325,8 @@ function codeEmail({ purpose, code }, theme = null) {
     subject,
     html: frame(P, { title: subject, preheader: 'Your code expires in 10 minutes.', content, footer: '© FocusFlow · Made for students' }),
     text: `${reset ? 'Your FocusFlow password reset code' : 'Your FocusFlow verification code'}: ${code}\nIt expires in 10 minutes. If you didn't ask for this, ignore this email.`,
-    attachments: [LOGO_ATTACHMENT, ...ic.attachments()],
+    attachments: [logoFor(theme, P), ...ic.attachments()],
   };
 }
 
-module.exports = { reminderEmail, codeEmail, reportBody, iconSet, KINDS, COLORS: DEFAULT_PALETTE, SHADOW: shadowsFor(DEFAULT_PALETTE), LOGO_GLOW, FONT, DISPLAY, LOGO_CID, LOGO_ATTACHMENT, escapeHtml: esc };
+module.exports = { reminderEmail, codeEmail, reportBody, iconSet, KINDS, COLORS: DEFAULT_PALETTE, SHADOW: shadowsFor(DEFAULT_PALETTE), FONT, DISPLAY, LOGO_CID, LOGO_ATTACHMENT, escapeHtml: esc };

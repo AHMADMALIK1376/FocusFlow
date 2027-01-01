@@ -46,7 +46,8 @@
           "microphonePermission": false
         }
       ],
-      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#ee7c78" }]
+      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#ee7c78" }],
+      "./plugins/with-app-icons"
     ],
     "experiments": { "typedRoutes": false }
   }

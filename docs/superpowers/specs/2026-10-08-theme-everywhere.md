@@ -26,6 +26,8 @@ Most of these already use the colour tokens, so they follow the theme as soon as
 
 ## Things that stay in FocusFlow colours, and why
 
+(Since 2027-01-01 the first two follow the colour too: see `2027-01-01-colour-everywhere.md`.)
+
 - **The installed app icon and `manifest.json`:** the phone reads them once when the app is installed. They are the
   same for everyone and cannot change per student.
 - **Notification pictures** (`public/notify`): the phone draws them, outside the app. The background worker that

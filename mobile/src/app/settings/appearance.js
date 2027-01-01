@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { APP_PALETTES, DEFAULT_PALETTE } from '@/theme/palette';
+import { APP_PALETTES, CUSTOM, DEFAULT_PALETTE } from '@/theme/palette';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Badge, Card, Row, Segments } from '@/ui/bits';
 import Press from '@/ui/Press';
@@ -14,11 +14,15 @@ const GROUPS = [['soft', 'Soft'], ['bold', 'Bold'], ['dark', 'Dark']];
 export default function Appearance() {
   const t = useTheme();
   const { look, change } = t;
-  const isDark = (id) => APP_PALETTES.find((p) => p.id === id)?.group === 'dark';
+  const isDark = (id) => (id === CUSTOM ? t.scheme === 'dark' : APP_PALETTES.find((p) => p.id === id)?.group === 'dark');
   // Only Coral Cream is drawn both light and dark. Every other palette is one or the other, so choosing one
   // sets the mode, and choosing the other mode goes back to Coral Cream.
   const setMode = (mode) => change({ mode, palette: look.palette !== DEFAULT_PALETTE && mode !== 'system' && isDark(look.palette) === (mode === 'dark') ? look.palette : DEFAULT_PALETTE });
   const setPalette = (id) => change({ palette: id, mode: id === DEFAULT_PALETTE ? 'light' : isDark(id) ? 'dark' : 'light' });
+
+  // Colours mixed on the website have no tile of their own in the list, so they get one.
+  const groups = GROUPS.map(([group, title]) => [group, title, APP_PALETTES.filter((p) => p.group === group)]);
+  if (look.palette === CUSTOM) groups.unshift(['own', 'From the website', [{ id: CUSTOM, name: 'Your colours', background: t.c.canvas, brand: t.c.brand, text: t.c.ink }]]);
 
   return (
     <Screen logo onRefresh={null} head={<BackHeader title="Appearance" />}>
@@ -32,14 +36,14 @@ export default function Appearance() {
           </Clay>
         </View>
       </Card>
-      <Txt v="bodySm" style={{ paddingHorizontal: 4 }}>Custom colours and fonts stay on the web for now.</Txt>
-      {GROUPS.map(([group, title]) => (
+      <Txt v="bodySm" style={{ paddingHorizontal: 4 }}>Your colour is the same here and on the website. Flo, the logo, notifications and emails use it too. The app icon changes when you leave the app. To mix your own colours, use the website.</Txt>
+      {groups.map(([group, title, list]) => (
         <Section key={group} title={title}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, marginHorizontal: -4 }}>
-            {APP_PALETTES.filter((p) => p.group === group).map((p) => {
+            {list.map((p) => {
               const on = p.id === look.palette;
               return (
-                <Press key={p.id} onPress={() => setPalette(p.id)} label={p.name} selected={on} style={{ width: '33.33%', paddingHorizontal: 2, gap: 4 }}>
+                <Press key={p.id} onPress={() => p.id !== CUSTOM && setPalette(p.id)} label={p.name} selected={on} style={{ width: '33.33%', paddingHorizontal: 2, gap: 4 }}>
                   <View style={{ borderRadius: 24, borderWidth: 2, padding: 2, borderColor: on ? t.c.brand : 'transparent' }}>
                     <Clay fill={p.background} shadow={null} radius={20} style={{ height: 56, overflow: 'hidden', boxShadow: outer(t.shadow.neuSm) }}>
                       <Row style={{ flex: 1, justifyContent: 'flex-end' }}>

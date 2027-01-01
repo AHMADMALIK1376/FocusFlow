@@ -51,10 +51,11 @@ const BUZZ = {
   report: [100],
   test: [200, 100, 200, 100, 500],
 };
-// The notification pictures stay in FocusFlow's own colours on purpose: the phone draws them outside the app,
-// this worker cannot read the student's theme, and per-student pictures would need image generation on the
-// server for every push.
+// These are the pictures in FocusFlow's own colours. For a student with other colours the server names painted ones in the
+// reminder itself (backend/services/brandArt.js), because this worker cannot read the student's theme.
 const BANNERS = Object.keys(BUZZ);
+const own = (path, otherwise) => (typeof path === 'string' && path.startsWith('/api/brand/') ? path : otherwise);
+const iconOf = (data) => own(data.icon, '/logo192.png');
 const BADGE = '/notify/badge.png'; // white mark — Android tints it for the status bar
 
 self.addEventListener('push', (event) => {
@@ -63,9 +64,9 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: data.body || '',
-    icon: '/logo192.png',
+    icon: iconOf(data),
     badge: BADGE,
-    image: BANNERS.includes(data.kind) ? `/notify/${data.kind}.png` : undefined,
+    image: own(data.image, BANNERS.includes(data.kind) ? `/notify/${data.kind}.png` : undefined),
     tag: data.tag || undefined,
     renotify: Boolean(data.tag),
     requireInteraction: STICKY.includes(data.kind),
@@ -114,12 +115,12 @@ self.addEventListener('notificationclick', (event) => {
           // an attended/missed answer is followed by the attendance report, so it sends no
           // heading back, while "didn't happen" changes no percentage and sends one.
           if (res.heading) {
-            await self.registration.showNotification(res.heading, { body: res.detail || '', icon: '/logo192.png', badge: BADGE, vibrate: [80], tag: `${data.tag || 'answer'}:done` });
+            await self.registration.showNotification(res.heading, { body: res.detail || '', icon: iconOf(data), badge: BADGE, vibrate: [80], tag: `${data.tag || 'answer'}:done` });
           }
         })
         .catch(() => self.registration.showNotification('Could not save your answer', {
           body: 'Tap to answer in the browser instead.',
-          icon: '/logo192.png',
+          icon: iconOf(data),
           badge: BADGE,
           data: { url: answerPage(answer), external: true },
         }))

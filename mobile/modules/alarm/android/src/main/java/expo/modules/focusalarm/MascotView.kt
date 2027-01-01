@@ -11,20 +11,27 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.Base64
 import android.view.Gravity
 import android.view.View
+import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import java.io.ByteArrayOutputStream
+import java.util.Locale
 import kotlin.math.min
 
 // The student's mascot doing something different for each kind of alarm. The moving pictures are small pages in
 // assets/alarm, drawn by the phone's web view. Until one is ready, or if the phone cannot show it, the mascot stands still.
 @SuppressLint("ViewConstructor")
-internal class MascotView(context: Context, kind: Kind, mascot: String, circle: Int?) : FrameLayout(context) {
+internal class MascotView(context: Context, kind: Kind, mascot: String, circle: Int?, private val own: Int) : FrameLayout(context) {
   private val id = if (runCatching { context.assets.open("alarm/faces/$mascot.webp").close() }.isSuccess) mascot else "flo"
-  private val still = Standing(context, id)
+  private val faces: Bitmap? = runCatching {
+    if (id == "flo") Recolour.flo(context, own) else context.assets.open("alarm/faces/$id.webp").use { BitmapFactory.decodeStream(it) }
+  }.getOrNull()
+  private val still = Standing(context, id, faces)
   private var page: WebView? = null
 
   init {
@@ -50,8 +57,19 @@ internal class MascotView(context: Context, kind: Kind, mascot: String, circle: 
       override fun onPageCommitVisible(view: WebView, url: String) { still.visibility = View.INVISIBLE }
       override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean { close(); return true }
     }
+    if (id == "flo" && own != Recolour.CORAL && faces != null) web.addJavascriptInterface(Picture(faces), "Flo")
     addView(web)
-    web.loadUrl("file:///android_asset/alarm/${kind.scene}.html?m=$id")
+    val colour = if (own == Recolour.CORAL) "" else String.format(Locale.US, "&c=%06x", own and 0xFFFFFF)
+    web.loadUrl("file:///android_asset/alarm/${kind.scene}.html?m=$id$colour")
+  }
+
+  // Hands the page Flo's picture in the student's colour: a page from the app's assets can only read the coral file.
+  private class Picture(private val faces: Bitmap) {
+    @JavascriptInterface
+    fun get(): String {
+      val png = ByteArrayOutputStream().also { faces.compress(Bitmap.CompressFormat.PNG, 100, it) }
+      return "data:image/png;base64," + Base64.encodeToString(png.toByteArray(), Base64.NO_WRAP)
+    }
   }
 
   fun close() {
@@ -92,8 +110,7 @@ internal class MascotView(context: Context, kind: Kind, mascot: String, circle: 
   }
 
   // The mascot alone, where the moving page shows it. A picture holds two faces side by side; Flo's is taller.
-  private class Standing(context: Context, id: String) : View(context) {
-    private val faces: Bitmap? = context.assets.open("alarm/faces/$id.webp").use { BitmapFactory.decodeStream(it) }
+  private class Standing(context: Context, id: String, private val faces: Bitmap?) : View(context) {
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val box = if (id == "flo") RectF(60f, 4f, 260f, 248f) else RectF(25f, -50f, 295f, 220f)
 

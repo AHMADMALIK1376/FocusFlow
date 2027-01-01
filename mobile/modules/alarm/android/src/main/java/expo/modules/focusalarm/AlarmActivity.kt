@@ -123,7 +123,7 @@ class AlarmActivity : Activity() {
     half = if (plain) c.brandInk else c.logo
     add(clock, MATCH_PARENT, 8)
     add(words(DateFormat.format(DateFormat.getBestDateTimePattern(resources.configuration.locales(), "EEEEMMMMd"), Date()).toString(), 14f, if (plain) c.muted else c.logo), MATCH_PARENT, 4)
-    val mascot = MascotView(this, kind, options.optString("mascot"), if (plain) null else c.logo)
+    val mascot = MascotView(this, kind, options.optString("mascot"), if (plain) null else c.logo, c.own)
     scene = mascot
     add(mascot, MATCH_PARENT, 14, dp(if (tight) 200 else 280), 1f)
     add(folder(alarm, kind, c, plain), MATCH_PARENT, if (tight) -8 else -18)
@@ -291,5 +291,6 @@ internal class Colours(private val from: JSONObject) {
   val canvas = of("canvas", Color.WHITE)
   val muted = of("muted", Color.DKGRAY)
   val highlight = of("highlight", Color.TRANSPARENT)
+  val own = of("own", Recolour.CORAL) // the brand colour as chosen: Flo wears it
   val folder = of("folder", Color.LTGRAY)
 }

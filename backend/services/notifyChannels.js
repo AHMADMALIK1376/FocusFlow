@@ -6,6 +6,7 @@ const webpush = require('web-push');
 const { sendBulkEmailQueued } = require('./emailQueueService');
 const { reminderEmail, escapeHtml } = require('./emailTemplates');
 const { loadUserTheme } = require('./emailTheme');
+const { pushPictures } = require('./brandArt');
 
 const pushReady = Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
 if (pushReady) {
@@ -21,7 +22,7 @@ if (pushReady) {
 const APP_URL = () => (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
 
 // n = { title, body, url, kind, key, actions?: [{label, url}] , pushData? }
-async function sendPush(connection, userId, n) {
+async function sendPush(connection, userId, n, theme = null) {
   if (!pushReady) return { sent: 0, skipped: 'no-vapid' };
   const subs = await connection.execute(
     `SELECT endpoint, p256dh, auth FROM PUSH_SUBSCRIPTIONS WHERE user_id = :userId`,
@@ -33,6 +34,7 @@ async function sendPush(connection, userId, n) {
     url: n.url || '/',
     tag: n.key,
     kind: n.kind,
+    ...pushPictures(n.kind, theme), // the app icon and the banner in the student's colours
     ...(n.pushData || {}),
   });
   let sent = 0;
@@ -107,9 +109,10 @@ async function sendWhatsApp(phone, apikey, n) {
 // Send `n` on every enabled channel; a failure on one never blocks the others.
 async function deliver(connection, user, settings, n) {
   const result = {};
+  const theme = await loadUserTheme(connection, user.userId); // null for any problem: never stops a reminder
   const jobs = [
-    ['push', () => sendPush(connection, user.userId, n)],
-    settings.emailEnabled && user.email && ['email', async () => sendEmail(user.email, n, await loadUserTheme(connection, user.userId))],
+    ['push', () => sendPush(connection, user.userId, n, theme)],
+    settings.emailEnabled && user.email && ['email', () => sendEmail(user.email, n, theme)],
     settings.whatsappEnabled && settings.whatsappPhone && settings.whatsappApikey &&
       ['whatsapp', () => sendWhatsApp(settings.whatsappPhone, settings.whatsappApikey, n)],
   ].filter(Boolean);

@@ -7,7 +7,7 @@ import Svg, { Path, SvgXml } from 'react-native-svg';
 import { swing, track } from '@/lib/keyframes';
 import { useTheme } from '@/theme/ThemeProvider';
 import Clay from './Clay';
-import { FLO_LAYERS } from './floArt';
+import { FLO_LAYERS, wear } from './floArt';
 
 // The design's timings: every key below is a percent of LENGTH. The logo stands still from 72.
 const LENGTH = 6500;
@@ -64,7 +64,7 @@ function Flying({ at }) {
       <Animated.View style={[middle(0), FLO_BOX, { transformOrigin: '50% 92.4%', opacity: at(FLY.opacity), transform: [{ translateX: at(FLY.x) }, { translateY: at(FLY.y) }, { rotate: at(FLY.turn) }, { scaleX: at(FLY.wide) }, { scaleY: at(FLY.tall) }] }]}>
         <Layer xml={FLO_LAYERS.wingLeft} style={{ opacity: wings, transformOrigin: '27% 57.5%', transform: [{ rotate: at(WING_LEFT) }] }} />
         <Layer xml={FLO_LAYERS.wingRight} style={{ opacity: wings, transformOrigin: '73% 57.5%', transform: [{ rotate: at(WING_RIGHT) }] }} />
-        <Layer xml={FLO_LAYERS.body} />
+        <Layer xml={wear(FLO_LAYERS.body, t.own)} />
         <Layer xml={FLO_LAYERS.tuft} style={{ transformOrigin: '50% 21.2%', transform: [{ rotate: at(SWAY) }] }} />
         <Layer xml={FLO_LAYERS.face} />
         <Layer xml={FLO_LAYERS.eyes} style={{ transformOrigin: '50% 58%', transform: [{ scaleY: at(BLINK) }] }} />

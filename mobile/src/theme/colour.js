@@ -1,4 +1,6 @@
 // Small colour helpers, standing in for CSS color-mix().
+import { LIGHT } from './tokens';
+
 const parse = (hex) => {
   const h = String(hex || '').replace('#', '');
   const f = h.length === 3 ? [...h].map((x) => x + x).join('') : h;
@@ -22,6 +24,19 @@ export function alpha(hex, a) {
 
 // "238 124 120" (how the web's theme engine writes a colour) to "#ee7c78".
 export const fromTriplet = (t) => `#${String(t).trim().split(/\s+/).slice(0, 3).map((n) => Math.round(Number(n)).toString(16).padStart(2, '0')).join('')}`;
+
+// A colour of Flo's or the app icon's coral artwork, in the brand colour the student chose. Every such colour is some
+// coral plus some white (or black, for a shadow); the coral part becomes the brand, so light and shade stay.
+// Kotlin has the same sum for the alarm screen's picture (Recolour.kt in modules/alarm).
+const CORAL = LIGHT.c.brand;
+export function recolour(hex, brand) {
+  if (!isHex(brand) || brand.toLowerCase() === CORAL) return hex;
+  const from = parse(CORAL);
+  const own = parse(hex);
+  const part = (Math.max(...own) - Math.min(...own)) / (from[0] - from[2]);
+  const white = Math.max(...own) - part * from[0];
+  return `#${parse(brand).map((x) => Math.max(0, Math.min(255, Math.round(part * x + white))).toString(16).padStart(2, '0')).join('')}`;
+}
 
 // White or dark text, whichever reads better on this colour (subject tiles, workspace initials).
 export function onColour(hex, dark, light) {

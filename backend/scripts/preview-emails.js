@@ -89,7 +89,8 @@ function renderPage(handler, req) {
   const dataUri = (buf) => `data:image/png;base64,${buf.toString('base64')}`;
   // `attachments` are the email's own (cid -> image); answer pages have none and load the logo as logo.png
   const write = (name, html, label, attachments = [], group = links) => {
-    let inlined = html.split(`cid:${LOGO_CID}`).join(logo).split('"logo.png"').join(`"${logo}"`);
+    const own = attachments.find((a) => a.cid === LOGO_CID && a.content); // the logo in the theme's colours
+    let inlined = html.split(`cid:${LOGO_CID}`).join(own ? dataUri(own.content) : logo).split('"logo.png"').join(`"${logo}"`);
     for (const a of attachments) {
       if (a.cid !== LOGO_CID) inlined = inlined.split(`cid:${a.cid}`).join(dataUri(a.content || fs.readFileSync(a.path)));
     }

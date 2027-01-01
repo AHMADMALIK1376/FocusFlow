@@ -109,9 +109,10 @@ function readability(html, P) {
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]|\p{Emoji_Presentation}/u;
 const JUNK = /undefined|NaN|\[object Object\]|\bnull\b/;
 
-// Default literals that must not appear in a themed email (sun colours stay default on purpose).
+// Default literals that must not appear in a themed email .
 const DEFAULT_FAMILY = ['canvas', 'surface', 'well', 'edge', 'track', 'ink', 'muted', 'coral', 'coralTop', 'coralText', 'sage', 'sageTop',
-  'sageWash', 'onSage', 'sageChipInk', 'sageDeep', 'blush', 'blushTop', 'coralChipInk', 'success', 'danger'];
+  'sageWash', 'onSage', 'sageChipInk', 'sageDeep', 'blush', 'blushTop', 'coralChipInk', 'success', 'danger',
+  'sun', 'sunTop', 'sunChip', 'sunChipInk'];
 
 test('every email, for 24 palettes and 200 random themes, is themed, readable, inline, balanced and clean', () => {
   let checked = 0;
@@ -130,9 +131,7 @@ test('every email, for 24 palettes and 200 random themes, is themed, readable, i
         if (own.has(lit)) continue;
         assert.ok(!e.html.toUpperCase().includes(lit), `${ctx}: default ${f} ${lit} leaked`);
       }
-      // the only coral glow left is the logo's
-      const glowless = e.html.split('0 14px 26px -12px rgba(236,112,109,0.50),inset 0 6px 10px rgba(255,255,255,0.38),inset 0 -6px 12px rgba(255,190,185,0.35)').join('');
-      if (P.coral.toUpperCase() !== DEFAULT_PALETTE.coral) assert.ok(!/rgba\(236,112,109/.test(glowless), `${ctx}: default coral glow`);
+      if (P.coral.toUpperCase() !== DEFAULT_PALETTE.coral) assert.ok(!/rgba\(236,112,109/.test(e.html), `${ctx}: default coral glow`);
       // only inline styles: the one known media-query block has no colours; the one external sheet is the font
       const styleBlocks = [...e.html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((s) => s[1]);
       assert.equal(styleBlocks.length, 1, ctx);

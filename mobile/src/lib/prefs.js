@@ -19,8 +19,9 @@ export function usePrefs() {
   // Reads the newest copy first: the web may have changed it since this phone last looked.
   const update = useCallback(async (fn) => {
     const latest = await api(PATH);
-    const next = fn(migratePreferences(latest?.data ?? null));
-    await put(PATH, { data: next });
+    const before = migratePreferences(latest?.data ?? null);
+    const next = fn(before);
+    if (next !== before) await put(PATH, { data: next });
     patchData(PATH, () => ({ data: next }));
     load(PATH, { force: true }).catch(() => {});
     return next;
