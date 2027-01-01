@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   ArrowLeft, ArrowUpRight, Award, Bell, BookOpen, Box, Calendar, CalendarCheck2, CalendarClock, CalendarDays, CalendarOff, CalendarRange, CalendarSync, Camera, ChartColumn, Check, ChevronDown, ChevronLeft, ChevronRight, Circle, CircleCheck, CircleX,
-  ClipboardPaste, Clock, Download, Ellipsis, Eye, EyeOff, FileText, Flame, FlaskConical, FolderOpen, Globe, GraduationCap, Hourglass, House, Image, Languages, Layers, LayoutGrid, ListChecks,
+  ClipboardPaste, Clock, Download, Ellipsis, Eye, EyeOff, FileText, Flame, FlaskConical, FolderOpen, Globe, GraduationCap, Hourglass, House, Image, Layers, LayoutGrid, ListChecks,
   Lock, LogIn, LogOut, Mail, MapPin, MessageCircle, Minus, Orbit, Palette, Paperclip, Pause, Pencil, Pin, Play, Plus, Repeat, RotateCcw, ScanLine, School,
   Search, Settings, ShieldCheck, SquareKanban, Sun, Target, Timer, Trash2, TrendingUp, TriangleAlert, User, WifiOff, X, Archive, Zap,
 } from 'lucide-react-native';
@@ -12,7 +12,7 @@ const ICONS = {
   camera: Camera, 'chart-column': ChartColumn, circle: Circle, check: Check, 'chevron-down': ChevronDown, 'chevron-left': ChevronLeft, 'chevron-right': ChevronRight,
   'circle-check': CircleCheck, 'circle-x': CircleX, 'clipboard-paste': ClipboardPaste, clock: Clock, eye: Eye, 'eye-off': EyeOff,
   'file-text': FileText, flame: Flame, globe: Globe, 'graduation-cap': GraduationCap, hourglass: Hourglass, house: House, image: Image,
-  languages: Languages, layers: Layers, 'list-checks': ListChecks, lock: Lock, 'log-in': LogIn, 'log-out': LogOut, mail: Mail,
+  layers: Layers, 'list-checks': ListChecks, lock: Lock, 'log-in': LogIn, 'log-out': LogOut, mail: Mail,
   'message-circle': MessageCircle, palette: Palette, paperclip: Paperclip, pause: Pause, pencil: Pencil, pin: Pin, play: Play, plus: Plus,
   repeat: Repeat, 'rotate-ccw': RotateCcw, 'scan-line': ScanLine, school: School, search: Search, settings: Settings,
   'shield-check': ShieldCheck, 'square-kanban': SquareKanban, target: Target, timer: Timer, 'trash-2': Trash2, 'trending-up': TrendingUp,

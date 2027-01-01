@@ -113,7 +113,6 @@ function Screens() {
           <Stack.Screen name="settings/appearance" />
           <Stack.Screen name="settings/lms" />
           <Stack.Screen name="settings/lms-attendance" />
-          <Stack.Screen name="settings/language" />
           <Stack.Screen name="settings/delete" />
         </Stack.Protected>
         <Stack.Protected guard={signedIn && needsSetup}>
