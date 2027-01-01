@@ -13,11 +13,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Crash from '@/features/Crash';
 import LmsAttendance from '@/features/LmsAttendance';
 import { setLook } from '@/lib/alarms';
+import { wearIcon } from '@/lib/appIcon';
 import { settleFocus } from '@/lib/focusRun';
 import { freshenLms } from '@/lib/lms';
-import { listen, syncReminders } from '@/lib/notifications';
+import { listen, setNoteColour, syncReminders } from '@/lib/notifications';
 import { usePrefs } from '@/lib/prefs';
 import { SessionProvider, useSession } from '@/lib/session';
+import { settleLook } from '@/theme/palette';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import Splash from '@/ui/Splash';
 import { ToastProvider, useToast } from '@/ui/Toast';
@@ -30,12 +32,37 @@ export function ErrorBoundary(props) {
 
 // Tells the alarm screen, which is not part of these screens, the app's colours and the student's buddy.
 function AlarmLook() {
-  const { c, folder } = useTheme();
+  const { c, folder, own } = useTheme();
   const { user } = useSession();
   const { prefs } = usePrefs();
   const buddy = prefs.profile.mascot || 'flo';
   const name = String(prefs.profile.displayName || user?.fullName || '').trim().split(/\s+/)[0];
-  useEffect(() => { setLook({ buddy, name, colours: { heroStart: c.heroStart, brand: c.brand, brandInk: c.brandInk, onBrand: c.onBrand, surface: c.surface, ink: c.ink, muted: c.muted, logo: c.logo, canvas: c.canvas, highlight: c.highlight, folder: folder.brand.back } }); }, [c, folder, buddy, name]);
+  useEffect(() => { setLook({ buddy, name, colours: { heroStart: c.heroStart, brand: c.brand, brandInk: c.brandInk, onBrand: c.onBrand, surface: c.surface, ink: c.ink, muted: c.muted, logo: c.logo, canvas: c.canvas, highlight: c.highlight, folder: folder.brand.back, own } }); }, [c, folder, own, buddy, name]);
+  return null;
+}
+
+// Keeps the colour the same here and on the account, so the website, the emails and the server's notifications match.
+// Also hands it to the app icon. A colour that could not be saved (no internet) is tried again the next time the app opens.
+function LookSync() {
+  const { look, lookKnown, change, own } = useTheme();
+  const { prefs, known, update } = usePrefs();
+  useEffect(() => {
+    if (!lookKnown || !known) return undefined;
+    const next = settleLook(look, prefs.theme);
+    if (next.look) { change(next.look); return undefined; }
+    if (!next.push) return undefined;
+    // A moment later, so looking through the colours does not save each one.
+    const wait = setTimeout(() => update((p) => ({ ...p, theme: next.push })).catch(() => {}), 800);
+    return () => clearTimeout(wait);
+  }, [look, lookKnown, known, prefs.theme, change, update]);
+  const seen = useRef(null);
+  useEffect(() => {
+    if (!lookKnown) return;
+    wearIcon(own);
+    setNoteColour(own);
+    if (seen.current && seen.current !== own) syncReminders(); // the ones already waiting have the old colour
+    seen.current = own;
+  }, [own, lookKnown]);
   return null;
 }
 
@@ -79,6 +106,7 @@ function Screens() {
   if (status === 'loading') return null;
   return (
     <>
+      {ready ? <LookSync /> : null}
       {ready ? <AlarmLook /> : null}
       {ready ? <LmsAttendance /> : null}
       <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />

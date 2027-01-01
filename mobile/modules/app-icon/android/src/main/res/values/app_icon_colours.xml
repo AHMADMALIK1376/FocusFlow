@@ -1,0 +1,26 @@
+<resources>
+  <color name="app_icon_matcha_latte">#4F7A4A</color>
+  <color name="app_icon_peach_fuzz">#B5523B</color>
+  <color name="app_icon_lavender_haze">#6D5BA8</color>
+  <color name="app_icon_sky_notes">#2F6C9E</color>
+  <color name="app_icon_butter_toast">#9A6B12</color>
+  <color name="app_icon_rose_water">#B04A6A</color>
+  <color name="app_icon_mint_chip">#2E7D6B</color>
+  <color name="app_icon_cloud_grey">#4A4E69</color>
+  <color name="app_icon_electric_blue">#2546F0</color>
+  <color name="app_icon_hot_pink">#D6246E</color>
+  <color name="app_icon_tangerine">#C2410C</color>
+  <color name="app_icon_lime_pop">#3F7D0F</color>
+  <color name="app_icon_grape_soda">#7B2FF7</color>
+  <color name="app_icon_cherry_cola">#C8102E</color>
+  <color name="app_icon_teal_wave">#00807A</color>
+  <color name="app_icon_sunset_drive">#D6336C</color>
+  <color name="app_icon_midnight">#7C9CFF</color>
+  <color name="app_icon_charcoal_coral">#F07A6E</color>
+  <color name="app_icon_deep_forest">#5FBF7F</color>
+  <color name="app_icon_night_lavender">#A78BFA</color>
+  <color name="app_icon_ocean_night">#38B2D9</color>
+  <color name="app_icon_espresso">#D9A066</color>
+  <color name="app_icon_neon_arcade">#FF4FA3</color>
+  <color name="app_icon_slate_gold">#E0B44C</color>
+</resources>

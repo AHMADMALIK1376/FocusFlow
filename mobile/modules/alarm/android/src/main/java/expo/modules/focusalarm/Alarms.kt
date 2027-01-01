@@ -110,8 +110,9 @@ internal object Alarms {
     manager.setAlarmClock(AlarmManager.AlarmClockInfo(max(next, now + 500), openApp(context)), fire)
   }
 
+  // By the app's own name, not by its icon: the icon of today may be switched off when this is tapped (modules/app-icon).
   fun openApp(context: Context): PendingIntent? = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-    PendingIntent.getActivity(context, 1, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    PendingIntent.getActivity(context, 1, it.setClassName(context, "${context.packageName}.MainActivity"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   }
 
   const val FIRE = "expo.modules.focusalarm.FIRE"
