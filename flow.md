@@ -9,7 +9,7 @@ Update this file with every change.
 
 ### Entry point
 `frontend/src/index.js`
-1. Loads `index.css` and `i18n` (translations).
+1. Loads `index.css` and `i18n` (the app's shared words, English only; it also forgets a language saved by the old selector).
 2. Renders `<App />`.
 3. Calls `registerServiceWorker()` (`features/notifications/push.js`). This enables reminder pop-ups and installing the app on a phone.
 
@@ -80,16 +80,16 @@ Before React starts, the inline script in `public/index.html` paints the cached 
 
 ### Settings page — `Pages/SettingsPage.js`
 1. The header card shows the student's mascot (`components/common/Mascot.js`). "Choose mascot" opens `MascotPicker`, which saves through `updateProfile`.
-2. Six cards follow: Profile, Reminders, Appearance, Dashboard and workspaces, Language, and Privacy and cookies.
+2. Six cards follow: Profile, Reminders, University LMS, Appearance, Dashboard and workspaces, and Privacy and cookies.
 3. A card click sets `?open=<id>` in the address (`useSearchParams`).
 4. The page reads `?open=`. If it names a card, one `Modal` opens with that card's controls.
    - The modal uses `trapFocus` and `fullHeightOnMobile`.
-   - The controls are `RemindersSettings`, `FontSelector`, `WidgetManager` with `DashboardSwitcher`, `LanguageSelect`, `components/consent/CookieChoice.js`, or the profile form.
+   - The controls are `RemindersSettings`, `FontSelector`, `WidgetManager` with `DashboardSwitcher`, `LmsConnectCard`, `components/consent/CookieChoice.js`, or the profile form.
 5. Escape, the close button or the back button removes `?open=`, and the pop-up closes.
 
 ### Keyboard in pop-ups
 - `Modal` with `trapFocus` moves focus in, wraps Tab, and gives focus back to the opener on close (Settings cards, Design Studio, `MascotPicker`).
-- A menu or list inside a pop-up (`DashboardSwitcher`, `LanguageSelect`) handles Escape itself and calls `stopPropagation()`, so Escape closes the menu first and only a second Escape closes the pop-up.
+- A menu or list inside a pop-up (`DashboardSwitcher`) handles Escape itself and calls `stopPropagation()`, so Escape closes the menu first and only a second Escape closes the pop-up.
 
 ### Focus ring colour
 `deriveTokens()` puts `--ring` in the token set (the brand colour on the default; for other themes the brand colour walked lighter or darker until it is 3:1 on the card and the page). Components use `focus-visible:ring-focus-ring` (or `outline-focus-ring`). `design/focusRing.test.js` fails if a file goes back to a brand-coloured focus ring.

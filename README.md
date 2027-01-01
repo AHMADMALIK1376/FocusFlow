@@ -97,7 +97,6 @@ The mobile app's first version ships only the core study flow: Dashboard, Subjec
 - **Reminders** by phone pop-up (web push), email, and optionally WhatsApp: classes, exams, deadlines, routine items, a morning digest, plus follow-up questions like *"Did you attend?"*, *"Did you submit?"* and *"How did the quiz go?"*. In the evening before a class day it can also ask *"Anything different about tomorrow?"*, so a holiday or a week of papers can be marked before it starts. You can answer straight from the notification or email. [More below](#how-reminders-work).
 - **Sign in** with email and password (with email verification and password reset codes) or with **Google**.
 - **Onboarding** for new accounts.
-- **26 languages** to choose from in Settings, with full translations for English, Spanish, French, German, Portuguese, Arabic, Chinese, Hindi and Urdu. The others fall back to English. Right-to-left layout works for Arabic, Urdu, Persian and Hebrew.
 - **Light and dark mode.**
 - **Design Studio** (Settings > Appearance): ready-made palettes and custom colours for the background, brand, accent, text, logo and icons, with a live preview and a readability check. Your colours also show on the sign-in pages (this browser remembers the last student's colours), error and offline pages, charts, sign-in illustrations, reminder emails and the answer pages opened from reminder links. Every palette in the library keeps text at WCAG AA (4.5:1) and focus rings at 3:1 (the contrast table is in `decision.md`).
 - **Installable PWA** with its own icons, a home-screen shortcut and a service worker for notifications.
@@ -181,7 +180,7 @@ FocusFlow/
 │       ├── features/            Logic and hooks per feature (scanner, grades, exams, ...)
 │       ├── services/api.js      Every API call goes through here
 │       ├── design/tokens.css    Default colour tokens (the theme engine in design/theme/ overrides them)
-│       ├── i18n/                Translations (locales/*.json)
+│       ├── i18n/                The app's shared words, in English (locales/en.json)
 │       └── preferences/         Dashboard layouts and user preferences
 │
 ├── mobile/                      Android app (React Native, Expo). Shares the study rules in frontend/src
@@ -568,7 +567,6 @@ FocusFlow is being tested daily on Android before a wider release. Still planned
 - [ ] Replace the browser's "Are you sure you want to log out?" popup with an in-app confirmation
 - [ ] Study planner and revision scheduler
 - [ ] Study groups and sharing
-- [ ] More complete translations for the languages that currently fall back to English
 
 ---
 

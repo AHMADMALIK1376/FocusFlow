@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, BellRing, ChevronRight, GraduationCap, Languages, LayoutGrid, Palette, Paintbrush, ShieldCheck, Smile, Trash2, UserRound } from "lucide-react";
+import { ArrowRight, BellRing, ChevronRight, GraduationCap, LayoutGrid, Palette, Paintbrush, ShieldCheck, Smile, Trash2, UserRound } from "lucide-react";
 import { usePreferences } from "../preferences/usePreferences";
 import { useToast } from "../components/ui/Toast";
 import {
@@ -9,7 +9,6 @@ import {
   Input,
   Button,
   Modal,
-  LanguageSelect,
   MascotPicker,
   mascotSheets,
   mascotName,
@@ -179,11 +178,6 @@ export default function SettingsPage() {
           </Group>
         </>
       ),
-    },
-    {
-      id: "language", icon: Languages, title: t("settings.language", "Language"),
-      subtitle: "The language FocusFlow uses.",
-      body: <div className="min-h-[18rem]"><LanguageSelect /></div>,
     },
     {
       id: "privacy", icon: ShieldCheck, title: "Privacy and cookies",
