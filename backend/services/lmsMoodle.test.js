@@ -14,8 +14,8 @@ beforeEach(() => { sent = null; delete process.env.LMS_BASE_URL; });
 afterEach(() => { global.fetch = realFetch; });
 
 test('questions go only to the fixed university address, as a POST, with the key in the body (not the address)', async () => {
-  answer({ userid: 5, sitename: 'Iqra' });
-  assert.deepEqual(await moodle.siteInfo('f'.repeat(32)), { userId: 5, siteName: 'Iqra' });
+  answer({ userid: 5, sitename: 'Iqra', fullname: 'Sara &amp; Ali' });
+  assert.deepEqual(await moodle.siteInfo('f'.repeat(32)), { userId: 5, siteName: 'Iqra', name: 'Sara & Ali' });
   assert.equal(sent.url, 'https://lms.iqra.edu.pk/webservice/rest/server.php');
   assert.equal(sent.method, 'POST');
   assert.equal(sent.body.get('wsfunction'), 'core_webservice_get_site_info');

@@ -319,8 +319,10 @@ const toOutcome = (r) => ({
     error: r.error || (r.queued ? undefined : 'Queue full')
 });
 
-async function sendCodeEmail(toEmail, purpose, code) {
-    const { subject, html, text, attachments } = codeEmail({ purpose, code });
+async function sendCodeEmail(toEmail, purpose, code, theme = null) {
+    let email;
+    try { email = codeEmail({ purpose, code }, theme); } catch { email = codeEmail({ purpose, code }); } // colours never stop a code
+    const { subject, html, text, attachments } = email;
     const result = await getEmailQueue().addEmail(
         { from: FROM(), to: toEmail, subject, html, text, attachments },
         'high',
@@ -335,8 +337,8 @@ function sendVerificationEmailQueued(toEmail, verificationCode) {
 }
 
 // Send password reset email via queue
-function sendPasswordResetCodeQueued(toEmail, resetCode) {
-    return sendCodeEmail(toEmail, 'reset', resetCode);
+function sendPasswordResetCodeQueued(toEmail, resetCode, theme) {
+    return sendCodeEmail(toEmail, 'reset', resetCode, theme);
 }
 
 // Send bulk email via queue (reminders, reports, etc.). With options.wait it resolves with the real

@@ -178,3 +178,22 @@ test("reports when the first load has finished: after a load, after a failure, a
   await flush();
   expect(d.result.current.loaded).toBe(false);
 });
+
+test("coming back to the tab takes a change made on the phone, but never over an unsaved edit here", async () => {
+  mockGet.mockResolvedValue({ data: serverPrefs() });
+  const { result } = renderHook(() => useHarness(localPrefs()));
+  await flush();
+  const back = async () => { act(() => { document.dispatchEvent(new Event("visibilitychange")); }); await flush(); };
+  const name = (displayName) => (p) => ({ ...p, profile: { ...p.profile, displayName } });
+  mockGet.mockResolvedValue({ data: name("From the phone")(serverPrefs()) });
+  await back();
+  expect(result.current.state.profile.displayName).toBe("From the phone");
+  await wait(SAVE_DELAY_MS * 2);
+  expect(mockSave).not.toHaveBeenCalled();
+
+  act(() => result.current.setState(name("Typed here")));
+  await back();
+  expect(result.current.state.profile.displayName).toBe("Typed here");
+  await wait(SAVE_DELAY_MS + 50);
+  expect(mockSave.mock.calls[0][0].profile.displayName).toBe("Typed here");
+});

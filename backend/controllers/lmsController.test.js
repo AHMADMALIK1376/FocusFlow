@@ -44,7 +44,7 @@ beforeEach(() => {
   rows = []; calls = []; failWith = null; synced = null; syncing = false; dbHook = null;
   syncAnswer = Promise.resolve({ subjects: 1, assignments: 2, moved: 0, sessions: 3 });
   process.env.LMS_TOKEN_KEY = KEY_B64;
-  moodle.siteInfo = async () => ({ userId: 5, siteName: 'Iqra' });
+  moodle.siteInfo = async () => ({ userId: 5, siteName: 'Iqra', name: 'Sara Khan' });
 });
 
 test('status: off until the server has a key; then connected or not, never any secret', async () => {
@@ -111,7 +111,7 @@ test('connect: a first sync that takes too long does not hold the request: it an
     const r = res();
     await ctl.connect(req({ text: TOKEN }), r);
     assert.equal(r.statusCode, 201);
-    assert.deepEqual([r.body.connected, r.body.syncing, r.body.result], [true, true, undefined]);
+    assert.deepEqual([r.body.connected, r.body.name, r.body.syncing, r.body.result], [true, 'Sara Khan', true, undefined]);
     assert.ok(calls.some((c) => /INSERT INTO LMS_CONNECTIONS/.test(c.sql)));
   } finally {
     global.setTimeout = realSetTimeout;

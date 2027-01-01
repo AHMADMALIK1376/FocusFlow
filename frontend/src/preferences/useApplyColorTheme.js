@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'react';
 import { usePreferences } from './usePreferences';
 import { deriveTokens } from '../design/theme/deriveTokens';
+import { applyBrandIcons } from '../design/theme/brandIcons';
 import { applyTheme, writeThemeCache } from '../design/theme/applyTheme';
 
 /**
@@ -14,6 +15,8 @@ export function useApplyColorTheme() {
   useLayoutEffect(() => {
     const result = deriveTokens(themePreview || shownTheme);
     applyTheme(result);
-    if (!themePreview) writeThemeCache(shownTheme, result);
+    if (themePreview) return;
+    writeThemeCache(shownTheme, result);
+    applyBrandIcons(shownTheme);
   }, [shownTheme, themePreview]);
 }

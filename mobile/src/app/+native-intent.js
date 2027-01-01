@@ -1,6 +1,7 @@
-import { catchLink, isLmsLink } from '@/lib/lms';
+import { isKeyLink } from '@/lib/lms';
 
-// Links that open the app. All go to the page they name, except the one that ends an LMS sign-in: it holds a key, not a page.
+// Links that open the app. All go to the page they name, except one holding an LMS key: the app catches its own inside the sign-in page,
+// so one from outside was not asked for, and must not connect a stranger's LMS to this account.
 export async function redirectSystemPath({ path }) {
-  try { return isLmsLink(path) ? await catchLink(path) : path; } catch { return '/'; }
+  return isKeyLink(path) ? '/' : path;
 }

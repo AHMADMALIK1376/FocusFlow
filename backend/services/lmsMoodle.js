@@ -46,7 +46,7 @@ async function call(token, fn, params = {}) {
 // ---- The few questions FocusFlow asks ---------------------------------------------------------
 async function siteInfo(token) {
   const d = await call(token, 'core_webservice_get_site_info');
-  return { userId: d.userid, siteName: d.sitename || '' };
+  return { userId: d.userid, siteName: d.sitename || '', name: clean(d.fullname) };
 }
 
 async function courses(token, userId) {

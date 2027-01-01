@@ -39,7 +39,7 @@ export default function Settings() {
           <Lines>
             <Item icon="bell" title="Reminders" right={reminders ? value(reminders.on ? 'On' : 'Off') : null} onPress={() => router.push('/settings/reminders')} />
             <Item icon="timer" title="Alarms" right={alarms ? value(alarms.settings.on ? 'On' : 'Off') : null} onPress={() => router.push('/alarms')} />
-            <Item icon="image" title="Alarm background" right={alarms ? value(alarms.settings.background === 'plain' ? 'Plain' : 'Coral') : null} onPress={() => router.push('/alarms/background')} />
+            <Item icon="image" title="Alarm background" right={alarms ? value(alarms.settings.background === 'plain' ? 'Plain' : 'Colour') : null} onPress={() => router.push('/alarms/background')} />
             <Item icon="palette" title="Appearance" right={value(look)} onPress={() => router.push('/settings/appearance')} />
             <Item icon="school" title="University LMS" sub="Bring in your classes and assignments" onPress={() => router.push('/settings/lms')} />
           </Lines>

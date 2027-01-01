@@ -117,10 +117,13 @@ class RingService : Service() {
 
   private fun icon() = resources.getIdentifier("notification_icon", "drawable", packageName).takeIf { it != 0 } ?: applicationInfo.icon
 
+  private fun colour() = Colours(Alarms.options(this).optJSONObject("colours") ?: JSONObject()).brand
+
   private fun notification(alarm: JSONObject): Notification {
     val open = PendingIntent.getActivity(this, 2, screen(), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     val note = builder("alarms", "Alarms", 4 /* high: shows over other apps */)
       .setSmallIcon(icon())
+      .setColor(colour())
       .setContentTitle(alarm.optString("title"))
       .setContentText(listOf(chip(alarm), detail(alarm)).filter { it.isNotEmpty() }.joinToString(". "))
       .setCategory(Notification.CATEGORY_ALARM)
@@ -135,7 +138,7 @@ class RingService : Service() {
 
   private fun missed() {
     val was = alarm ?: return
-    val note = builder("missed-alarms", "Missed alarms", 3).setSmallIcon(icon()).setAutoCancel(true)
+    val note = builder("missed-alarms", "Missed alarms", 3).setSmallIcon(icon()).setColor(colour()).setAutoCancel(true)
       .setContentTitle("Missed alarm: ${was.optString("title")}").setContentText(detail(was)).setContentIntent(Alarms.openApp(this)).build()
     getSystemService(NotificationManager::class.java).notify(ID + 1, note)
   }

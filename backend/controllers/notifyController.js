@@ -8,6 +8,7 @@ const { readStatus, summarise } = require('../services/schedulerStatus');
 const { reportBody, iconSet, LOGO_ATTACHMENT } = require('../services/emailTemplates');
 const { DEFAULT_PALETTE, emailPalette, loadUserTheme } = require('../services/emailTheme');
 const { hexToRgb } = require('../services/theme/color');
+const { themeCode } = require('../services/brandArt');
 
 // GET /api/notify/logo.png — the clay app icon for the answer pages.
 exports.logo = (req, res) => res.sendFile(LOGO_ATTACHMENT.path, { maxAge: '7d' });
@@ -371,20 +372,20 @@ function toneTable(P) {
   return {
     coral: [P.coralTop, P.coral, P.blush, P.coralChipInk, 'white'],
     sage: [P.sageTop, P.sage, P.sageWash, P.sageChipInk, 'sage'],
-    sun: [P.sunTop, P.sun, P.sunChip, P.sunChipInk, 'sun'],
+    sun: P !== DEFAULT_PALETTE ? [P.coralTop, P.coral, P.blush, P.coralChipInk, 'white'] : [P.sunTop, P.sun, P.sunChip, P.sunChipInk, 'sun'],
     blush: [P.blushTop, P.blush, P.blush, P.coralChipInk, 'blush'],
   };
 }
 
 // Everything a page needs to look right: the palette, its stylesheet, its tone table and its icons.
 // Built once per palette. Any problem (a palette that cannot be built) gives the default look.
-function makeLook(P) {
-  return { P, css: pageCss(P), tones: toneTable(P), icons: iconSet('web', P), smallShadow: smallShadow(P) };
+function makeLook(P, code = null) {
+  return { P, logo: code ? `../brand/icon-192.png?t=${code}` : 'logo.png', css: pageCss(P), tones: toneTable(P), icons: iconSet('web', P), smallShadow: smallShadow(P) };
 }
 const DEFAULT_LOOK = makeLook(DEFAULT_PALETTE);
 function lookFor(theme) {
   try {
-    return theme ? makeLook(emailPalette(theme)) : DEFAULT_LOOK;
+    return theme ? makeLook(emailPalette(theme), themeCode(theme)) : DEFAULT_LOOK;
   } catch (err) {
     console.warn('Answer page theme: default look used (' + (err && err.message) + ')');
     return DEFAULT_LOOK;
@@ -431,12 +432,12 @@ async function lookOf(userId) {
 function page(title, inner, look = DEFAULT_LOOK) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="${look.P.coral}"><title>${escapeHtml(title)} · FocusFlow</title>
-<link rel="icon" href="logo.png">
+<link rel="icon" href="${look.logo}">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 ${look.css}
 </style></head><body><div class="wrap">
-<a class="brand" href="${APP_URL()}"><img src="logo.png" alt="">FocusFlow</a>
+<a class="brand" href="${APP_URL()}"><img src="${look.logo}" alt="">FocusFlow</a>
 <div class="card">${inner}</div>
 <p class="foot">Answering here saves straight to your FocusFlow account.</p>
 </div></body></html>`;

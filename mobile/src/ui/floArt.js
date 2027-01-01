@@ -1,5 +1,11 @@
 // Flo, the FocusFlow buddy, exactly as drawn in the app design. Every pose shares one body and adds
-// its own face and props. The colours are Flo's own artwork, not app colours.
+// its own face and props. The colours are Flo's own artwork, not app colours; the coral
+// ones turn into the brand colour the student chose.
+import { recolour } from '@/theme/colour';
+
+const BODY_COLOURS = /#(?:ee7c78|e8706c|e56a66|bb4445)\b/g;
+export const wear = (xml, brand) => xml.replace(BODY_COLOURS, (hex) => recolour(hex, brand));
+
 const SHADOW = '<ellipse cx="200" cy="396" rx="96" ry="12" fill="#342e3e" opacity=".12"/>';
 const TRUNK =
   '<rect x="132" y="360" width="50" height="34" rx="17" fill="#bb4445"/><rect x="218" y="360" width="50" height="34" rx="17" fill="#bb4445"/><path d="M100 250C70 252 58 282 70 306C78 318 94 316 104 300Z" fill="#e8706c"/><path d="M300 250C330 252 342 282 330 306C322 318 306 316 296 300Z" fill="#e8706c"/><path d="M88 252C88 140 142 94 200 94C258 94 312 140 312 252C312 332 270 374 200 374C130 374 88 332 88 252Z" fill="#ee7c78"/><path d="M312 252C312 332 270 374 200 374C150 374 112 352 96 312C150 350 230 340 280 290C300 270 308 262 312 252Z" fill="#e56a66" opacity=".55"/><path d="M118 150C140 112 180 98 220 100C190 112 150 128 128 170Z" fill="#fff" opacity=".28"/>';
@@ -60,8 +66,8 @@ const POSES = {
 
 export const POSE_NAMES = Object.keys(POSES);
 
-export const floXml = (pose) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="50 36 300 366">${BODY}${POSES[pose] || POSES.hello}</svg>`;
+export const floXml = (pose, brand) =>
+  wear(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="50 36 300 366">${BODY}${POSES[pose] || POSES.hello}</svg>`, brand);
 
 // Flo in layers, for the opening screen, where the wings, the tuft and the eyes move by themselves. All layers share one
 // box, wider and taller than Flo, so a moving wing is not cut off at its edge.

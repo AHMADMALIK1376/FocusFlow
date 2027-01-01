@@ -15,7 +15,7 @@ export function ActionLink({ icon = 'plus', label, name, onPress, style }) {
   return (
     <Press onPress={onPress} label={name || label} hitSlop={{ top: 7, bottom: 7 }}
       style={[{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 34, paddingHorizontal: 11, borderRadius: 99, borderWidth: 1.5, borderColor: mix(t.c.brand, t.c.surface, 0.55) }, style]}>
-      <Icon name={icon} size={14} c="brandInk" />
+      {icon ? <Icon name={icon} size={14} c="brandInk" /> : null}
       <Txt v="caption" c="brandInk" style={{ flexShrink: 1, fontFamily: FONT.bold }}>{label}</Txt>
     </Press>
   );

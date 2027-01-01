@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { cardCount, dueCards, isDue, roundText, whenDue } from '@/lib/cards';
 import { dayOffProblem, dayOffText, holidaysText, moveProblem, moveText, slotOptions } from '@/lib/daysOff';
 import { activitiesOn, canTick, coloursOf, dayCounts, lastDates, routineBody, sliceAt, stateOn, weeksInARow } from '@/lib/routine';
-import { catchLink, importText, isLmsLink, markText, startedLately } from '@/lib/lms';
+import { importText, markText } from '@/lib/lms';
 import { api } from '@/lib/api';
 import { useAll } from '@/lib/data';
 
@@ -68,13 +68,7 @@ test('days off and moved classes say what is wrong before saving', () => {
   expect(slotOptions([{ name: 'B', schedule: [{ id: '1', day: 'Tuesday', start: '09:00' }] }, { name: 'A', isArchived: true, schedule: [{ id: '2', day: 'Monday', start: '09:00' }] }])).toEqual([{ value: '1', label: 'B, Tue, 9:00 AM', sub: undefined }]);
 });
 
-test('an LMS link counts only when this phone asked for it a short while ago', async () => {
-  expect([isLmsLink('focusflow://token=abc'), isLmsLink('focusflow://plan'), isLmsLink('/plan')]).toEqual([true, false, false]);
-  expect([startedLately(null, 5), startedLately(1000, 2000), startedLately(1000, 1000 + 31 * 60000)]).toEqual([false, true, false]);
-  expect(await catchLink('focusflow://token=stranger')).toBe('/');
-  await AsyncStorage.setItem('focusflow:lmsWaiting', JSON.stringify(Date.now()));
-  expect(await catchLink('focusflow://token=mine')).toBe('/settings/lms');
-  expect(await catchLink('focusflow://token=again')).toBe('/'); // good for one sign-in only
+test('LMS marks and attendance counts read as plain words', () => {
   expect([markText({ score: 8, max: 10 }), markText({ score: 7.333, max: null }), markText({ score: null, max: 5 })]).toEqual(['8 of 10', '7.33', 'Not graded yet']);
   expect([importText({ added: 2, same: 1 }), importText({})]).toEqual(['2 new, 1 already the same', 'Nothing to change']);
 });

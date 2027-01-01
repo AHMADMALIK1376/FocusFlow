@@ -67,9 +67,12 @@ export async function cancelLocal(keepWakes) {
   await cancelAll();
 }
 
+let colour; // the app's colour, for the small icon and the name on a notification. Set in _layout.js
+export const setNoteColour = (hex) => { colour = hex; };
+
 const show = (r, trigger) => Notifications.scheduleNotificationAsync({
   identifier: r.id,
-  content: { title: r.title, body: r.body, data: { ...r.data, kind: r.kind }, ...(['attendance', 'submit'].includes(r.kind) ? { categoryIdentifier: r.kind } : {}) },
+  content: { title: r.title, body: r.body, ...(colour ? { color: colour } : {}), data: { ...r.data, kind: r.kind }, ...(['attendance', 'submit'].includes(r.kind) ? { categoryIdentifier: r.kind } : {}) },
   trigger: { ...trigger, channelId: channelId(r.kind) },
 });
 const showAt = (r) => show(r, { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at });

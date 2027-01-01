@@ -7,6 +7,8 @@
 //    hidden or closed.
 //  - Nothing is sent until the first load for this sign-in has finished, so a fresh
 //    browser can never overwrite the saved copy with defaults.
+//  - Coming back to the tab loads the account's copy again, unless something here is unsaved: the
+//    phone app may have changed it, and the next save here would put the old one back.
 //  - On sign-out the browser's copy is reset, so the next person on this computer
 //    neither sees nor uploads it.
 // If the server is unreachable the app keeps working from this browser's copy.
@@ -120,16 +122,31 @@ export function useServerSync(state, setState, storageKey) {
     return () => clearTimeout(timer.current);
   }, [state, send]);
 
+  const refresh = useCallback(async () => {
+    const before = lastSent.current;
+    const settled = () => ready.current && before && lastSent.current === before && JSON.stringify(forServer(latest.current)) === before;
+    if (!getToken() || !settled()) return;
+    try {
+      const { data } = await prefsAPI.get();
+      if (!data || typeof data !== 'object' || !settled()) return; // edited while it loaded: that edit wins
+      const next = migratePreferences(data);
+      const json = JSON.stringify(forServer(next));
+      if (json === before) return;
+      lastSent.current = json;
+      setState(next);
+    } catch { /* offline: this browser's copy stays */ }
+  }, [setState]);
+
   // Don't lose the last edit when the tab is hidden or closed.
   useEffect(() => {
-    const flush = () => { if (document.visibilityState === 'hidden') send(true); };
+    const flush = () => { if (document.visibilityState === 'hidden') send(true); else refresh(); };
     document.addEventListener('visibilitychange', flush);
     window.addEventListener('pagehide', flush);
     return () => {
       document.removeEventListener('visibilitychange', flush);
       window.removeEventListener('pagehide', flush);
     };
-  }, [send]);
+  }, [send, refresh]);
 
   return loaded;
 }

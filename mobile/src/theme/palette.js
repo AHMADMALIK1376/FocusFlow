@@ -1,9 +1,12 @@
 import { deriveTokens } from '@web/design/theme/deriveTokens';
 import { PALETTES, paletteTheme } from '@web/design/theme/palettes';
+import { DEFAULT_THEME, isDefaultPalette, sanitizeTheme } from '@web/design/theme/theme';
+import { sameColours } from '@web/design/theme/studio';
 import { LIGHT, DARK } from './tokens';
 import { fromTriplet, mix } from './colour';
 
 export const DEFAULT_PALETTE = 'coral-cream';
+export const CUSTOM = 'custom'; // colours mixed in the website's Design Studio, kept in look.custom
 export const MODES = ['light', 'dark', 'system'];
 
 // CSS variable -> app token, for the names that differ only in spelling.
@@ -21,12 +24,12 @@ const TRIPLET = /^\s*\d+(\.\d+)?\s+\d+(\.\d+)?\s+\d+(\.\d+)?\s*$/;
 
 // The full token set for a palette and a light/dark choice. The design's own Coral Cream uses the
 // design tokens as drawn. The other palettes run through the same engine as the web's Design Studio,
-// which already guarantees readable text.
-export function buildTheme(paletteId, scheme) {
+// which already guarantees readable text. `own` is the brand colour as chosen, the same in light and dark: Flo wears it.
+export function buildTheme(paletteId, scheme, custom) {
   const base = scheme === 'dark' ? DARK : LIGHT;
-  const palette = PALETTES.find((p) => p.id === paletteId);
-  if (!palette) return { ...base, scheme };
-  const { tokens, extras, scheme: own } = deriveTokens(paletteTheme(palette));
+  const chosen = themeOf({ palette: paletteId, custom });
+  if (isDefaultPalette(chosen)) return { ...base, scheme, own: LIGHT.c.brand };
+  const { tokens, extras, scheme: own } = deriveTokens(chosen);
   const start = own === 'dark' ? DARK : LIGHT;
   const c = { ...start.c };
   for (const [key, name] of Object.entries(VARS)) if (TRIPLET.test(tokens[name] || '')) c[key] = fromTriplet(tokens[name]);
@@ -57,8 +60,33 @@ export function buildTheme(paletteId, scheme) {
     neu: '--shadow-neu', neuSm: '--shadow-neu-sm', neuInset: '--shadow-neu-inset',
     clayBrand: '--shadow-clay-brand', claySage: '--shadow-clay-sage', glass: '--shadow-glass',
   })) if (tokens[name]) shadow[key] = rgba(tokens[name]);
-  return { c, folder, shadow: { ...start.shadow, ...shadow }, scheme: own };
+  return { c, folder, shadow: { ...start.shadow, ...shadow }, scheme: own, own: chosen.brand.toLowerCase() };
 }
+
+// The look as the account keeps it (the same object the website's Design Studio saves), and back.
+export function themeOf({ palette, custom }) {
+  const p = PALETTES.find((x) => x.id === palette);
+  return p ? paletteTheme(p) : (palette === CUSTOM && sanitizeTheme(custom)) || { ...DEFAULT_THEME };
+}
+export function lookOf(theme, mode) {
+  if (isDefaultPalette(theme)) return { palette: DEFAULT_PALETTE, custom: null, mode };
+  const p = PALETTES.find((x) => sameColours(paletteTheme(x), theme));
+  return { palette: p ? p.id : CUSTOM, custom: p ? null : theme, mode: deriveTokens(theme).scheme };
+}
+
+// The phone and the account have one colour between them. `look.saved` is the account's colour when the two last agreed,
+// so it is clear which side changed. `look.owner` is whose colour it is: another student who signs in here gets their own. Returns { look } to change on this phone, { push } to save to the account, or {}.
+export function settleLook(look, account, who) {
+  if (!look.owner) return { look: { owner: who } };
+  const mine = themeOf(look);
+  const key = colourKey(account);
+  if (sameColours(mine, account)) return look.saved === key && look.owner === who ? {} : { look: { saved: key, owner: who } };
+  // Never compared before (an app from when the colour stayed on the phone): a colour picked there wins over an account that has none.
+  const phoneChanged = look.owner === who && (look.saved ? look.saved !== colourKey(mine) : isDefaultPalette(account));
+  if (phoneChanged) return { push: mine };
+  return { look: { ...lookOf(account, look.palette === DEFAULT_PALETTE ? look.mode : 'light'), saved: key, owner: who } };
+}
+export const colourKey = (theme) => ['background', 'brand', 'accent', 'text', 'logo', 'icon'].map((k) => theme[k] || '').join('|');
 
 export const APP_PALETTES = [
   { id: DEFAULT_PALETTE, name: 'Coral Cream', group: 'soft', background: LIGHT.c.canvas, brand: LIGHT.c.brand, text: LIGHT.c.ink },

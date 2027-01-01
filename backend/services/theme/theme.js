@@ -58,4 +58,12 @@ function isDefaultPalette(theme) {
     && !('icon' in t);
 }
 
-module.exports = { THEME_VERSION, DEFAULT_THEME, HEX_RE, PRESET_RE, sanitizeTheme, isDefaultPalette };
+// The colours as they travel in the address of a picture the server paints ("F3F1E7-4F7A4A-CFE3C1-2B2A26-auto").
+// null for the built-in colours, which have ready-made pictures, and for anything that is not a theme.
+function themeCode(theme) {
+  const t = sanitizeTheme(theme);
+  if (!t || isDefaultPalette(t)) return null;
+  return [t.background, t.brand, t.accent, t.text, t.logo || 'auto'].map((c) => c.replace('#', '')).join('-');
+}
+
+module.exports = { THEME_VERSION, DEFAULT_THEME, HEX_RE, PRESET_RE, sanitizeTheme, isDefaultPalette, themeCode };

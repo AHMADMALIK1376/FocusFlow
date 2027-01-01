@@ -7,15 +7,16 @@ import { buildTheme, DEFAULT_PALETTE, MODES } from './palette';
 const KEY = 'look';
 const Ctx = createContext(null);
 
-// The look is kept on this phone only: the web has its own Design Studio for the web's look.
+// The look is kept on this phone, so the app opens in it. Its colour is also the account's: see features/LookSync.js.
 export function ThemeProvider({ children }) {
   const system = useColorScheme();
   const [look, setLook] = useState({ mode: 'light', palette: DEFAULT_PALETTE });
+  const [known, setKnown] = useState(false); // the saved look has been read
 
   useEffect(() => {
     readJson(KEY).then((saved) => {
-      if (saved && MODES.includes(saved.mode)) setLook({ mode: saved.mode, palette: saved.palette || DEFAULT_PALETTE });
-    });
+      if (saved && MODES.includes(saved.mode)) setLook({ ...saved, palette: saved.palette || DEFAULT_PALETTE });
+    }).finally(() => setKnown(true));
   }, []);
 
   const change = useCallback((patch) => setLook((cur) => {
@@ -25,10 +26,10 @@ export function ThemeProvider({ children }) {
   }), []);
 
   const scheme = look.mode === 'system' ? (system === 'dark' ? 'dark' : 'light') : look.mode;
-  const theme = useMemo(() => buildTheme(look.palette, scheme), [look.palette, scheme]);
+  const theme = useMemo(() => buildTheme(look.palette, scheme, look.custom), [look.palette, look.custom, scheme]);
   useEffect(() => { SystemUI.setBackgroundColorAsync(theme.c.canvas).catch(() => {}); }, [theme]);
 
-  const value = useMemo(() => ({ ...theme, look, change }), [theme, look, change]);
+  const value = useMemo(() => ({ ...theme, look, lookKnown: known, change }), [theme, look, known, change]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

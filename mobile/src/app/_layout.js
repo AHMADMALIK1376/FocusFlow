@@ -12,6 +12,7 @@ import { Poppins_700Bold } from '@expo-google-fonts/poppins/700Bold';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Crash from '@/features/Crash';
 import LmsAttendance from '@/features/LmsAttendance';
+import LookSync from '@/features/LookSync';
 import { setLook } from '@/lib/alarms';
 import { settleFocus } from '@/lib/focusRun';
 import { freshenLms } from '@/lib/lms';
@@ -30,12 +31,12 @@ export function ErrorBoundary(props) {
 
 // Tells the alarm screen, which is not part of these screens, the app's colours and the student's buddy.
 function AlarmLook() {
-  const { c, folder } = useTheme();
+  const { c, folder, own } = useTheme();
   const { user } = useSession();
   const { prefs } = usePrefs();
   const buddy = prefs.profile.mascot || 'flo';
   const name = String(prefs.profile.displayName || user?.fullName || '').trim().split(/\s+/)[0];
-  useEffect(() => { setLook({ buddy, name, colours: { heroStart: c.heroStart, brand: c.brand, brandInk: c.brandInk, onBrand: c.onBrand, surface: c.surface, ink: c.ink, muted: c.muted, logo: c.logo, canvas: c.canvas, highlight: c.highlight, folder: folder.brand.back } }); }, [c, folder, buddy, name]);
+  useEffect(() => { setLook({ buddy, name, colours: { heroStart: c.heroStart, brand: c.brand, brandInk: c.brandInk, onBrand: c.onBrand, surface: c.surface, ink: c.ink, muted: c.muted, logo: c.logo, canvas: c.canvas, highlight: c.highlight, folder: folder.brand.back, own } }); }, [c, folder, own, buddy, name]);
   return null;
 }
 
@@ -79,6 +80,7 @@ function Screens() {
   if (status === 'loading') return null;
   return (
     <>
+      {ready ? <LookSync /> : null}
       {ready ? <AlarmLook /> : null}
       {ready ? <LmsAttendance /> : null}
       <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
@@ -113,6 +115,7 @@ function Screens() {
           <Stack.Screen name="settings/reminders" />
           <Stack.Screen name="settings/appearance" />
           <Stack.Screen name="settings/lms" />
+          <Stack.Screen name="settings/lms-sign-in" />
           <Stack.Screen name="settings/lms-attendance" />
           <Stack.Screen name="settings/delete" />
         </Stack.Protected>

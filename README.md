@@ -99,7 +99,7 @@ The mobile app's first version ships only the core study flow: Dashboard, Subjec
 - **Sign in** with email and password (with email verification and password reset codes) or with **Google**.
 - **Onboarding** for new accounts.
 - **Light and dark mode.**
-- **Design Studio** (Settings > Appearance): ready-made palettes and custom colours for the background, brand, accent, text, logo and icons, with a live preview and a readability check. Your colours also show on the sign-in pages (this browser remembers the last student's colours), error and offline pages, charts, sign-in illustrations, reminder emails and the answer pages opened from reminder links. Every palette in the library keeps text at WCAG AA (4.5:1) and focus rings at 3:1 (the contrast table is in `decision.md`).
+- **Design Studio** (Settings > Appearance): ready-made palettes and custom colours for the background, brand, accent, text, logo and icons, with a live preview and a readability check. Your colours also show on the sign-in pages (this browser remembers the last student's colours), error and offline pages, charts, sign-in illustrations, reminder emails and the answer pages opened from reminder links. Every palette in the library keeps text at WCAG AA (4.5:1) and focus rings at 3:1 (the contrast table is in `decision.md`). They also show on Flo, notifications, emails and the app icon.
 - **Installable PWA** with its own icons, a home-screen shortcut and a service worker for notifications.
 - **12-hour times** everywhere in the interface. Data is stored as 24-hour time underneath.
 
