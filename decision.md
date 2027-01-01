@@ -6,6 +6,12 @@ Update this file with every change.
 
 ---
 
+## 2027-01-01 — The language selector is gone; FocusFlow is English only
+- **Android app:** the Language page and its row in Settings are removed too. They only ever said "English" and listed languages the app did not have.
+- **Removed:** the Language card in Settings, `LanguageSelect`, the eight other translations and their template, and the right-to-left switching. The owner asked for it: only a few labels were ever translated, so choosing a language gave a half-translated app.
+- **People who had chosen another language** open in English. The saved choice (`focusflow:i18n.language`) is no longer read and is deleted from the browser on the next visit. An old `?open=language` link opens Settings with no pop-up.
+- **Kept:** `i18next` with `locales/en.json`, which still holds the menu and card labels. Rejected: taking the library out too, which would edit every screen that uses a label and change nothing anyone can see.
+
 ## 2026-12-27 — Android app: the website's pages, page by page
 - **Subjects, a subject's page, Exams & Deadlines, Deep Flow (timer), Attendance skyline and Daily Routine now have the website's phone layout**, as the owner asked with screenshots. The app keeps its own bottom bar and has no top bar. Assignments and Week stay in the Plan tab, above Exams & Deadlines.
 - **Nothing in a card scrolls sideways.** Where the website lets a phone swipe, the app makes it fit: the skyline is always as wide as its card, a full year is two pictures (January to June, July to December), and the exam calendar shows a coloured mark per item and lists a tapped day under it. Rejected: the same swipe, which the owner did not want.

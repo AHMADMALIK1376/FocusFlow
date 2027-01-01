@@ -55,7 +55,6 @@ const CARDS = [
   ["Reminders", () => screen.getByTestId("reminders-controls")],
   ["Appearance", () => screen.getByTestId("font-controls")],
   ["Dashboard and workspaces", () => { screen.getByTestId("workspace-controls"); return screen.getByTestId("widget-controls"); }],
-  ["Language", () => screen.getByRole("button", { name: /english/i })],
   ["Privacy and cookies", () => screen.getByRole("link", { name: /read the privacy details/i })],
 ];
 
@@ -108,6 +107,13 @@ test("a link with ?open=reminders opens that card", () => {
   expect(screen.getByTestId("reminders-controls")).toBeInTheDocument();
 });
 
+test("there is no language card, and an old link to it opens nothing", () => {
+  mockHistory = ["open=language"];
+  page();
+  expect(screen.queryByRole("button", { name: /language/i })).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
 test("an unknown ?open= opens nothing", () => {
   mockHistory = ["open=nope"];
   page();
@@ -155,7 +161,7 @@ test("opening a card adds one history entry, and closing goes back over it", asy
 
 test("the back button closes the pop-up, and a later close does not go back again", async () => {
   page();
-  fireEvent.click(screen.getByRole("button", { name: /^Language/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^Appearance/ }));
   goBack();
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(mockHistory).toEqual([""]);

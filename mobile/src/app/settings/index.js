@@ -42,7 +42,6 @@ export default function Settings() {
             <Item icon="image" title="Alarm background" right={alarms ? value(alarms.settings.background === 'plain' ? 'Plain' : 'Coral') : null} onPress={() => router.push('/alarms/background')} />
             <Item icon="palette" title="Appearance" right={value(look)} onPress={() => router.push('/settings/appearance')} />
             <Item icon="school" title="University LMS" sub="Bring in your classes and assignments" onPress={() => router.push('/settings/lms')} />
-            <Item icon="languages" title="Language" right={value('English')} onPress={() => router.push('/settings/language')} />
           </Lines>
         </Card>
         <Card>
