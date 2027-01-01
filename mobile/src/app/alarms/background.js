@@ -14,7 +14,7 @@ import Press from '@/ui/Press';
 import Screen, { BackHeader } from '@/ui/Screen';
 import Txt from '@/ui/Txt';
 
-const LOOKS = [{ value: 'coral', label: 'Coral' }, { value: 'plain', label: 'Plain' }];
+const LOOKS = [{ value: 'coral', label: 'Your colour' }, { value: 'plain', label: 'Plain' }];
 const ALL = [{ kind: 'wake', title: 'Wake-up', doing: 'Beats the drums' }, ...['class', 'deadline', 'exam', 'digest', 'attendance', 'marks', 'routine', 'lms', 'checkin'].map((kind) => KINDS.find((k) => k.kind === kind))];
 
 // A small picture of the alarm screen.

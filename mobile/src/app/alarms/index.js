@@ -173,7 +173,7 @@ export default function Alarms() {
         </Card>
         <Folder icon="palette" label="Alarm background" row onPress={() => router.push('/alarms/background')} name={`Alarm background: ${s.background}. Change`}>
           <LinearGradient colors={s.background === 'plain' ? [t.c.canvas, t.c.canvas] : [t.c.heroStart, t.c.brandInk]} style={{ width: 40, height: 40, borderRadius: 14, borderWidth: 2, borderColor: alpha(t.c.border, 0.4) }} />
-          <View style={{ flex: 1, minWidth: 0 }}><FTxt v="mid">{s.background === 'plain' ? 'Plain' : 'Coral'}</FTxt><FTxt>Coral or plain</FTxt></View>
+          <View style={{ flex: 1, minWidth: 0 }}><FTxt v="mid">{s.background === 'plain' ? 'Plain' : 'Your colour'}</FTxt><FTxt>Your colour or plain</FTxt></View>
           <Icon name="chevron-right" size={18} c="muted" />
         </Folder>
         {GROUPS.map((g) => (

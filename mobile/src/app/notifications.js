@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { byDay, emptyText, inTab, NOT_READY, TABS, tabCounts } from '@web/features/notifications/inboxLogic';
 import InboxRow from '@/features/InboxRow';
@@ -18,6 +18,7 @@ import Txt from '@/ui/Txt';
 export default function Notifications() {
   const now = useNow();
   const toast = useToast();
+  const narrow = useWindowDimensions().width < 350; // the title has to stay in one piece
   const d = useData('/notify/inbox');
   const [tab, setTab] = useState('All');
   const items = d.data?.items || [];
@@ -34,7 +35,7 @@ export default function Notifications() {
   const reply = (n, a) => answer(n.id, a).then(() => toast(`Saved: ${a.title}`)).catch(sorry);
 
   return (
-    <Screen logo tab="index" gap={16} data={d} loadingTiles={0} head={<BackHeader title="Notifications" right={counts.Unread ? <ActionLink icon="check" label="Mark all read" onPress={() => readAll().catch(sorry)} /> : null} />}>
+    <Screen logo tab="index" gap={16} data={d} loadingTiles={0} head={<BackHeader title="Notifications" right={counts.Unread ? <ActionLink icon={narrow ? null : 'check'} label={narrow ? 'Read all' : 'Mark all read'} name="Mark all read" onPress={() => readAll().catch(sorry)} /> : null} />}>
       <Segments label="Show" value={tab} onChange={setTab} options={TABS.map((x) => ({ value: x, label: x, count: counts[x] }))} />
       {days.map((day) => (
         <Folder key={day.name} plain tone={day.name === 'Today' ? 'coral' : 'neutral'} icon="calendar-days" label={day.name} badge={day.unread ? `${day.unread} unread` : null} chip style={{ paddingHorizontal: 8, paddingTop: 6, paddingBottom: 6, gap: 4 }}>
