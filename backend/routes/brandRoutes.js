@@ -2,7 +2,7 @@
 // Public: the browser and the phone fetch these without the sign-in. ?t= holds colour codes only.
 const express = require('express');
 const router = express.Router();
-const { brandPicture, themeOfCode, themeCode } = require('../services/brandArt');
+const { brandPicture, isPainted, mayPaint, themeOfCode, themeCode } = require('../services/brandArt');
 const { emailPalette } = require('../services/emailTheme');
 
 const WEEK = 'public, max-age=604800';
@@ -30,6 +30,7 @@ router.get('/:name.png', (req, res) => {
   const theme = themeOfCode(req.query.t);
   try {
     if (!theme) throw new Error('No theme');
+    if (!isPainted(req.params.name, theme) && !mayPaint()) return res.set('Cache-Control', 'no-store').status(429).json({ error: 'Busy, try again in a minute' });
     res.set('Cache-Control', WEEK).type('png').send(brandPicture(req.params.name, theme));
   } catch {
     res.removeHeader('Cache-Control');

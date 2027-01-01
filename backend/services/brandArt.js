@@ -89,7 +89,19 @@ function paintBanner(kind, theme) {
   return PNG.sync.write(out);
 }
 
+// Anyone can ask for any colours and painting keeps the server busy, so only so many new pictures are painted a minute.
+const PAINTS_A_MINUTE = 60;
+let minute = 0;
+let painted = 0;
+function mayPaint(now = Date.now()) {
+  const m = Math.floor(now / 60000);
+  if (m !== minute) { minute = m; painted = 0; }
+  painted += 1;
+  return painted <= PAINTS_A_MINUTE;
+}
+
 const cache = new Map(); // oldest first
+const isPainted = (name, theme) => cache.has(`${name}:${themeCode(theme)}`);
 // A PNG of `name` (an icon's name, or a kind of reminder) for a theme. Throws on an unknown name.
 function brandPicture(name, theme) {
   const isIcon = Object.hasOwn(ICONS, name);
@@ -110,4 +122,4 @@ function pushPictures(kind, theme) {
   return { icon: `/api/brand/icon-192.png?t=${code}`, ...(BANNERS.includes(kind) ? { image: `/api/brand/${kind}.png?t=${code}` } : {}) };
 }
 
-module.exports = { brandPicture, pushPictures, themeCode, themeOfCode, ICONS, BANNERS, CACHE_MAX, _cacheSize: () => cache.size };
+module.exports = { brandPicture, isPainted, mayPaint, PAINTS_A_MINUTE, pushPictures, themeCode, themeOfCode, ICONS, BANNERS, CACHE_MAX, _cacheSize: () => cache.size };

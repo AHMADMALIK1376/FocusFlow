@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
 const { PNG } = require('pngjs');
-const { brandPicture, pushPictures, themeCode, themeOfCode, BANNERS, ICONS, CACHE_MAX, _cacheSize } = require('./brandArt');
+const { brandPicture, mayPaint, PAINTS_A_MINUTE, pushPictures, themeCode, themeOfCode, BANNERS, ICONS, CACHE_MAX, _cacheSize } = require('./brandArt');
 const { emailPalette } = require('./emailTheme');
 const { PALETTES, paletteTheme } = require('./theme/palettes');
 const { DEFAULT_THEME } = require('./theme/theme');
@@ -73,6 +73,25 @@ test('the addresses: pictures and install file, and 404 for anything else', asyn
       assert.equal(r.status, 404, bad);
       assert.equal(r.headers.get('cache-control'), null);
     }
+  } finally {
+    server.close();
+  }
+});
+
+test('only so many new pictures are painted a minute; ready ones are always served', async () => {
+  const app = express().use('/api/brand', require('../routes/brandRoutes'));
+  const server = app.listen(0);
+  const get = (code) => fetch(`http://127.0.0.1:${server.address().port}/api/brand/icon-192.png?t=${code}`);
+  try {
+    assert.equal((await get(themeCode(SKY))).status, 200);
+    while (mayPaint());
+    const other = await get(themeCode({ ...SKY, brand: '#123456' }));
+    assert.equal(other.status, 429);
+    assert.equal(other.headers.get('cache-control'), 'no-store');
+    assert.equal((await get(themeCode(SKY))).status, 200);
+    const later = Date.now() + 60000;
+    for (let i = 0; i < PAINTS_A_MINUTE; i++) assert.ok(mayPaint(later));
+    assert.ok(!mayPaint(later));
   } finally {
     server.close();
   }
