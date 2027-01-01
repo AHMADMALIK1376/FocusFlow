@@ -427,6 +427,11 @@ export const notifyAPI = {
     sendTest: async (kind = 'basic') => authFetch('/notify/test', { method: 'POST', body: JSON.stringify({ kind }) }),
     // Is the reminder server awake, is a phone subscribed, is email working? (Settings > Reminders)
     getStatus: async () => authFetch('/notify/status'),
+    // The notifications page
+    getInbox: async () => authFetch('/notify/inbox'),
+    setRead: async (id, read) => authFetch('/notify/inbox/read', { method: 'PUT', body: JSON.stringify({ id, read }) }),
+    readAll: async () => authFetch('/notify/inbox/read-all', { method: 'PUT' }),
+    answerInbox: async (id, action) => authFetch('/notify/inbox/answer', { method: 'POST', body: JSON.stringify({ id, action }) }),
 };
 
 export const routineAPI = {
