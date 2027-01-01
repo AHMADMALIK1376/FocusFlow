@@ -6,7 +6,7 @@ const { PNG } = require('pngjs');
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
 const { reminderEmail, codeEmail, iconSet } = require('./emailTemplates');
-const { emailPalette } = require('./emailTheme');
+const { DEFAULT_PALETTE, emailPalette } = require('./emailTheme');
 const { PALETTES } = require('./theme/palettes');
 const { localParts, computeDue, DEFAULT_SETTINGS } = require('../utils/reminders');
 
@@ -58,10 +58,19 @@ test('the code emails can take a theme too (the preview shows them), and still a
   checkAttachments(e);
 });
 
-test('icons whose colour is a ready-made one still use the existing file', () => {
-  const e = reminderEmail({ kind: 'exam', title: 'Exam', body: 'b', url: '/', view: { headline: 'Exam', facts: [{ icon: 'clock', label: 'Time', value: 'x' }] } }, APP, BOLD);
-  const sun = e.attachments.find((a) => a.cid.endsWith('-sun'));
-  assert.ok(sun.path && sun.content === undefined);
+test('in your own colours nothing stays yellow: an exam email wears the brand colour', () => {
+  const exam = { kind: 'exam', title: 'Exam', body: 'b', url: '/', actions: [{ label: 'Later', url: APP, tone: 'sun' }], view: { headline: 'Exam' } };
+  assert.ok(reminderEmail(exam, APP).html.includes(DEFAULT_PALETTE.sun));
+  const html = reminderEmail(exam, APP, BOLD).html;
+  for (const k of ['sun', 'sunTop', 'sunChip', 'sunChipInk']) assert.ok(!html.includes(DEFAULT_PALETTE[k]), k);
+});
+
+test('the logo in an email is in the student\'s colours, and the coral file for everyone else', () => {
+  const plain = codeEmail({ purpose: 'reset', code: '1234' }).attachments[0];
+  assert.ok(plain.path && !plain.content);
+  const own = codeEmail({ purpose: 'reset', code: '1234' }, BOLD).attachments[0];
+  assert.equal(own.cid, plain.cid);
+  assert.ok(Buffer.isBuffer(own.content));
 });
 
 test('dark theme tells email apps it is dark and sets the colours as attributes', () => {

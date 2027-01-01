@@ -128,6 +128,8 @@ function emailPalette(theme) {
   if (paletteCache.has(key)) return paletteCache.get(key);
   const P = _derivePalette(t);
   EMAIL_PAIRS.forEach((pair) => fixText(P, pair));
+  // In the student's own colours nothing stays yellow: what was yellow is a soft tint of their brand colour.
+  Object.assign(P, { sun: P.blush, sunTop: P.blushTop, onSun: P.coralChipInk, sunChip: P.blush, sunChipInk: P.coralChipInk });
   P.icons = Object.freeze({ white: P.onCoral, coral: P.coralText, sage: P.onSage, sun: P.onSun, blush: P.coralChipInk });
   Object.freeze(P);
   paletteCache.set(key, P);

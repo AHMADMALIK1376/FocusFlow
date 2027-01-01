@@ -24,6 +24,7 @@ const assignmentRoutes = require('./routes/assignmentRoutes');
 const habitRoutes = require('./routes/habitRoutes');
 const studyHoursRoutes = require('./routes/studyHoursRoutes');
 const notifyRoutes = require('./routes/notifyRoutes');
+const brandRoutes = require('./routes/brandRoutes');
 const preferencesRoutes = require('./routes/preferencesRoutes');
 const cronRoutes = require('./routes/cronRoutes');
 const lmsRoutes = require('./routes/lmsRoutes');
@@ -99,9 +100,9 @@ app.use(['/api/auth/register', '/api/auth/resend-verification', '/api/auth/forgo
 app.use(['/api/auth/verify-email', '/api/auth/verify-reset-code', '/api/auth/reset-password'], codeLimiter);
 
 // Nothing under /api may be stored by a cache (browser, Vercel, anything between): the replies are
-// private to the signed-in student. The logo picture is public and may be cached.
+// private to the signed-in student. The logo and the brand pictures are public and may be cached.
 app.use('/api', (req, res, next) => {
-    if (req.path !== '/notify/logo.png') res.set('Cache-Control', 'no-store');
+    if (req.path !== '/notify/logo.png' && !req.path.startsWith('/brand/')) res.set('Cache-Control', 'no-store');
     next();
 });
 
@@ -151,6 +152,7 @@ app.use((req, res, next) => {
 // ==============================================
 // API ROUTES
 // ==============================================
+app.use('/api/brand', brandRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/routines', routineRoutes);
 app.use('/api/focus', focusRoutes);

@@ -5,6 +5,7 @@ const { signSession } = require('../utils/session');
 const { setSessionCookie, clearSessionCookie } = require('../utils/sessionCookie');
 const { forgetUser } = require('../middleware/auth');
 const { generateVerificationCode, sendVerificationEmail, sendPasswordResetCode } = require('../services/emailService');
+const { loadUserTheme } = require('../services/emailTheme');
 
 // ==============================================
 // JWT SECURITY HELPER
@@ -69,8 +70,8 @@ const sendVerificationEmailWithRetry = (email, code) =>
 // ==============================================
 // HELPER: Send reset email with retry
 // ==============================================
-const sendResetEmailWithRetry = (email, code) =>
-    sendWithRetry('password reset', email, () => sendPasswordResetCode(email, code));
+const sendResetEmailWithRetry = (email, code, theme) =>
+    sendWithRetry('password reset', email, () => sendPasswordResetCode(email, code, theme));
 
 // For tests: the retry rules for the emails that carry sign-up and reset codes.
 exports._sendWithRetry = sendWithRetry;
@@ -426,7 +427,7 @@ exports.forgotPassword = async (req, res) => {
             [resetCode, expiresAt, email]
         );
         
-        const emailSent = await sendResetEmailWithRetry(email, resetCode);
+        const emailSent = await sendResetEmailWithRetry(email, resetCode, await loadUserTheme(connection, user.USER_ID));
         
         if (!emailSent.ok) {
             return res.status(500).json({ 
