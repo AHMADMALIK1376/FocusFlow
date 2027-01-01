@@ -6,6 +6,17 @@ Update this file with every change.
 
 ---
 
+## 2027-01-01 — A notifications page, on the website and in the app
+- **Every reminder is also saved in a new table, `NOTIFICATIONS`**, with its text, whether it was read and the answer given. The log we had (`NOTIFICATION_LOG`) keeps only a key, so there was nothing to show. Rejected: adding columns to the log, because a failed reminder is deleted from it and tried again, which would lose "read" and repeat the row.
+- **Saving is best effort.** If the table is missing or the write fails, the reminder still goes out. The page then says it is being set up. Migration: `backend/scripts/migrate-notification-inbox.js`.
+- **Kept for 30 days**, at most 100 shown, so the free database stays small.
+- **Two states, three views:** All, Unread, Read. Rejected: an archive, which is one more thing to manage.
+- **"Did you attend?" and "Did you submit?" are answered in the list**, by the same code as the pop-up and the email. The signed answer link now also names its notification, so an answer given anywhere shows as "You answered: ...". The email snapshot was captured again; only that link differs.
+- **One file of rules for both apps** (`features/notifications/inboxLogic.js`), like the other study rules.
+- **The bell asks the server when the app opens, when it comes back on screen, and every 5 minutes.** Rejected: a live connection, which the free server would drop.
+- **The page is opened from the bell only**, not from the sidebar, which keeps its ten pages.
+- **Before the script is run, changes answer 409, not 503**, because the website reads 503 as "the server is down".
+
 ## 2027-01-01 — The language selector is gone; FocusFlow is English only
 - **Android app:** the Language page and its row in Settings are removed too. They only ever said "English" and listed languages the app did not have.
 - **Removed:** the Language card in Settings, `LanguageSelect`, the eight other translations and their template, and the right-to-left switching. The owner asked for it: only a few labels were ever translated, so choosing a language gave a half-translated app.

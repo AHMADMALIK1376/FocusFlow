@@ -96,6 +96,7 @@ function Screens() {
           <Stack.Screen name="attendance/index" />
           <Stack.Screen name="attendance/[id]" />
           <Stack.Screen name="habits" />
+          <Stack.Screen name="notifications" />
           <Stack.Screen name="flashcards/index" />
           <Stack.Screen name="flashcards/[id]" />
           <Stack.Screen name="routine" />

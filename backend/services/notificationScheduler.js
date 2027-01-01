@@ -8,6 +8,7 @@ const { DEFAULT_SETTINGS, localParts, computeDue, isDue, toMinutes } = require('
 const { deliver } = require('./notifyChannels');
 const { recordTick } = require('./schedulerStatus');
 const { freshFromLms } = require('./lmsFresh');
+const inbox = require('./inbox');
 
 const API_URL = () => (process.env.PUBLIC_API_URL || 'http://localhost:5555').replace(/\/$/, '');
 
@@ -66,7 +67,8 @@ const ANSWERS = {
   checkin: { p: 'day', buttons: [{ action: 'normal', title: 'Normal classes', tone: 'sage' }], extra: { label: 'Holiday or papers', tone: 'sun' } },
 };
 
-function answerToken(kind, userId, data) {
+// `key` names the notification the question came from, so the notifications page can show the answer.
+function answerToken(kind, userId, data, key) {
   const d = data || {};
   const payload = {
     attendance: { s: d.subjectId, n: d.subjectName, d: d.date },
@@ -74,7 +76,7 @@ function answerToken(kind, userId, data) {
     quiz: { e: d.examId, n: d.title, ty: d.type, s: d.subjectId, d: d.date },
     checkin: { d: d.date },
   }[kind];
-  return jwt.sign({ p: ANSWERS[kind].p, u: userId, ...payload }, process.env.JWT_SECRET, { expiresIn: '3d' });
+  return jwt.sign({ p: ANSWERS[kind].p, u: userId, k: key, ...payload }, process.env.JWT_SECRET, { expiresIn: '3d' });
 }
 
 // Attach the answer links (email/WhatsApp: one per answer, opening the answer
@@ -83,7 +85,7 @@ function answerToken(kind, userId, data) {
 function withAnswerLink(n, userId) {
   const a = ANSWERS[n.kind];
   if (!a) return n;
-  const t = answerToken(n.kind, userId, n.data);
+  const t = answerToken(n.kind, userId, n.data, n.key);
   const answerUrl = `${API_URL()}/api/notify/answer`;
   const link = (choice) => `${answerUrl}?t=${encodeURIComponent(t)}${choice ? `&a=${choice}` : ''}`;
   const actions = a.buttons.length
@@ -301,6 +303,7 @@ async function runTick(nowDate = new Date()) {
         const due = computeDue({ now, settings, ...data });
         for (let n of due) {
           if (!(await claim(connection, userId, n.key))) continue;
+          await inbox.keep(connection, userId, n); // for the notifications page
           n = withAnswerLink(n, userId);
           const result = await deliver(connection, { userId, email: row.USER_EMAIL }, settings, n);
           const verdict = judge(result);
