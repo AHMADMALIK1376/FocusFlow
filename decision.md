@@ -60,6 +60,7 @@ Update this file with every change.
 - **The choice** is `attendanceFrom` in the account's preferences, and it switches the "Did you attend?" setting (`attendancePrompts`) off and back on, so the phone, emails and website agree. It is only saved after a first reading works. Disconnecting the LMS goes back to "I mark it".
 - **Safety:** the script does nothing on any other site, so nothing of FocusFlow's acts on Microsoft's page; no password or LMS cookie leaves the phone; an answer counts only from the LMS's own address; a phone signed in to the LMS as another student is refused (`GET /api/lms/courses` says whose account is connected).
 - **Rejected:** signing in from the server (needs the password); searching the whole row's text for "Present" (a class description can hold that word).
+
 ## 2026-12-26 — LMS: which course is which subject, for the Android app's attendance reader
 - **`GET /api/lms/courses`** returns the student's LMS account number and the LMS course for each subject. The Android app opens the LMS in its own page, the student signs in there, and the app reads the Attendance pages and sends the text to the existing `POST /api/lms/attendance`. The account number lets the app refuse a phone that is signed in to the LMS as somebody else.
 - **Why in the app:** the LMS gives Present/Absent to no other app, and reading it on the server would need the student's password or session. This way neither reaches the server. **Rejected:** signing in from the server.
