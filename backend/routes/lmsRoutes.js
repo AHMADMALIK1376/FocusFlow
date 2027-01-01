@@ -4,6 +4,7 @@ const lmsController = require('../controllers/lmsController');
 const authMiddleware = require('../middleware/auth');
 
 router.get('/status', authMiddleware, lmsController.getStatus);
+router.get('/new', authMiddleware, lmsController.getNew);
 router.get('/file/:id', authMiddleware, lmsController.getFile);
 router.post('/attendance', authMiddleware, lmsController.importAttendance);
 router.get('/grades', authMiddleware, lmsController.getGrades);

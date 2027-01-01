@@ -9,7 +9,7 @@ Update this file with every change.
 
 ### Entry point
 `frontend/src/index.js`
-1. Loads `index.css` and `i18n` (translations).
+1. Loads `index.css` and `i18n` (the app's shared words, English only; it also forgets a language saved by the old selector).
 2. Renders `<App />`.
 3. Calls `registerServiceWorker()` (`features/notifications/push.js`). This enables reminder pop-ups and installing the app on a phone.
 
@@ -80,16 +80,16 @@ Before React starts, the inline script in `public/index.html` paints the cached 
 
 ### Settings page — `Pages/SettingsPage.js`
 1. The header card shows the student's mascot (`components/common/Mascot.js`). "Choose mascot" opens `MascotPicker`, which saves through `updateProfile`.
-2. Six cards follow: Profile, Reminders, Appearance, Dashboard and workspaces, Language, and Privacy and cookies.
+2. Six cards follow: Profile, Reminders, University LMS, Appearance, Dashboard and workspaces, and Privacy and cookies.
 3. A card click sets `?open=<id>` in the address (`useSearchParams`).
 4. The page reads `?open=`. If it names a card, one `Modal` opens with that card's controls.
    - The modal uses `trapFocus` and `fullHeightOnMobile`.
-   - The controls are `RemindersSettings`, `FontSelector`, `WidgetManager` with `DashboardSwitcher`, `LanguageSelect`, `components/consent/CookieChoice.js`, or the profile form.
+   - The controls are `RemindersSettings`, `FontSelector`, `WidgetManager` with `DashboardSwitcher`, `LmsConnectCard`, `components/consent/CookieChoice.js`, or the profile form.
 5. Escape, the close button or the back button removes `?open=`, and the pop-up closes.
 
 ### Keyboard in pop-ups
 - `Modal` with `trapFocus` moves focus in, wraps Tab, and gives focus back to the opener on close (Settings cards, Design Studio, `MascotPicker`).
-- A menu or list inside a pop-up (`DashboardSwitcher`, `LanguageSelect`) handles Escape itself and calls `stopPropagation()`, so Escape closes the menu first and only a second Escape closes the pop-up.
+- A menu or list inside a pop-up (`DashboardSwitcher`) handles Escape itself and calls `stopPropagation()`, so Escape closes the menu first and only a second Escape closes the pop-up.
 
 ### Focus ring colour
 `deriveTokens()` puts `--ring` in the token set (the brand colour on the default; for other themes the brand colour walked lighter or darker until it is 3:1 on the card and the page). Components use `focus-visible:ring-focus-ring` (or `outline-focus-ring`). `design/focusRing.test.js` fails if a file goes back to a brand-coloured focus ring.
@@ -257,6 +257,7 @@ A row is written from three places, all through `calendarOverrideController.inse
 - Sync (`syncFiles`) stores each assignment's attachment list in `LMS_FILES` (name, size, path on the LMS). `GET /api/assignments` adds `files: [{id, name, size}]` to a card; the board shows them (`AttachmentLinks`) as links to `/api/lms/file/<id>`, which the server answers by fetching the file from the LMS with the student's key (`lmsController.getFile`).
 - Emails: `notificationScheduler.loadUserData` also loads `pending` (not submitted, not due today/tomorrow; only in the morning-email window) and `fresh` (LMS items added after connecting, last two days). `computeDue` turns `pending` into the "Not submitted yet" part of the digest and each `fresh` item into one `lmsnew:` message.
 - Attendance paste: Settings > University LMS > Attendance from the LMS (`AttendanceImport`) posts the pasted text to `POST /api/lms/attendance` (`dryRun` first); `utils/lmsAttendance.js` reads it; new and changed days are written in one statement into `SUBJECT_ATTENDANCE`.
+- Attendance in the Android app: `settings/lms-attendance.js` (first sign-in) and `features/LmsAttendance.js` (again on opening, out of sight) both show `LmsPage`, which runs `lmsReader.js` on the LMS; `lmsAttendance.js saveReading` joins courses of one subject and posts each to `POST /api/lms/attendance`.
 - `GET /api/lms/courses` (`lmsController.getCourses`) tells the Android app which LMS course is which subject, so it can read each course's Attendance page and post the text to the same `POST /api/lms/attendance`.
 
 ## 3. Scanner flow (screenshot → saved data)
@@ -349,6 +350,7 @@ Used by Subjects, Daily Routine, Exams, Grades and Assignments.
 3. The SVG scales into a box as tall as the old heatmap grid. Hovering a tower shows its day; clicking the chart or the link opens `/attendance`.
 
 ## Attendance page (`Pages/AttendanceSkylinePage.js`)
+The days of the year, the cameras and the shapes come from `features/attendance/skylineYear.js`, shared with the Android app.
 1. On load it fetches every attendance day (`/subject-attendance/all`), the per-subject overview, holidays/paper periods and exams.
 2. The data pass walks the year week by week. It builds one entry per day (label, classes, days off), the stats, and per-week totals. `termWindow()` (`features/attendance/skylineRules.js`) picks the weeks to show in Term view and the weeks are shifted so the window starts at 0.
 3. The geometry pass turns those days into isometric towers for the current camera (Isometric / Skyline / Top glide).
@@ -361,5 +363,32 @@ Used by Subjects, Daily Routine, Exams, Grades and Assignments.
 `Layout` shows `Sidebar` from `lg` and `MobileTabBar` (with the More sheet) below it. Pages sit in one column on phones and widen at `md`/`lg`/`xl`. Signed-out pages render a phone-only header and switch link (`md:hidden`) and the sliding two-panel card from `md`. Modals cap at 90dvh and scroll inside. Wide charts scroll inside their card.
 
 LMS sign-in card: step 1 button calls registerHandler (navigator.registerProtocolHandler) on a click, then the sign-in link goes to launch.php; if the browser still does not hand the key back, the paste box is used.
+
+## Android app (`mobile/`, 26 Dec 2026)
+1. **Start:** `src/app/_layout.js` loads the fonts, then `ThemeProvider` → `SessionProvider` → `ToastProvider` → the screens. `lib/session.js` reads who was signed in from the phone, shows the app at once, and asks `/auth/me` in the background. Only a definite "no" signs out. The first open while signed out goes to Welcome and a new account to `setup.js` (both sent there by `_layout.js`, because the router picks any open screen when a guard closes one), otherwise the four tabs in `(tabs)/`.
+2. **Reading data:** a screen calls `useData(path)` or `useAll({...})` (`lib/data.js`). The copy saved on the phone shows first, the server's answer replaces it, and `Screen` shows loading, offline, error or empty from the same object. Requests go through `lib/api.js` (cookie, `X-Requested-With`, 70 second limit because the free server can be waking up).
+3. **Saving:** `post`/`put`/`del`, then `afterChange()` (`lib/save.js`) reloads what is on screen and sets the reminders again. Forms use `lib/useForm.js` (draft, "Leave without saving?", newer values for untouched fields).
+4. **Which classes run on a day:** `classesOnDate()` in `lib/study.js`, from the timetable, `/calendar-overrides` and `/class-moves`. The Week view shows the plain timetable.
+5. **Reminders:** `syncReminders()` (`lib/notifications.js`) reads everything, `planReminders()` (`lib/reminders.js`) makes the list for 7 days, and the old ones are replaced. A tap goes to `handleResponse()`, which saves the answer and opens the right screen.
+6. **Focus timer:** `lib/focusRun.js` keeps `{ run, waiting }` on the phone. `finishFocus()` moves the run to `waiting`, and `sendFocus()` posts it to `/focus/sessions`. Signing out sends it first; if the server ended the sign-in, it waits for the same person.
+7. **Scanner:** `scan.js` → `lib/readPicture.js` → `modules/text-reader` (words and boxes) → `readWords()` (`features/scan/scan.js`: the web's `rebuildRows` and parsers) → `Review` (`compare()` with what is saved) → `saveAll()`, which deletes old items only after everything new is saved.
+8. **Builds:** `.github/workflows/android.yml` makes the APK, `android-release.yml` puts the newest APK on the Releases page when a tag `app-v*` is pushed, `android-store.yml` makes the signed AAB, and the `mobile` job in `ci.yml` runs lint, tests and a bundle.
+9. **Moving between pages:** the bottom bar (`(tabs)/_layout.js` → `navigateToTab`) and the sidebar (`LogoMenu` → `Sidebar` → `openPage()` in `lib/pages.js`). A tab page is gone back to; any other page replaces the one that was open above the tabs, so Back returns to a tab. The sidebar's list is `PAGES`, the website's ten pages; `/assignments` shows the same `features/plan/Assignments.js` as the Plan tab.
+10. **First and later:** `useAll(paths, extra, later)` asks for `later` paths once the first ones have something to show. `d.late.x` (`loading`, `error`, `reload`) goes to `<Part of={d.late.x}>` (`ui/Status.js`), which shows grey shapes, the content, or "Tap to try again".
+11. **Alarms:** `syncReminders()` also calls `setAlarms()` (`lib/alarms.js`) → `planAlarms()` makes the list for 7 days → `FocusAlarm.set()` (`modules/alarm`). In Kotlin, `Alarms` keeps the list and gives the next one to `setAlarmClock`; `AlarmReceiver` starts `RingService` (tone, vibration, 3 minutes at most) and `AlarmActivity` (the full screen). Stop or Snooze ends it and the following alarm is set. A second alarm that is due while one rings waits in `RingService`. The pages are `alarms/index.js`, `wake.js`, `background.js` and `sound.js`; a changed setting goes to the phone at once. Wake-up alarms go through `FocusAlarm.setWakes()` and repeat by themselves. An answer button opens `/answer?id=…&say=…` (`app/answer.js`), which saves it with `saveAnswer()`. Logging out clears everything.
+    - **New LMS work:** `lib/lmsWatch.js` runs in the background about every 15 minutes (registered in `mobile/index.js`) and when the app opens → `GET /api/lms/new` (`services/lmsFresh.js`, the same query as the emails) → `ringNews()` rings once for what this phone has not seen.
+    - **Opening screen:** `ui/Splash.js` lies over the first page until the sign-in is known and its animation is done or tapped away. One clock drives everything; `lib/keyframes.js` turns the design's CSS keyframes into its steps, and `FLO_LAYERS` in `ui/floArt.js` is Flo in parts.
+12. **Home page:** `(tabs)/index.js` puts together `features/home/` (greeting, folders, skyline, cards) with the numbers from `lib/home.js`. `Folder` and `MixCard` (`ui/Folder.js`) are the cards; `Pairs` and `Grid2` (`ui/Screen.js`) put two beside each other at the same height. `<Screen logo>` shows the logo at the top of the page.
+13. **Flashcards:** `flashcards/index.js` (decks) → `flashcards/[id].js` (cards) → `Study` → `POST /flashcards/cards/:id/review` for each answer. The server decides when a card comes back.
+14. **Daily routine:** `routine.js` lists `activitiesOn(day)`, drawn as a ring (`features/routine/DayRing.js`); a tick posts `/routines/:id/complete` with that day's date. **Days off:** `DaysOffPanel` and `MovedPanel` (`features/attendance/DayPanels.js`, on the Attendance page and `days-off.js`) write `/calendar-overrides` and `/class-moves`, then the reminders are set again.
+15. **University LMS:** `settings/lms.js` → `openSignIn()` (browser) → `focusflow://token=...` → `src/app/+native-intent.js` → `catchLink()` → `POST /lms/connect`. `freshenLms()` runs when the app opens. Marks show at the end of Grades (`LmsMarks`).
+16. **Pop-ups:** a form that is its own address (`deadline.js`, `assignment.js`, `subject/edit.js`, `settings/profile.js`) uses `FormScreen`, one opened inside a page uses `EditWindow`. Both draw `WindowBox` (`ui/EditWindow.js`).
+17. **Subjects:** `(tabs)/subjects.js` shows `WeekFolders` or `SubjectTable` (the choice is `subjectsView` in the preferences). `subject/[id].js` puts together `AttendanceCard` and `SubjectCards`. Ticking an exam or assignment goes through `lib/tick.js`, which shows it first and puts it back if the server did not get it.
+18. **Exams & Deadlines:** `(tabs)/plan.js` → `features/plan/Deadlines.js`: numbers, `ComingUp` (towers from the web's `deadlineSkyline`, the next one from `nextUp`), then folders by `groupExams` or `Month`.
+19. **Timer page:** `focus.js` → `FocusDial` sets the length, `PurposeField` the purpose (`lib/focusPage.js`), `startFocus()` starts the run of point 6. The numbers, the week and the roadmap come from the web's `focusStats`.
+20. **Attendance page:** `attendance/index.js` → `yearOfDays()` (the web's `skylineYear.js`) → `BigSkyline` draws the weeks in view. A tap finds its tower with `towerAt()` (`lib/towers.js`) and shows that day in the Selected day folder.
+21. **Page actions:** `PageHead` takes `action` and `more` and draws them with `HeadActions` (the small link, and the menu under the three dots); pages with a `BackHeader` pass `ActionLink` or `HeadActions` as `right`.
+
+**Deleting an account:** web Settings (`features/account/DeleteAccount.js`) or the app (`settings/delete.js`) → `POST /auth/delete-account` → password or email checked → `DELETE FROM USERS` for the signed-in id (everything cascades) → `forgetUser()` clears the sign-in cache → the cookie is cleared.
 
 **Email verification:** `/verify` → `POST /auth/verify-email` → a new account with the right code is verified and signed in; an already verified one is asked to log in.

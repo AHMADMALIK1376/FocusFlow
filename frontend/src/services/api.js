@@ -17,7 +17,7 @@ const API_URL = `${API_BASE_URL}/api`;
 const handleResponse = async (response) => {
     const data = await response.json();
     if (!response.ok) {
-        throw new Error(data.error || data.message || 'Something went wrong');
+        throw Object.assign(new Error(data.error || data.message || 'Something went wrong'), { code: data.code });
     }
     return data;
 };
@@ -221,6 +221,14 @@ export const authAPI = {
         });
     },
     
+    // { password }, or { confirmEmail } for an account made with Google.
+    deleteAccount: async (confirm) => {
+        return authFetch('/auth/delete-account', {
+            method: 'POST',
+            body: JSON.stringify(confirm)
+        });
+    },
+
     logout: () => {
         // The server empties the sign-in cookie (the page can't touch it itself).
         fetch(`${API_URL}/auth/logout`, {

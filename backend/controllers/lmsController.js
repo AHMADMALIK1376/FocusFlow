@@ -5,6 +5,7 @@ const { generateId } = require('../utils/helpers');
 const { parseAttendanceText, diffAttendance } = require('../utils/lmsAttendance');
 const moodle = require('../services/lmsMoodle');
 const { syncUser, isSyncing } = require('../services/lmsSync');
+const { freshFromLms } = require('../services/lmsFresh');
 
 // A first sync can take a minute (many questions to the LMS, many rows to the far-away database), longer than a request
 // may last. Wait a little for the result; if it is not ready, answer now and let the sync finish on its own.
@@ -46,6 +47,20 @@ exports.getStatus = async (req, res) => {
     if (tablesMissing(err)) return res.json({ ...base, available: false, reason: 'no_tables' });
     console.error('LMS status error:', err.message);
     res.status(500).json({ error: 'Failed to get the LMS status.' });
+  } finally {
+    if (connection) await connection.close();
+  }
+};
+
+// GET /api/lms/new -- what the LMS added in the last two days, so the phone can ring for it
+exports.getNew = async (req, res) => {
+  let connection;
+  try {
+    connection = await getConnection();
+    res.json(await freshFromLms(connection, req.user.userId));
+  } catch (err) {
+    console.error('LMS new items error:', err.message);
+    res.status(500).json({ error: 'Failed to get what is new on the LMS.' });
   } finally {
     if (connection) await connection.close();
   }

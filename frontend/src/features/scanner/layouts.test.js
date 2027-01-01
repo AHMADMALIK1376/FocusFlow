@@ -6,6 +6,9 @@ import { assignmentsScan } from "./kinds/assignments";
 import { gradesScan } from "./kinds/grades";
 import { OCR_TABLES } from "./__fixtures__/ocrTables";
 
+// Pinned to the autumn of 2026: the scanner gives a date without a year the year it is today. Left on the real clock, these fail in a new year.
+jest.useFakeTimers("modern").setSystemTime(new Date(2026, 9, 6, 12));
+
 jest.mock("../../services/api", () => ({ subjectAPI: {}, examAPI: {}, assignmentAPI: {}, gradeAPI: {} }));
 
 function check(rows, expected, noteKey) {

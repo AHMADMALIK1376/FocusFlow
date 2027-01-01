@@ -23,7 +23,6 @@ test('UI kit barrel exports all core components', () => {
     'Modal',
     'Sheet',
     'ThemeToggle',
-    'LanguageSelect',
     'Stepper',
     'ToastProvider',
     'useToast',

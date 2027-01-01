@@ -175,3 +175,4 @@ module.exports = async (req, res, next) => {
     }
 };
 module.exports.clearUserCache = () => knownUsers.clear();
+module.exports.forgetUser = (userId) => knownUsers.delete(userId); // a deleted account is refused at once, not a minute later

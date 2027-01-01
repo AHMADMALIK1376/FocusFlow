@@ -18,6 +18,5 @@ export { Skeleton } from './Skeleton';
 export { EmptyState } from './EmptyState';
 export { Modal, Sheet } from './Modal';
 export { ThemeToggle } from './ThemeToggle';
-export { LanguageSelect } from './LanguageSelect';
 export { Stepper } from './Stepper';
 export { ToastProvider, useToast } from './Toast';

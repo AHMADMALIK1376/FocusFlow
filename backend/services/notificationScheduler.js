@@ -7,6 +7,7 @@ const { getConnection } = require('../config/database');
 const { DEFAULT_SETTINGS, localParts, computeDue, isDue, toMinutes } = require('../utils/reminders');
 const { deliver } = require('./notifyChannels');
 const { recordTick } = require('./schedulerStatus');
+const { freshFromLms } = require('./lmsFresh');
 
 const API_URL = () => (process.env.PUBLIC_API_URL || 'http://localhost:5555').replace(/\/$/, '');
 
@@ -175,32 +176,7 @@ async function loadUserData(connection, userId, now, settings = {}) {
     pending = p.rows.map((a) => ({ id: a.ASSIGNMENT_ID, title: a.TITLE, dueDate: a.DUE_DATE, subjectName: a.SUBJECT_NAME }));
   }
 
-  // Things the LMS added after the student connected (not the first import), in the last two days: one "new" email each.
-  // Without the LMS tables (migration not run yet) there is simply nothing new.
-  let fresh = [];
-  try {
-    const f = await connection.execute(
-      `SELECT 'assignment' AS kind, a.assignment_id AS id, a.title, TO_CHAR(a.due_date,'YYYY-MM-DD') AS d, NULL AS t, s.name AS subject_name
-         FROM ASSIGNMENTS a
-         JOIN LMS_ITEM_MAP m ON m.user_id = a.user_id AND m.kind = 'assign' AND m.local_id = a.assignment_id
-         JOIN LMS_CONNECTIONS c ON c.user_id = a.user_id
-         LEFT JOIN SUBJECTS s ON s.subject_id = a.subject_id
-        WHERE a.user_id = :userId AND COALESCE(a.column_id,'') <> 'col-done'
-          AND a.created_at > c.created_at + INTERVAL '1 hour' AND a.created_at > NOW() - INTERVAL '2 days'
-       UNION ALL
-       SELECT 'quiz' AS kind, e.item_id AS id, e.title, TO_CHAR(e.event_date,'YYYY-MM-DD') AS d, e.event_time AS t, s.name AS subject_name
-         FROM EXAMS_DEADLINES e
-         JOIN LMS_ITEM_MAP m ON m.user_id = e.user_id AND m.kind = 'quiz' AND m.local_id = e.item_id
-         JOIN LMS_CONNECTIONS c ON c.user_id = e.user_id
-         LEFT JOIN SUBJECTS s ON s.subject_id = e.subject_id
-        WHERE e.user_id = :userId AND COALESCE(e.is_done,0) = 0
-          AND e.created_at > c.created_at + INTERVAL '1 hour' AND e.created_at > NOW() - INTERVAL '2 days'`,
-      { userId }
-    );
-    fresh = f.rows.map((r) => ({ id: r.ID, kind: r.KIND, title: r.TITLE, date: r.D, time: r.T, subjectName: r.SUBJECT_NAME }));
-  } catch (err) {
-    if (!err || err.code !== '42P01') throw err;
-  }
+  const fresh = await freshFromLms(connection, userId);
 
   const routineMap = new Map();
   for (const r of routines.rows) {

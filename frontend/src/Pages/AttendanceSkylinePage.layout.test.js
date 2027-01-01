@@ -1,6 +1,9 @@
 import React from "react";
-import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, within, act } from "@testing-library/react";
 import AttendanceSkylinePage from "./AttendanceSkylinePage";
+
+// Pinned to the end of 2026: the chart only draws days that have already happened. Left on the real clock, these fail in a new year.
+jest.useFakeTimers("modern").setSystemTime(new Date(2026, 11, 26, 12));
 
 jest.mock("react-router-dom", () => ({ useNavigate: () => jest.fn() }), { virtual: true });
 jest.mock("../features/account/useAccountYears", () => ({ useAccountYears: () => [new Date().getFullYear()] }));
@@ -114,6 +117,6 @@ test("a failed overview or no subjects says nothing about attention, rather than
   const view = render(<AttendanceSkylinePage />);
   await waitFor(() => expect(view.container.querySelector("[data-key]")).not.toBeNull());
   await screen.findByTestId("selected-day");
-  await new Promise((r) => setTimeout(r, 20));
+  await act(async () => { jest.advanceTimersByTime(20); });
   expect(screen.queryByTestId("needs-attention")).toBeNull();
 });

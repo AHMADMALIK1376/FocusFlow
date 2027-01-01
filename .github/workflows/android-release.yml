@@ -1,0 +1,32 @@
+name: Android release
+
+# Puts the newest finished build of the Android app on the Releases page, as one file to tap and install.
+# To make one, create a release (or push a tag) named like app-v1.0.0-test1. This adds the file to it. It is the test-key APK, not the Play Store file.
+on:
+  push:
+    tags: ['app-v*']
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Get the newest build
+        run: |
+          run=$(gh run list --workflow android.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          [ -n "$run" ] || { echo "::error::There is no finished Android build yet"; exit 1; }
+          gh run download "$run" --pattern "FocusFlow-*" --dir apk
+          mv "$(find apk -name '*.apk' | head -1)" FocusFlow.apk
+      - name: Publish it
+        run: |
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --prerelease --title "FocusFlow for Android ($TAG)" \
+            --notes "A test version for trying the app on an Android phone. Tap FocusFlow.apk to download it, then open it and tap Install."
+          gh release upload "$TAG" FocusFlow.apk --clobber

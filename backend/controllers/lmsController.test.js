@@ -332,6 +332,19 @@ test('attendance import: no subject, text with nothing in it, and a subject that
   } finally { restore(); }
 });
 
+test('new: what the LMS added lately, only for this student; nothing without the tables', async () => {
+  rows = [{ ID: 'a1', KIND: 'assignment', TITLE: 'SQL lab', D: '2026-11-13', T: null, SUBJECT_NAME: 'Database Systems' }];
+  let r = res(); await ctl.getNew(req(), r);
+  assert.deepEqual(r.body, [{ id: 'a1', kind: 'assignment', title: 'SQL lab', date: '2026-11-13', time: null, subjectName: 'Database Systems' }]);
+  assert.deepEqual(calls[0].params, { userId: 'u1' });
+  failWith = '42P01';
+  r = res(); await ctl.getNew(req(), r);
+  assert.deepEqual([r.statusCode, r.body], [200, []]);
+  failWith = 'XX000';
+  r = res(); await ctl.getNew(req(), r);
+  assert.equal(r.statusCode, 500);
+});
+
 test('courses: which LMS course is which subject, only the student\'s own, and nothing when not connected or not set up', async () => {
   dbHook = (sql) => (/FROM LMS_CONNECTIONS/.test(sql) ? { rows: [{ LMS_USER_ID: 5 }] } : { rows: [{ LMS_ID: 7, LOCAL_ID: 's1' }, { LMS_ID: 8, LOCAL_ID: 's2' }] });
   let r = res(); await ctl.getCourses(req(), r);
