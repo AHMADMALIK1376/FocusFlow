@@ -1,10 +1,28 @@
 // The notifications page: every reminder that goes out is also kept here (table NOTIFICATIONS), with
-// whether the student has read it and what they answered. Until scripts/migrate-notification-inbox.js has
-// been run there is no table: reminders go out as before and the page says it is not ready yet.
+// whether the student has read it and what they answered. The server creates the table when it starts.
+// If that did not work, reminders go out as before and the page says it is not ready yet.
+const TABLE = require('../config/notificationsTable');
+
 const KEEP_DAYS = 30;
 const MAX_ITEMS = 100;
 
 const noTable = (err) => Boolean(err) && err.code === '42P01';
+
+// Called once when the server starts. Best effort: the server starts either way.
+async function ensureTable(getConnection) {
+  let connection;
+  try {
+    connection = await getConnection();
+    for (const sql of TABLE) await connection.execute(sql);
+    console.log('Notifications table: ready');
+    return true;
+  } catch (err) {
+    console.error('Notifications table: could not be created:', err.message);
+    return false;
+  } finally {
+    if (connection) await connection.close();
+  }
+}
 
 // The questions that can be answered with one tap in the list. Marks and days off need more than
 // a tap, so those open their page instead.
@@ -95,4 +113,4 @@ async function saveAnswer(connection, userId, id, text) {
   }
 }
 
-module.exports = { keep, list, find, setRead, readAll, saveAnswer, kindOf, bodyOf, noTable, LIST_ANSWERS };
+module.exports = { ensureTable, keep, list, find, setRead, readAll, saveAnswer, kindOf, bodyOf, noTable, LIST_ANSWERS };

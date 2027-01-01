@@ -17,7 +17,7 @@
 - The page's rules are one file, `frontend/src/features/notifications/inboxLogic.js`, used by both apps.
 
 ## Database
-`node backend/scripts/migrate-notification-inbox.js` (additive, safe to run twice). Until it is run, reminders go out as before and the page says it is being set up.
+The server creates the table when it starts; `node backend/scripts/migrate-notification-inbox.js` does the same by hand (additive, safe to run twice). Until the table exists, reminders go out as before and the page says it is being set up.
 
 ## Not in this version
 - Reminders sent before this table existed: their text was never saved.

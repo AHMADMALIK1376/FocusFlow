@@ -6,6 +6,10 @@ Update this file with every change.
 
 ---
 
+## 2027-01-02 — The server creates the notifications table itself
+- **At every start the server runs the two `IF NOT EXISTS` statements** for `NOTIFICATIONS` (`config/notificationsTable.js`, also used by the script). They add what is missing and touch no other data. If they fail, the server still starts and the page says "Almost ready".
+- **Why:** the owner asked for the setup to be done for them and had no computer at hand. This is an exception for this one table; other database changes stay scripts the owner runs. Rejected: running every script at start, because a mistake there would reach real data with nobody watching.
+
 ## 2027-01-01 — A notifications page, on the website and in the app
 - **Every reminder is also saved in a new table, `NOTIFICATIONS`**, with its text, whether it was read and the answer given. The log we had (`NOTIFICATION_LOG`) keeps only a key, so there was nothing to show. Rejected: adding columns to the log, because a failed reminder is deleted from it and tried again, which would lose "read" and repeat the row.
 - **Saving is best effort.** If the table is missing or the write fails, the reminder still goes out. The page then says it is being set up. Migration: `backend/scripts/migrate-notification-inbox.js`.

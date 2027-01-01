@@ -114,3 +114,21 @@ test('what is kept: LMS news is its own kind, and the pop-up instruction is left
   assert.equal(bodyOf({ body: 'Line one\nLine two' }), 'Line one\nLine two');
   assert.equal(bodyOf({}), '');
 });
+
+test('at start the server adds only what is missing, and starts even if that fails', async () => {
+  const { ensureTable } = require('../services/inbox');
+  const ran = [];
+  let closed = 0;
+  const conn = { execute: async (sql) => { ran.push(sql); return { rows: [] }; }, close: async () => { closed += 1; } };
+  assert.equal(await ensureTable(async () => conn), true);
+  assert.equal(ran.length, 2);
+  for (const sql of ran) assert.match(sql, /^CREATE (TABLE|INDEX) IF NOT EXISTS [^;]+$/);
+  assert.equal(await ensureTable(async () => ({ ...conn, execute: async () => { throw new Error('no permission'); } })), false);
+  assert.equal(closed, 2);
+  assert.equal(await ensureTable(async () => { throw new Error('db down'); }), false);
+});
+
+test('the table in the full schema file is the same one', () => {
+  const init = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'config', 'postgres-init.sql'), 'utf8').replace(/\r\n/g, '\n');
+  for (const sql of require('../config/notificationsTable')) assert.ok(init.includes(`${sql};`));
+});
